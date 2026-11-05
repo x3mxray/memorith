@@ -37,7 +37,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
 | B5 | Sitecore OrderCloud sandbox marketplace and API client | T4.7, T6.1–T6.2 | Client |
 | B6 | CI platform (Azure DevOps or GitHub) and container registry | T0.8 | Team |
-| B7 | License that Memorith itself will be released under (MIT, Apache-2.0 or proprietary) | T0.1 `LICENSE` file | Client |
+| B7 | ~~License for Memorith itself~~ **Resolved: MIT** (`LICENSE` added) | — | Client |
 | B8 | Sitecore Marketplace developer access | T7.1–T7.2 | Client |
 
 ---
@@ -61,7 +61,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - `git init`; add `.gitignore` (dotnet + node), `.editorconfig`, `global.json` (.NET 10 SDK).
   - `Directory.Build.props`: `net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, analyzers on.
   - `Directory.Packages.props` (central package management).
-  - Developer `README.md` at the root; `LICENSE` once B7 is decided.
+  - Developer `README.md` at the root (`LICENSE` already exists: MIT).
 - **Accept:** `dotnet --version` matches `global.json`; the repository has its first commit.
 
 ### T0.2: Solution and project skeletons
