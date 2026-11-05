@@ -50,7 +50,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T0.2 | Solution and project skeletons | T0.1 | — | ✅ |
 | T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ✅ |
 | T0.4 | Persistence base and migrations | T0.2 | A | ✅ |
-| T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
+| T0.5 | Messaging (Wolverine) | T0.4 | B | ✅ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ✅ |
 | T0.7 | AI abstraction by role | T0.2 | A | ✅ |
 | T0.8 | CI pipeline and license scan | T0.2 | A | ✅ |
@@ -110,6 +110,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Accept:**
   - Messages published inside a DB transaction that rolls back are never delivered.
   - Two messages for the same guest are handled in order, while messages for different guests are handled in parallel.
+- **Note:** Wolverine 6.61 needs `WolverineFx.RuntimeCompilation` for runtime codegen. Exclusive partition listeners are spread over every registered node regardless of handlers, so the API runs `ServerlessWithOutbox` (not a cluster member) and routes `IPartitionedMessage` to the `memorith_partition{n}` queues with a custom route source using Wolverine's hash; workers use `GlobalPartitioned` + `UseShardedPostgresqlQueues`. Wolverine provisions its `wolverine` schema at startup (no EF migration). Also added a hard timeout to the AppHost startup test.
 
 ### T0.6: HybridCache with Postgres L2 and optional Valkey
 - **Read:** ADR-0006.

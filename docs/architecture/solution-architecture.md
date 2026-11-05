@@ -89,6 +89,13 @@ All worker roles live in **one `Memorith.Workers` executable**, and each role is
 
 Partitioning by guest ID keeps each guest's events in order, so the write cycle never runs concurrently for the same guest.
 
+How this is built (T0.5, Wolverine 6 on the Postgres transport):
+- Contracts are sealed records in `Memorith.Core/Messages`. Guest messages implement `IGuestMessage` (group id = guest id); `CatalogChanged` implements `IPartitionedMessage` with the product id. Every message carries `TenantId`, and a Wolverine middleware sets the handler scope's tenant from it.
+- `Messaging:Partitions` (default 4, same in every process) Postgres queues `memorith_partition1..N`. Workers use Wolverine global partitioning: each queue has one exclusive listener in the cluster, which feeds a local queue that runs messages of one group strictly one at a time and different groups in parallel. Queues use deterministic ordering (insert order breaks timestamp ties).
+- The API is not a cluster member (`DurabilityMode.ServerlessWithOutbox`), because Wolverine spreads exclusive listeners over every registered node. It sends each partitioned message to its queue with the same deterministic hash the workers use.
+- Outbox: `IMessagePublisher` writes the envelope inside the `MemorithDbContext` transaction and `IUnitOfWork.CommitAsync` commits, then sends. A rolled-back transaction leaves no envelope. Inside handlers, outgoing messages are cascaded and join the handler's transaction.
+- Wolverine's tables (inbox, outbox, nodes, queues) live in the `wolverine` schema, created or updated by Wolverine at startup, outside the EF Core migrations. `Messaging:Transport` other than `postgres` fails at startup until T5.4.
+
 ### Three paths
 - **Memory path (asynchronous, LLM):** events → signals → facts → `MemoryChanged` → profile update. All LLM extraction happens here, and only for guests who generate text.
 - **Warm-up path (asynchronous, no LLM by default):** `SessionStarted` → recommendations computed from the profile → session cache with a sliding TTL.

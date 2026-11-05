@@ -1,0 +1,104 @@
+using Memorith.Core.Guests;
+using Memorith.Core.Signals;
+
+namespace Memorith.Core.Messages;
+
+// Message contracts (architecture §3, "Messages"). They are immutable records that carry ids and the few
+// fields a consumer needs to route or skip work; consumers load everything else from the database.
+// Keep them backward compatible: add optional members at the end, never rename or remove one.
+
+/// <summary>A signal was stored. Producer: Memory API. Consumer: Ingestion Worker.</summary>
+public sealed record SignalReceived(
+    Guid TenantId,
+    Guid GuestId,
+    Guid SignalId,
+    SignalKind Kind,
+    DateTimeOffset OccurredAt) : IGuestMessage;
+
+/// <summary>
+/// The first signal of a new session arrived. Producer: Ingestion Worker.
+/// Consumer: Recommendation Builder (warm-up).
+/// </summary>
+public sealed record SessionStarted(
+    Guid TenantId,
+    Guid GuestId,
+    string SessionId,
+    DateTimeOffset StartedAt) : IGuestMessage;
+
+/// <summary>
+/// A guest's batch of text signals closed and is ready for LLM extraction. Producer: Ingestion Worker.
+/// Consumer: Extraction Worker.
+/// </summary>
+public sealed record ExtractionBatchReady(
+    Guid TenantId,
+    Guid GuestId,
+    Guid BatchId,
+    IReadOnlyList<Guid> SignalIds,
+    DateTimeOffset ClosedAt) : IGuestMessage;
+
+/// <summary>
+/// An identity was linked to <see cref="GuestId"/> (the target guest). When the link merged another guest
+/// into the target, <see cref="MergedGuestId"/> is that source guest. Producer: Memory API / Ingestion Worker.
+/// Consumer: Ingestion Worker.
+/// </summary>
+public sealed record IdentityLinked(
+    Guid TenantId,
+    Guid GuestId,
+    Guid IdentityLinkId,
+    IdentityKind Kind,
+    Guid? MergedGuestId,
+    DateTimeOffset LinkedAt) : IGuestMessage;
+
+/// <summary>What changed a guest's memory.</summary>
+public enum MemoryChangeSource
+{
+    /// <summary>Behaviour aggregates computed in code (no LLM).</summary>
+    Behaviour,
+
+    /// <summary>The extraction write cycle (facts from text, through the LLM).</summary>
+    Extraction,
+
+    /// <summary>An identity merge moved facts between guests.</summary>
+    Merge,
+}
+
+/// <summary>
+/// A guest's memory changed (facts or behaviour aggregates). Producer: Ingestion and Extraction Workers,
+/// in the same transaction as the change. Consumers: Recommendation Builder (profile update), CDP Sync Worker.
+/// </summary>
+public sealed record MemoryChanged(
+    Guid TenantId,
+    Guid GuestId,
+    MemoryChangeSource Source,
+    IReadOnlyList<Guid> FactIds,
+    DateTimeOffset ChangedAt) : IGuestMessage;
+
+/// <summary>What happened to a product.</summary>
+public enum CatalogChangeKind
+{
+    Upserted,
+    Removed,
+}
+
+/// <summary>
+/// A product was imported, changed or removed. Producer: Catalog Sync Worker. Observability only:
+/// it must never fan out to rebuild recommendations (ADR-0011). Partitioned by product.
+/// </summary>
+public sealed record CatalogChanged(
+    Guid TenantId,
+    Guid ProductId,
+    string Sku,
+    CatalogChangeKind Change,
+    DateTimeOffset ChangedAt) : IPartitionedMessage
+{
+    string IPartitionedMessage.PartitionKey => ProductId.ToString("N");
+}
+
+/// <summary>
+/// A guest was erased (GDPR). Producer: Memory API. Consumers: all workers, each deleting what it owns.
+/// </summary>
+public sealed record GuestErased(
+    Guid TenantId,
+    Guid GuestId,
+    Guid ErasureRequestId,
+    DateTimeOffset ErasedAt) : IGuestMessage;

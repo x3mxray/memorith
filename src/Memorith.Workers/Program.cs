@@ -1,4 +1,5 @@
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
 using Memorith.ServiceDefaults;
 using Memorith.Workers;
@@ -16,6 +17,10 @@ if (args is ["migrate", ..])
 {
     return await MigrationCommand.RunAsync(builder.Build()).ConfigureAwait(false);
 }
+
+// Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
+// creates or updates its own "wolverine" schema when the worker host starts.
+builder.AddMemorithMessaging(MessagingRole.Processor);
 
 // Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered
 // here by configuration in later tasks.

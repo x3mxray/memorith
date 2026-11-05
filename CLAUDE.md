@@ -36,7 +36,7 @@ dotnet run --project src/Memorith.Admin -- seed-admin --user <name>             
 dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction          # one real call through the role resolver: model, tokens, estimated $
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
 dotnet ef migrations add <Name> --project src/Memorith.Infrastructure   # design-time factory; no startup project needed
-dotnet run --project src/Memorith.Workers -- migrate        # apply migrations and exit (needs ConnectionStrings__memorith)
+dotnet run --project src/Memorith.Workers -- migrate        # apply EF migrations and exit (needs ConnectionStrings__memorith); Wolverine creates its own `wolverine` schema at startup
 ```
 
 Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" ...`), never in `appsettings*.json`. `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
@@ -78,6 +78,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
 - .NET 10, nullable enabled, warnings as errors, central package management (`Directory.Packages.props`).
 - Minimal APIs with OpenAPI. Routes are versioned with the `/v1` prefix.
 - Message contracts are immutable `record`s in `Memorith.Core/Messages`.
+- Messages about a guest implement `IGuestMessage` (partitioned by guest id; other ordered messages implement `IPartitionedMessage`). Outside handlers, publish with `IMessagePublisher` and commit with `IUnitOfWork` (Wolverine EF Core outbox on `MemorithDbContext`); inside a Wolverine handler, return the outgoing messages instead. Only `Memorith.Workers` handles messages (`MessagingRole.Processor`); the API is `PublishOnly`.
 - Cache through `HybridCache` only (`builder.AddMemorithCaching()`; `Cache:L2` = `postgres` | `valkey` | `none`). The cache is shared by all tenants and has no tenant filter, so every tenant-scoped key starts with the tenant: build keys with `CacheKeys.ForTenant(tenantId, "area", ...)` → `t:{tenantId}:area:...` (`CacheKeys.Global(...)` → `g:...` for tenant-independent data).
 - Prompts are versioned files in `src/Memorith.Infrastructure/Ai/Prompts/` (e.g. `extraction.v1.md`). The prompt version is recorded in `fact_audit.actor`.
 - Tests use xUnit v3 on Microsoft.Testing.Platform (set in `global.json`), not VSTest: filter with `--filter-class` / `--filter-method` / `--filter-query`, not `--filter "FullyQualifiedName~..."`. Don't add `Microsoft.NET.Test.Sdk` or `xunit.runner.visualstudio`.

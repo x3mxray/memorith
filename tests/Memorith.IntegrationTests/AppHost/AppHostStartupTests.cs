@@ -12,13 +12,28 @@ public class AppHostStartupTests
 {
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
 
-    [Fact]
+    // Hard stop for the whole test, including shutdown: some Aspire/DCP waits (and disposal) do not observe the
+    // token, so under Docker load the test could otherwise hang for an hour. Startup timeout + 2 minutes to stop.
+    private const int HardTimeoutMilliseconds = 7 * 60 * 1000;
+
+    [Fact(Timeout = HardTimeoutMilliseconds)]
     public async Task Api_reports_ready_once_the_stack_is_up()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(StartupTimeout);
-        var cancellationToken = timeout.Token;
+        try
+        {
+            await RunAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"The AppHost stack did not become ready within {StartupTimeout.TotalMinutes:0} minutes (is Docker overloaded?).");
+        }
+    }
 
+    private static async Task RunAsync(CancellationToken cancellationToken)
+    {
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Memorith_AppHost>(cancellationToken);
 
         // Tests get a throw-away database (and cache): the named data volumes belong to the developer's local stack.

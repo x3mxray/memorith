@@ -12,6 +12,8 @@ public class ArchitectureTests
         "Microsoft.EntityFrameworkCore",
         "OpenAI",
         "Npgsql",
+        "Wolverine",
+        "JasperFx",
     ];
 
     [Fact]
@@ -24,6 +26,25 @@ public class ArchitectureTests
 
         result.IsSuccessful.ShouldBeTrue(
             $"Offending types: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void Message_contracts_are_immutable_sealed_records_with_a_tenant()
+    {
+        var contracts = CoreAssembly.Assembly.GetTypes()
+            .Where(t => t.Namespace == "Memorith.Core.Messages" && t.IsClass && !t.IsAbstract && !t.IsNested)
+            .ToList();
+
+        contracts.ShouldNotBeEmpty();
+        foreach (var type in contracts)
+        {
+            type.IsSealed.ShouldBeTrue($"{type.Name} must be sealed");
+            type.GetMethod("<Clone>$").ShouldNotBeNull($"{type.Name} must be a record");
+            typeof(Messages.IMemorithMessage).IsAssignableFrom(type).ShouldBeTrue($"{type.Name} must carry a tenant id");
+            type.GetProperties().Where(p => p.SetMethod is { } setter && !setter.ReturnParameter
+                    .GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)))
+                .ShouldBeEmpty($"{type.Name} must have init-only properties");
+        }
     }
 
     [Fact]

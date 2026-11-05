@@ -35,6 +35,12 @@ public static class ServiceDefaultsExtensions
     /// <summary>Meter and <c>ActivitySource</c> of the cache layer (T0.6): L1/L2 hits, misses and latency.</summary>
     public const string CacheTelemetryName = "Memorith.Cache";
 
+    /// <summary><c>ActivitySource</c> of Wolverine messaging (T0.5): one span per sent, received and handled message.</summary>
+    public const string MessagingActivitySourceName = "Wolverine";
+
+    /// <summary>Wolverine's meters are named <c>Wolverine:{ServiceName}</c> (T0.5): message counts, durations, failures.</summary>
+    public const string MessagingMeterPattern = "Wolverine:*";
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
@@ -71,12 +77,14 @@ public static class ServiceDefaultsExtensions
                 .AddRuntimeInstrumentation()
                 .AddMeter(AiTelemetryName)
                 .AddMeter(CacheTelemetryName)
-                .AddMeter(TelemetryPrefix + "*"))
+                .AddMeter(TelemetryPrefix + "*")
+                .AddMeter(MessagingMeterPattern))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
                 .AddSource(AiTelemetryName)
                 .AddSource(CacheTelemetryName)
                 .AddSource(TelemetryPrefix + "*")
+                .AddSource(MessagingActivitySourceName)
                 .AddAspNetCoreInstrumentation(options =>
                     // Probes would otherwise flood the trace store.
                     options.Filter = context =>

@@ -43,6 +43,14 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
   </ItemGroup>
+  <ItemGroup Label="Messaging">
+    <!-- MIT. Wolverine: handlers, durable inbox/outbox, PostgreSQL transport, EF Core outbox (ADR-0007). -->
+    <PackageVersion Include="WolverineFx" Version="6.61.0" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.61.0" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="6.61.0" />
+    <!-- MIT. Roslyn-based runtime compilation of Wolverine's generated handler code (TypeLoadMode.Dynamic). -->
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.61.0" />
+  </ItemGroup>
   <ItemGroup Label="Persistence">
     <!-- MIT. Aspire client integration: health check, OpenTelemetry and retries for MemorithDbContext. -->
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.4" />
