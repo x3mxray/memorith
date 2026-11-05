@@ -45,7 +45,7 @@ dotnet run --project src/Memorith.Workers -- sync-catalog --tenant <name>   # on
 
 The scheduled catalog sync is the CatalogSync worker role: `Catalog__Sync__Enabled=true` and `Catalog__Sync__Tenant=<name>` on the Workers (interval `Catalog:Sync:Interval`, default 1 h). Without an OpenAI key the sync still stores products and leaves them un-embedded for the next run.
 
-Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" ...`), never in `appsettings*.json`. `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
+Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project src/Memorith.AppHost`), never in `appsettings*.json`. The AppHost passes the key to Api, Workers and Admin as a secret parameter (`Ai__Providers__openai__ApiKey`). `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
 
 ## Architecture in one screen
 

@@ -16,6 +16,14 @@ var usePgAdmin = IsEnabled(builder.Configuration, "UsePgAdmin");
 // source can override it; a value given to AddParameter in code would be a constant instead.
 var broker = builder.AddParameter("Broker");
 
+// OpenAI key for local runs: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project src/Memorith.AppHost`.
+// Passed to every service as a secret parameter (masked in the dashboard). Without it the services still start;
+// AI calls fail with a "Missing API key" error, and the catalog sync leaves products un-embedded.
+var openAiKeyValue = builder.Configuration["Ai:Providers:openai:ApiKey"];
+var openAiKey = string.IsNullOrWhiteSpace(openAiKeyValue)
+    ? null
+    : builder.AddParameter("openai-api-key", openAiKeyValue, secret: true);
+
 var postgres = builder.AddPostgres("postgres")
     .WithImage("pgvector/pgvector")
     .WithImageTag("pg17")
@@ -50,15 +58,15 @@ var migrator = builder.AddProject<Projects.Memorith_Workers>("migrator")
 builder.AddProject<Projects.Memorith_Api>("api")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
-    .WithMemorithDefaults(database, valkey, broker, migrator);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
 
 builder.AddProject<Projects.Memorith_Workers>("workers")
-    .WithMemorithDefaults(database, valkey, broker, migrator);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
 
 builder.AddProject<Projects.Memorith_Admin>("admin")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
-    .WithMemorithDefaults(database, valkey, broker, migrator);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
 
 builder.Build().Run();
 
@@ -74,13 +82,19 @@ internal static class MemorithResourceExtensions
         IResourceBuilder<PostgresDatabaseResource> database,
         IResourceBuilder<ValkeyResource>? valkey,
         IResourceBuilder<ParameterResource> broker,
-        IResourceBuilder<ProjectResource> migrator)
+        IResourceBuilder<ProjectResource> migrator,
+        IResourceBuilder<ParameterResource>? openAiKey)
     {
         service
             .WithReference(database)
             .WaitFor(database)
             .WaitForCompletion(migrator)
             .WithEnvironment("Messaging__Transport", broker);
+
+        if (openAiKey is not null)
+        {
+            service.WithEnvironment("Ai__Providers__openai__ApiKey", openAiKey);
+        }
 
         if (valkey is not null)
         {
