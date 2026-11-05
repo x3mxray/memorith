@@ -5,10 +5,22 @@
     <UserSecretsId>memorith-apphost-7d2f4c1e-3b9a-4e8f-a1c6-5e0d2b7f9a31</UserSecretsId>
     <!--
       ASPIRE010: we use the DCP and dashboard from NuGet packages rather than the Aspire CLI bundle,
-      so the .NET SDK and Docker Desktop are the only prerequisites. Revisit in T0.3 if a bundle-only feature is needed.
+      so the .NET SDK and Docker Desktop are the only prerequisites (`dotnet run` is enough).
+      Nothing in this AppHost needs a bundle-only feature.
     -->
     <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);ASPIRE010</MSBuildWarningsAsMessages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Valkey" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Memorith.Api\Memorith.Api.csproj" />
+    <ProjectReference Include="..\Memorith.Workers\Memorith.Workers.csproj" />
+    <ProjectReference Include="..\Memorith.Admin\Memorith.Admin.csproj" />
+  </ItemGroup>
 
 </Project>

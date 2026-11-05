@@ -20,7 +20,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+// Health probes stay on plain http (orchestrators probe without TLS); everything else is redirected.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
+    branch => branch.UseHttpsRedirection());
 
 app.UseAntiforgery();
 

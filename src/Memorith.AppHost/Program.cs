@@ -1,6 +1,95 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Postgres (pgvector), the Api, Workers and Admin projects and the optional Valkey cache
-// are added in task T0.3.
+// Switches that change the shape of the application model are read when the model is built,
+// so they come from configuration rather than from deferred parameter values. Both follow the
+// Aspire parameter convention (Parameters:<Name>), so they can be set the same way as any
+// parameter: appsettings.json, user-secrets, the environment (Parameters__UseValkey=true)
+// or the command line (--Parameters:UseValkey=true, or the short form --UseValkey true).
+var useValkey = IsEnabled(builder.Configuration, "UseValkey");
+var usePgAdmin = IsEnabled(builder.Configuration, "UsePgAdmin");
+
+// Message transport for Wolverine (Messaging:Transport = postgres | rabbitmq | azureservicebus | kafka).
+// Only the Postgres transport runs locally; brokers are added to the model with T5.4.
+// The default ("postgres") lives in appsettings.json under Parameters:Broker, so any configuration
+// source can override it; a value given to AddParameter in code would be a constant instead.
+var broker = builder.AddParameter("Broker");
+
+var postgres = builder.AddPostgres("postgres")
+    .WithImage("pgvector/pgvector")
+    .WithImageTag("pg17")
+    .WithDataVolume("memorith-postgres-data")
+    // Bind the container endpoints to IPv4. With the default "localhost", connection strings say
+    // Host=localhost, clients try ::1 first, and on Windows the DCP proxy's ::1 listener accepts the
+    // connection but never reaches the container: the migrator timed out after 15 s (observed in T0.3).
+    .WithEndpoint("tcp", endpoint => endpoint.TargetHost = "127.0.0.1");
+
+if (usePgAdmin)
+{
+    postgres.WithPgAdmin();
+}
+
+var database = postgres.AddDatabase("memorith");
+
+var valkey = useValkey
+    ? builder.AddValkey("valkey")
+        .WithDataVolume("memorith-valkey-data")
+        .WithEndpoint("tcp", endpoint => endpoint.TargetHost = "127.0.0.1")
+    : null;
+
+// Applies EF Core migrations, then exits (Memorith.Workers `migrate`, implemented in T0.4).
+// Every service waits for it to complete before it starts.
+var migrator = builder.AddProject<Projects.Memorith_Workers>("migrator")
+    .WithArgs("migrate")
+    .WithReference(database)
+    .WaitFor(database);
+
+// Health probes use the plain-http endpoint, as Kubernetes probes do, so a local run does not
+// depend on the ASP.NET Core development certificate being trusted.
+builder.AddProject<Projects.Memorith_Api>("api")
+    .WithExternalHttpEndpoints()
+    .WithHttpHealthCheck("/health/ready", endpointName: "http")
+    .WithMemorithDefaults(database, valkey, broker, migrator);
+
+builder.AddProject<Projects.Memorith_Workers>("workers")
+    .WithMemorithDefaults(database, valkey, broker, migrator);
+
+builder.AddProject<Projects.Memorith_Admin>("admin")
+    .WithExternalHttpEndpoints()
+    .WithHttpHealthCheck("/health/ready", endpointName: "http")
+    .WithMemorithDefaults(database, valkey, broker, migrator);
 
 builder.Build().Run();
+
+// The short form (--UseValkey true) wins over Parameters:UseValkey; both default to false.
+static bool IsEnabled(IConfiguration configuration, string name) =>
+    bool.TryParse(configuration[name] ?? configuration[$"Parameters:{name}"], out var enabled) && enabled;
+
+internal static class MemorithResourceExtensions
+{
+    /// <summary>Wiring shared by the Api, Workers and Admin services.</summary>
+    public static IResourceBuilder<ProjectResource> WithMemorithDefaults(
+        this IResourceBuilder<ProjectResource> service,
+        IResourceBuilder<PostgresDatabaseResource> database,
+        IResourceBuilder<ValkeyResource>? valkey,
+        IResourceBuilder<ParameterResource> broker,
+        IResourceBuilder<ProjectResource> migrator)
+    {
+        service
+            .WithReference(database)
+            .WaitFor(database)
+            .WaitForCompletion(migrator)
+            .WithEnvironment("Messaging__Transport", broker);
+
+        if (valkey is not null)
+        {
+            service
+                .WithReference(valkey)
+                .WaitFor(valkey)
+                .WithEnvironment("Cache__L2", "valkey");
+        }
+
+        return service;
+    }
+}

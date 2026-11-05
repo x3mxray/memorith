@@ -53,15 +53,55 @@ To build an image locally into Docker:
 dotnet publish src/Memorith.Api -c Release --os linux --arch x64 -t:PublishContainer
 ```
 
-## Run locally
+## Run locally on Windows
 
-The whole stack (API, workers, admin panel and Postgres with pgvector) runs through the .NET Aspire AppHost, which prints the dashboard URL on start:
+The whole stack runs through the .NET Aspire AppHost. You need only the .NET SDK and Docker Desktop; the Aspire CLI is not required.
+
+1. Start **Docker Desktop** and wait until the engine is running (`docker info` succeeds).
+2. From the repository root:
+
+   ```bash
+   dotnet run --project src/Memorith.AppHost
+   ```
+
+3. Open the dashboard with the login URL printed on start (`Login to the dashboard at https://localhost:17170/login?t=...`).
+
+What starts, in order:
+
+| Resource | What it is |
+|---|---|
+| `postgres` | Container from `pgvector/pgvector:pg17`, data in the Docker volume `memorith-postgres-data`, database `memorith` |
+| `migrator` | `Memorith.Workers migrate`: applies the EF Core migrations, then exits. Everything below waits for it to finish with exit code 0 |
+| `api` | `Memorith.Api` on http://localhost:5125 (https://localhost:7204) |
+| `workers` | `Memorith.Workers` in normal mode |
+| `admin` | `Memorith.Admin` on http://localhost:5285 (https://localhost:7037) |
+| `valkey` | Only with `UseValkey=true` (see below), data in the volume `memorith-valkey-data` |
+
+Every service exposes `/health/live` (the process is up) and `/health/ready` (all checks, database included). The Postgres password is generated on the first run and kept in the AppHost user-secrets (`Parameters:postgres-password`), so it stays valid for the data volume. If you delete those user-secrets, also delete the volume: `docker volume rm memorith-postgres-data`.
+
+### Switches
+
+| Switch | Default | Effect |
+|---|---|---|
+| `UseValkey` | `false` | `true` adds a Valkey container and passes `ConnectionStrings__valkey` and `Cache__L2=valkey` to Api, Workers and Admin |
+| `Broker` | `postgres` | Passed to every service as `Messaging__Transport` (only `postgres` runs locally for now) |
+| `UsePgAdmin` | `false` | `true` adds a pgAdmin container for Postgres |
+
+They follow the Aspire parameter convention (`Parameters:<Name>`), so any configuration source works. Arguments go after `--`:
 
 ```bash
-dotnet run --project src/Memorith.AppHost
+dotnet run --project src/Memorith.AppHost -- --UseValkey true                    # short form
+dotnet run --project src/Memorith.AppHost -- --Parameters:UseValkey=true         # parameter form
+dotnet run --project src/Memorith.AppHost -- --Parameters:Broker=rabbitmq
+dotnet user-secrets set "Parameters:UseValkey" "true" --project src/Memorith.AppHost   # keep it on for this machine
 ```
 
-The AppHost wiring is still being built (task T0.3), so for now it starts an empty application model.
+The defaults live in `src/Memorith.AppHost/appsettings.json`; the environment variable `Parameters__UseValkey=true` works as well.
+
+### Troubleshooting
+
+- **Untrusted development certificate:** the dashboard and the https endpoints use the ASP.NET Core development certificate. Run `dotnet dev-certs https --trust` once, or use the `http` launch profile (`dotnet run --project src/Memorith.AppHost --launch-profile http`, dashboard on http://localhost:15170). Health probes use plain http, so they work either way.
+- **Services stay in "Waiting" or show "FailedToStart":** open the `migrator` console logs in the dashboard; the services start only after it exits with code 0.
 
 Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost, never in `appsettings*.json`:
 

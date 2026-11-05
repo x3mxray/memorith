@@ -48,7 +48,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 |---|---|---|---|---|
 | T0.1 | Repository bootstrap | — | — | ✅ |
 | T0.2 | Solution and project skeletons | T0.1 | — | ✅ |
-| T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
+| T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ✅ |
 | T0.4 | Persistence base and migrations | T0.2 | A | ✅ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ✅ |
@@ -86,6 +86,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
     - A parameter `UseValkey` (default false) that adds a Valkey container and passes its connection only when true.
     - A parameter `Broker` (default `postgres`).
 - **Accept:** `dotnet run --project src/Memorith.AppHost` starts everything and every resource shows healthy in the dashboard. A README section explains how to run locally on Windows.
+- **Note:** on Windows the DCP proxy's `::1` listener hung, so with `Host=localhost` the migrator timed out; the Postgres and Valkey endpoints are bound to `127.0.0.1`. Health probes use the `http` endpoint (the dev certificate may be untrusted), and Admin skips the HTTPS redirect for `/health`. `UseValkey` / `UsePgAdmin` change the model's shape, so they are read from configuration (`Parameters:<Name>` or `--UseValkey true`), not as deferred parameters; `Broker` is a real parameter whose default lives in AppHost `appsettings.json` (a value passed to `AddParameter` in code can't be overridden).
 
 ### T0.4: Persistence base and migrations
 - **Read:** architecture document §4.5.
