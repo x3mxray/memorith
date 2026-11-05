@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
+  </ItemGroup>
+
+</Project>

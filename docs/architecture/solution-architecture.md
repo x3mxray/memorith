@@ -427,7 +427,7 @@ OpenTelemetry traces, metrics and logs are built in through Aspire ServiceDefaul
 ## 15. Solution layout (proposed)
 
 ```
-Memorith.sln
+Memorith.slnx
 src/
   Memorith.AppHost/                .NET Aspire orchestration (local + publish)
   Memorith.ServiceDefaults/        OTel, health checks, resilience

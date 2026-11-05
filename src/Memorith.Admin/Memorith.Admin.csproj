@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Memorith.ServiceDefaults\Memorith.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
+    <ProjectReference Include="..\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
+    <ProjectReference Include="..\Memorith.Infrastructure\Memorith.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Memorith.Core\Memorith.Core.csproj" />
+    <ProjectReference Include="..\..\src\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
+    <ProjectReference Include="..\..\src\Memorith.Infrastructure\Memorith.Infrastructure.csproj" />
+    <ProjectReference Include="..\Memorith.TestKit\Memorith.TestKit.csproj" />
+  </ItemGroup>
+
+</Project>

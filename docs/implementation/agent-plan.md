@@ -8,8 +8,8 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 2. **Read** the documents listed under *Read*, plus [CLAUDE.md](../../CLAUDE.md) and its *Rules that must hold*.
 3. **Build** exactly the scope listed. If a task turns out to need something outside its scope, add a new task to this plan rather than widening the current one.
 4. **Check:**
-   - `dotnet build Memorith.sln` passes with zero warnings.
-   - `dotnet test Memorith.sln` passes.
+   - `dotnet build Memorith.slnx` passes with zero warnings.
+   - `dotnet test Memorith.slnx` passes.
    - The task's acceptance checks pass.
 5. **Keep the docs in step:**
    - If the commands changed, update CLAUDE.md.
@@ -47,7 +47,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
 | T0.1 | Repository bootstrap | — | — | ✅ |
-| T0.2 | Solution and project skeletons | T0.1 | — | ⬜ |
+| T0.2 | Solution and project skeletons | T0.1 | — | ✅ |
 | T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
 | T0.4 | Persistence base and migrations | T0.2 | A | ⬜ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
@@ -68,12 +68,13 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 ### T0.2: Solution and project skeletons
 - **Read:** architecture document §15.
 - **Do:**
-  - Create `Memorith.sln` with every project from §15:
+  - Create `Memorith.slnx` with every project from §15:
     - `src/`: AppHost, ServiceDefaults, Api, Workers, Admin, Core, Core.Recommendations, Infrastructure, Connectors.Sitecore, Connectors.OrderCloud, Connectors.Catalog.Json.
     - `tests/`: Core.Tests, IntegrationTests, Admin.Tests, Evaluation, and **TestKit** (fakes for `IChatClient`, `IEmbeddingGenerator` and the clock, and test data builders).
   - Project references only point inward: Core has no infrastructure dependencies, and connectors depend on Core.
   - Add one placeholder test per test project.
 - **Accept:** `dotnet build` and `dotnet test` pass. An architecture test (e.g. NetArchTest, MIT) asserts that Core doesn't reference Infrastructure, EF Core or provider SDKs.
+- **Note:** the .NET 10 SDK creates `Memorith.slnx` (XML solution), so docs now say `.slnx`. xUnit v3 4.x only runs on Microsoft.Testing.Platform, so `global.json` opts `dotnet test` into MTP (filter with `--filter-class`, not VSTest `--filter`). TestKit has only `FakeClock` for now; the `IChatClient` / `IEmbeddingGenerator` fakes come with T0.7, which owns the AI packages. The AppHost suppresses ASPIRE010 (no Aspire CLI bundle needed) and stays empty until T0.3.
 
 ### T0.3: Aspire AppHost and ServiceDefaults
 - **Read:** ADR-0002, architecture document §11.

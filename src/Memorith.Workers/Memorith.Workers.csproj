@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Memorith.ServiceDefaults\Memorith.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
+    <ProjectReference Include="..\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
+    <ProjectReference Include="..\Memorith.Infrastructure\Memorith.Infrastructure.csproj" />
+    <ProjectReference Include="..\Memorith.Connectors.Sitecore\Memorith.Connectors.Sitecore.csproj" />
+    <ProjectReference Include="..\Memorith.Connectors.OrderCloud\Memorith.Connectors.OrderCloud.csproj" />
+    <ProjectReference Include="..\Memorith.Connectors.Catalog.Json\Memorith.Connectors.Catalog.Json.csproj" />
+  </ItemGroup>
+
+</Project>

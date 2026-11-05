@@ -22,12 +22,12 @@ If the code has to diverge from these documents, update the document in the same
 
 ## Commands
 
-These apply once task P0 is done. Keep this section in step with reality.
+Build and test work now; the others apply once the task that adds them is done. Keep this section in step with reality.
 
 ```bash
-dotnet build Memorith.sln                                   # build everything
-dotnet test Memorith.sln                                    # all tests (integration tests need Docker)
-dotnet test tests/Memorith.Core.Tests --filter "FullyQualifiedName~WriteCycle"   # a single test or class
+dotnet build Memorith.slnx                                  # build everything (.slnx is the .NET 10 default solution format)
+dotnet test Memorith.slnx                                   # all tests (integration tests need Docker)
+dotnet test --project tests/Memorith.Core.Tests --filter-class "*WriteCycle*"     # a single class (or --filter-method "*Name*")
 dotnet run --project src/Memorith.AppHost                   # whole stack locally (Aspire + Docker Desktop), dashboard URL printed
 dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
@@ -74,6 +74,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
 - Minimal APIs with OpenAPI. Routes are versioned with the `/v1` prefix.
 - Message contracts are immutable `record`s in `Memorith.Core/Messages`.
 - Prompts are versioned files in `src/Memorith.Infrastructure/Ai/Prompts/` (e.g. `extraction.v1.md`). The prompt version is recorded in `fact_audit.actor`.
+- Tests use xUnit v3 on Microsoft.Testing.Platform (set in `global.json`), not VSTest: filter with `--filter-class` / `--filter-method` / `--filter-query`, not `--filter "FullyQualifiedName~..."`. Don't add `Microsoft.NET.Test.Sdk` or `xunit.runner.visualstudio`.
 - Unit tests sit next to each domain project. Integration tests use Testcontainers (`pgvector/pgvector:pg17`). Tests never call a real LLM; use the fake `IChatClient` / `IEmbeddingGenerator` from `tests/Memorith.TestKit`. Only `Memorith.Evaluation` calls real models, and only when run manually.
 - Sitecore API details (CDP REST, Personalize Connections, Marketplace SDK) and OrderCloud SDK usage: check the current Sitecore and OrderCloud documentation before implementing, and record any limits you find in the architecture document's risks table.
 

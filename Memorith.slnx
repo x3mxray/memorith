@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Memorith.Admin/Memorith.Admin.csproj" />
+    <Project Path="src/Memorith.Api/Memorith.Api.csproj" />
+    <Project Path="src/Memorith.AppHost/Memorith.AppHost.csproj" />
+    <Project Path="src/Memorith.Connectors.Catalog.Json/Memorith.Connectors.Catalog.Json.csproj" />
+    <Project Path="src/Memorith.Connectors.OrderCloud/Memorith.Connectors.OrderCloud.csproj" />
+    <Project Path="src/Memorith.Connectors.Sitecore/Memorith.Connectors.Sitecore.csproj" />
+    <Project Path="src/Memorith.Core.Recommendations/Memorith.Core.Recommendations.csproj" />
+    <Project Path="src/Memorith.Core/Memorith.Core.csproj" />
+    <Project Path="src/Memorith.Infrastructure/Memorith.Infrastructure.csproj" />
+    <Project Path="src/Memorith.ServiceDefaults/Memorith.ServiceDefaults.csproj" />
+    <Project Path="src/Memorith.Workers/Memorith.Workers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Memorith.Admin.Tests/Memorith.Admin.Tests.csproj" />
+    <Project Path="tests/Memorith.Core.Tests/Memorith.Core.Tests.csproj" />
+    <Project Path="tests/Memorith.Evaluation/Memorith.Evaluation.csproj" />
+    <Project Path="tests/Memorith.IntegrationTests/Memorith.IntegrationTests.csproj" />
+    <Project Path="tests/Memorith.TestKit/Memorith.TestKit.csproj" />
+  </Folder>
+</Solution>
