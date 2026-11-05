@@ -1,0 +1,33 @@
+{
+  "$comment": "License guardrail (ADR-0008). Read by scripts/license-check.ps1, which feeds nuget-license and then applies blockedPackages. Every override needs a reason.",
+  "allowedLicenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "PostgreSQL",
+    "ISC",
+    "MPL-2.0"
+  ],
+  "packageOverrides": [
+    {
+      "id": "NetArchTest.Rules",
+      "version": "1.3.2",
+      "license": "MIT",
+      "reason": "The package has no license metadata. The repository license is MIT: https://github.com/BenMorris/NetArchTest/blob/master/LICENSE"
+    },
+    {
+      "id": "Mono.Cecil",
+      "version": "0.11.3",
+      "license": "MIT",
+      "reason": "Transitive (via NetArchTest.Rules). The package only has a deprecated licenseUrl (http://opensource.org/licenses/mit-license.php). The repository license is MIT: https://github.com/jbevain/cecil/blob/master/LICENSE.txt"
+    }
+  ],
+  "blockedPackages": [
+    { "id": "MassTransit", "minVersion": "9.0.0", "reason": "v9+ is commercial" },
+    { "id": "MassTransit.*", "minVersion": "9.0.0", "reason": "v9+ is commercial" },
+    { "id": "MediatR", "minVersion": "13.0.0", "reason": "v13+ is commercial (dual license)" },
+    { "id": "AutoMapper", "minVersion": "15.0.0", "reason": "v15+ is commercial (dual license)" },
+    { "id": "FluentAssertions", "minVersion": "8.0.0", "reason": "v8+ is under the Xceed commercial license" }
+  ]
+}

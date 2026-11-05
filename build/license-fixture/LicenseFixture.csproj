@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    License-scan fixture (T0.8). It references a package that ADR-0008 forbids, so CI can prove the
+    license check fails: scripts/license-check.ps1 -Path build/license-fixture/LicenseFixture.csproj
+    must exit with code 1. Never add this project to Memorith.slnx.
+  -->
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+
+</Project>

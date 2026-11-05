@@ -28,6 +28,9 @@ Build and test work now; the others apply once the task that adds them is done. 
 dotnet build Memorith.slnx                                  # build everything (.slnx is the .NET 10 default solution format)
 dotnet test Memorith.slnx                                   # all tests (integration tests need Docker)
 dotnet test --project tests/Memorith.Core.Tests --filter-class "*WriteCycle*"     # a single class (or --filter-method "*Name*")
+pwsh scripts/license-check.ps1                              # NuGet license scan, same as CI (policy: build/license-allowlist.json); exit 1 = violation
+pwsh scripts/license-check.ps1 -Path build/license-fixture/LicenseFixture.csproj  # must fail: proves the scan catches FluentAssertions 8
+dotnet publish src/Memorith.Api -c Release --os linux --arch x64 -t:PublishContainer  # container image to local Docker (also Workers, Admin)
 dotnet run --project src/Memorith.AppHost                   # whole stack locally (Aspire + Docker Desktop), dashboard URL printed
 dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
@@ -65,7 +68,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
   - Every admin access to a real guest writes `admin_access_log`.
 - **Admin playground runs are dry runs.** They write nothing except `admin_access_log`: no facts, no profile, no cache, no messages, no CDP sync. Tests enforce this.
 - **gpt-5-family models run with minimal reasoning effort and a `MaxOutputTokens` cap.** Reasoning tokens are billed as output.
-- **Licenses: permissive only** (ADR-0008). Do **not** add MassTransit v9+, MediatR v13+, AutoMapper v15+, FluentAssertions v8+, Redis 7.4+, or any SSPL / BSL / AGPL / commercial package. Use built-in DI and handlers, hand-written mapping or Mapster, and xUnit + Shouldly. CI fails on a disallowed license.
+- **Licenses: permissive only** (ADR-0008). Do **not** add MassTransit v9+, MediatR v13+, AutoMapper v15+, FluentAssertions v8+, Redis 7.4+, or any SSPL / BSL / AGPL / commercial package. Use built-in DI and handlers, hand-written mapping or Mapster, and xUnit + Shouldly. CI fails on a disallowed license (`scripts/license-check.ps1`). A package without SPDX license metadata needs a reviewed entry in `packageOverrides` in `build/license-allowlist.json`, with a reason.
 - **Admin identity** lives in the `admin_identity` schema of the same Postgres, with its own `DbContext` and DB role. API and worker code must not reference it.
 
 ## Conventions

@@ -53,7 +53,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
 | T0.7 | AI abstraction by role | T0.2 | A | ⬜ |
-| T0.8 | CI pipeline and license scan | T0.2 | A | ⬜ |
+| T0.8 | CI pipeline and license scan | T0.2 | A | ✅ |
 
 ### T0.1: Repository bootstrap
 - **Read:** CLAUDE.md, ADR-0001, ADR-0008.
@@ -135,6 +135,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A pipeline that restores, builds, tests (with Docker for Testcontainers), runs a NuGet license scan (e.g. the `nuget-license` tool) against an allow-list, and builds container images with `dotnet publish /t:PublishContainer`.
   - Add a fixture project that references a disallowed package, to prove the scan fails.
 - **Accept:** the pipeline is green on main; the fixture branch fails at the license step.
+- **Note:** instead of a fixture branch, `build/license-fixture/` (not in the solution, references FluentAssertions 8) is scanned on every run and the step requires exit code 1. nuget-license 4.0.18 can't express version-ranged bans, so `scripts/license-check.ps1` adds a version blocklist; NetArchTest.Rules and Mono.Cecil have no SPDX metadata and are overridden to MIT per exact version.
 
 ---
 

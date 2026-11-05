@@ -1,0 +1,10 @@
+<Project>
+  <!-- Isolated central package versions, so the disallowed package never enters the repository Directory.Packages.props. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- DISALLOWED ON PURPOSE: FluentAssertions v8+ is under a commercial license (ADR-0008). -->
+    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+  </ItemGroup>
+</Project>

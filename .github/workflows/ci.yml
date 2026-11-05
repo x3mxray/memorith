@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', 'nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore Memorith.slnx
+
+      # Warnings are errors (Directory.Build.props).
+      - name: Build
+        run: dotnet build Memorith.slnx -c Release --no-restore
+
+      # Microsoft.Testing.Platform (global.json). Integration tests use Testcontainers on the runner's Docker.
+      - name: Test
+        run: >-
+          dotnet test --solution Memorith.slnx -c Release --no-build
+          --results-directory "${{ github.workspace }}/TestResults"
+          --report-xunit-trx
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+
+  license-scan:
+    name: License scan (ADR-0008)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', 'nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # nuget-license (Apache-2.0), pinned in .config/dotnet-tools.json.
+      - name: Restore tools
+        run: dotnet tool restore
+
+      # All packages of Memorith.slnx, transitive included, against build/license-allowlist.json.
+      - name: Scan solution
+        shell: pwsh
+        run: ./scripts/license-check.ps1 -Path Memorith.slnx -ReportPath artifacts/licenses/solution.json
+
+      # Proves the guardrail works: the fixture references FluentAssertions 8.x and must fail with exit code 1
+      # (a violation), not 0 (scan let it through) or 2 (the scan itself broke).
+      - name: Scan disallowed fixture (must fail)
+        shell: pwsh
+        run: |
+          ./scripts/license-check.ps1 -Path build/license-fixture/LicenseFixture.csproj -ReportPath artifacts/licenses/fixture.json
+          $code = $LASTEXITCODE
+          if ($code -ne 1) {
+            Write-Host "::error::License scan of the disallowed fixture exited with $code; expected 1 (violation found)."
+            exit 1
+          }
+          Write-Host "The fixture failed the license scan, as expected."
+          exit 0
+
+      - name: Upload license report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: license-report
+          path: artifacts/licenses/
+          if-no-files-found: warn
+
+  container-images:
+    name: Container image (${{ matrix.project }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-test, license-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Memorith.Api, Memorith.Workers, Memorith.Admin]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', 'nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ContainerRepository (x3mxray/memorith-<name>) comes from Directory.Build.props.
+      # MSBuild reads environment variables as properties, which avoids escaping the ';' in the tag list.
+      - name: Publish container
+        env:
+          ContainerRegistry: ghcr.io
+          ContainerImageTags: ${{ github.sha }};latest
+        run: dotnet publish src/${{ matrix.project }}/${{ matrix.project }}.csproj -c Release --os linux --arch x64 -t:PublishContainer

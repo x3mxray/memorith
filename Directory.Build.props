@@ -20,4 +20,14 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
+
+  <!--
+    Container images for the deployable services, built with `dotnet publish -t:PublishContainer`.
+    Repositories: x3mxray/memorith-api, -workers, -admin. CI sets ContainerRegistry (ghcr.io) and
+    ContainerImageTags (commit sha;latest); without ContainerRegistry a local publish goes to the local Docker daemon.
+  -->
+  <PropertyGroup Label="Container images" Condition="'$(MSBuildProjectName)' == 'Memorith.Api' Or '$(MSBuildProjectName)' == 'Memorith.Workers' Or '$(MSBuildProjectName)' == 'Memorith.Admin'">
+    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
+    <ContainerRepository>x3mxray/memorith-$(MSBuildProjectName.Replace('Memorith.', '').ToLowerInvariant())</ContainerRepository>
+  </PropertyGroup>
 </Project>
