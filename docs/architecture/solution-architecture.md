@@ -265,19 +265,29 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
   },
   "Roles": {
     "Extraction":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 },
-    "Consolidation": { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal" },
-    "Rerank":        { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "EnabledSlots": [] },
-    "Embedding":     { "Provider": "openai", "Model": "text-embedding-3-small", "Dimensions": 512 }
+    "Consolidation": { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 400 },
+    "Rerank":        { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 500, "EnabledSlots": [] },
+    "Embedding":     { "Provider": "openai", "Model": "text-embedding-3-small", "Dimensions": 512 },
+    "Playground":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 }
   },
   "Extraction": { "Mode": "Eager" },
-  "Budget": { "DailyTokenLimitPerTenant": 5000000 }
+  "Budget": { "DailyTokenLimitPerTenant": 5000000 },
+  // Optional; indicative defaults for gpt-5-nano, gpt-5-mini and text-embedding-3-small are built in.
+  "Pricing": { "gpt-5-nano": { "InputPerMillion": 0.05, "CachedInputPerMillion": 0.005, "OutputPerMillion": 0.40 } },
+  // Optional; these are the defaults.
+  "Resilience": { "AttemptTimeout": "00:01:00", "MaxRetryAttempts": 3, "BaseDelay": "00:00:01" }
 }
 ```
 
+- Provider `Type` is `OpenAI`, `Ollama` or `OpenAICompatible` (with `Endpoint` and an optional `ApiKey`). All three use the OpenAI chat-completions client; Ollama is reached through its OpenAI-compatible `/v1` endpoint.
+- `IAiRoleResolver` (Core) returns a cached client per role. Its pipeline, outermost first: role defaults (model, reasoning effort, `MaxOutputTokens` as a hard cap, embedding `Dimensions`) → budget guard and usage metrics → OpenTelemetry (`UseOpenTelemetry`) → retry and per-attempt timeout → provider. The tenant comes from the ambient `AiCallContext`, which can also re-tag calls as `Playground`.
+- Metrics on the `Memorith.Ai` meter: `memorith.ai.tokens` (tags `role`, `model`, `tenant`, `token_type` = input / cached_input / output) and `memorith.ai.cost_usd` (estimated from `Ai:Pricing`).
+- The budget counter is behind `IAiBudgetStore`; the default is in-memory per process, so with several instances each enforces the limit separately until a shared store replaces it.
+
 - Model names are configuration. gpt-5-nano is the starting point; gpt-5-mini is used only if nano fails the golden extraction test set.
-- **Minimal reasoning effort is required** for the gpt-5 family. Reasoning tokens are billed as output.
+- **Minimal reasoning effort is required** for the gpt-5 family. Reasoning tokens are billed as output. Microsoft.Extensions.AI has no `minimal` level (its `None` maps to `"none"`, which gpt-5 rejects), so `minimal` is sent through the OpenAI raw request options; other levels use `ChatOptions.Reasoning`.
 - The stable system prompt and schema come first in every request, so providers can bill them at the cheaper cached-input rate.
-- Every call is wrapped in retry, timeout and circuit-breaker policies (`Microsoft.Extensions.Http.Resilience`) and records tokens and cost through OpenTelemetry.
+- Every call is wrapped in retry (429, 5xx, timeouts) and per-attempt timeout policies (Polly, in the `IChatClient` pipeline rather than at the HTTP layer, so they apply to any provider; the OpenAI SDK's own retries are off) and records tokens and cost through OpenTelemetry. Streaming calls are not retried.
 - If the budget is exceeded or the provider is down, extraction pauses (signals queue up) and recommendations continue without LLM rerank.
 - Changing the embedding model triggers a background re-embed. Vectors store their `model`, so two models can coexist during a migration.
 

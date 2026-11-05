@@ -2,7 +2,6 @@ namespace Memorith.TestKit;
 
 /// <summary>
 /// A <see cref="TimeProvider"/> whose current time is set by the test.
-/// Fakes for <c>IChatClient</c> and <c>IEmbeddingGenerator</c> are added with the AI abstraction (T0.7).
 /// </summary>
 public sealed class FakeClock(DateTimeOffset start) : TimeProvider
 {
