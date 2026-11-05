@@ -32,6 +32,9 @@ appsettings.*.local.json
 !.env.example
 secrets/
 
+# Client data exports (real catalog / CDP data): never commit; tests use synthetic fixtures in samples/
+data/
+
 # --- Node (samples/head-integration, samples/marketplace-app) ---
 node_modules/
 .next/

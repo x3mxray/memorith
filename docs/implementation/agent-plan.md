@@ -31,7 +31,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Needed | Blocks | Owner |
 |---|---|---|---|
-| B1 | Sample product JSON (a few products, including Sitecore Content Hub fields) | T1.1, T1.2 | Client |
+| B1 | ~~Sample product JSON~~ **Resolved:** `data/examples/OrderCloud_products.json` (220 products, flat array, Content Hub fields pre-merged). `data/` is git-ignored client data; tests use synthetic fixtures | — | Client |
 | B2 | OpenAI API key for development (already available; put it in user-secrets) | T0.7 acceptance, T1.3, T2.6 | Client |
 | B3 | Consent source (which CMP; where consent is recorded) | Taking T2.1 to production (development can use a stub) | Client |
 | B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
@@ -148,31 +148,46 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T1.1 | Canonical Product + JSON catalog source | T0.4 | C | 🚫 B1 |
-| T1.2 | Sitecore Content Hub content source | T1.1 | — | 🚫 B1 |
+| T1.1 | Canonical Product + JSON catalog source | T0.4 | C | ⬜ |
+| T1.2 | Sitecore Content Hub content source | T1.1 | — | ⬜ |
 | T1.3 | Catalog Sync Worker + product embeddings | T1.1, T0.5, T0.7 | — | ⬜ |
 | T1.4 | Internal product search + relevance check | T1.3 | — | ⬜ |
 
 ### T1.1: Canonical Product + JSON catalog source
-- **Read:** architecture document §7.
+- **Read:** architecture document §4.5 and §7, ADR-0014. Look at the shape of `data/examples/OrderCloud_products.json` (real client data, git-ignored: **never copy it into the repository**).
 - **Do:**
-  - The `Product` entity and its mapping (`product` table).
-  - `ICatalogSource`.
-  - `JsonFileCatalogSource`, which reads a folder (path from config) and maps the client's JSON format to `Product` using a declarative field map in config.
-  - Store the sample files under `samples/catalog/`.
-- **Accept:** unit tests map every sample file. Malformed products are reported and skipped without failing the batch.
+  - The `Product` entity with the flexible schema from ADR-0014:
+    - The required `sku`.
+    - Nullable promoted fields.
+    - `attributes jsonb` with a GIN index.
+    - `content_hash`.
+    - Unique `(tenant_id, sku)`.
+    - A migration.
+  - `ICatalogSource` (an async stream of raw records plus per-record errors).
+  - A `CatalogFieldMapper` in Core: a declarative map from config (`Catalog:FieldMap`, `Split`, `Ignore`) that turns any JSON object into a `Product`.
+    - Only the id is required.
+    - Type coercion: numbers from strings, booleans from strings.
+    - Empty strings and nulls are dropped; split fields become string arrays.
+    - A stable `content_hash`: canonical JSON with sorted keys.
+  - `JsonFileCatalogSource` in `Memorith.Connectors.Catalog.Json`. It reads a folder (path and pattern from config) of files holding either one JSON array or JSON Lines, and streams large files without loading them whole.
+  - `samples/catalog/`: a small **synthetic** fixture (about 10 invented products) with the same shape as the client feed. Include one record without `sku`, one with a wrong-typed price and one with an extra unknown field.
+- **Accept:**
+  - Unit tests map the fixture: promoted fields are typed, unknown fields land in `attributes`, and split fields are arrays.
+  - Malformed records are reported and skipped without failing the batch.
+  - A second field map (for example `"Id": "productId"`) works with no code change.
+  - A local-only check (skipped when the file is absent) maps all 220 products in `data/examples/OrderCloud_products.json` with zero errors.
 
 ### T1.2: Sitecore Content Hub content source
 - **Do:**
   - `IProductContentSource`.
-  - If the JSON already contains Content Hub fields, implement `MergedJsonContentSource`.
+  - If the JSON already contains Content Hub fields, implement `MergedJsonContentSource`. The first client feed does: `description` and `image` (Content Hub public links) are pre-merged.
   - Otherwise stub `ContentHubContentSource`, check the Content Hub API in its documentation, and record what's needed in the architecture document's risks table.
 - **Accept:** a product's description and attributes are enriched from the content source in tests.
 
 ### T1.3: Catalog Sync Worker + product embeddings
 - **Do:**
   - A CatalogSync worker role: scheduled plus on-demand sync, upsert by SKU, `content_hash`.
-  - An embedding text builder (name, brand, categories, key attributes, short description).
+  - An embedding text builder driven by `Catalog:Embedding:Fields` (ADR-0014; default: name, brand, categories, description).
   - Embed only new or changed products, through the `Embedding` role at 512 dimensions.
   - `product_embedding` with an HNSW index.
   - Publish `CatalogChanged`.
@@ -499,7 +514,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 ```
 T0.1 → T0.2 ─┬─ A: T0.3, T0.4, T0.7, T0.8
              └─ after T0.4 ── B: T0.5, T0.6
-P1 (after B1):  T1.1 → T1.2 / T1.3 → T1.4
+P1:             T1.1 → T1.2 / T1.3 → T1.4
 P2:  D: T2.1, T2.3  → T2.2 → T2.4 → T2.6 ; T2.5, T2.7 after T2.3
 P3:  E: T3.1, T3.2, T3.3 → T3.4, T3.5 → T3.6, T3.7
 P3b: F: T3b.1 (can start right after T0.4) → T3b.2 → G: T3b.3–T3b.6

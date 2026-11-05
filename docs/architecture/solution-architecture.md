@@ -161,7 +161,7 @@ Behaviour aggregates are updated immediately in both modes, so a returning visit
 | `memory_fact` | `id`, `guest_id`, `type`, `subject`, `predicate`, `value jsonb`, `text`, `embedding vector`, `confidence`, `status`, `valid_from`, `valid_to`, `expires_at`, `superseded_by` | HNSW index on `embedding`, filtered by `guest_id` |
 | `fact_audit` | `fact_id`, `action`, `before jsonb`, `after jsonb`, `actor` (model + prompt version), `signal_ids`, `at` | Provenance for every change |
 | **`guest_profile`** | `guest_id`, `profile_embedding halfvec(512)`, `filters jsonb` (sizes, exclusions, budget, already bought), `top_affinities jsonb`, `profile_hash`, `updated_at` | About 1 KB per guest (≈ 3 GB for 3M guests). **This is the only per-guest recommendation state kept long-term** |
-| `product` | `id`, `sku`, `source`, `name`, `brand`, `categories[]`, `attributes jsonb`, `price`, `in_stock`, `content_hash` | Canonical product, whatever the source |
+| `product` | `id`, `sku` (the only required field), `source`; promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash` | Canonical product, whatever the source. Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
 | `product_embedding` | `product_id`, `model`, `dims`, `embedding vector`, `content_hash` | Re-embedded only when the content hash or model changes |
 | `co_purchase` | `product_a`, `product_b`, `weight` | Batch-computed from orders |
 | `popular_items` | `tenant_id`, `scope` (global / category), `items jsonb`, `computed_at` | Fallback for cold-start guests and degraded mode |
@@ -256,7 +256,38 @@ IProductContentSource
  └─ ContentHubContentSource    (Sitecore Content Hub descriptions, attributes, images; or pre-merged in the JSON)
 ```
 
-Each source maps into a **canonical `Product`**. The embedding text is built from the name, brand, categories, key attributes and a short description. A product is re-embedded only when its `content_hash` changes. The JSON-to-`Product` mapping is still provisional and will be finalized once a sample product JSON is provided.
+Each source maps into a **canonical `Product`** with a flexible schema ([ADR-0014](../adr/0014-flexible-product-schema.md)):
+
+- **Only the identifier is required.** It is `sku` by default, and the field name is configurable. A record without it is reported and skipped; the batch goes on.
+- **Promoted fields** are typed and nullable. Each comes from a source field or JSON path in the tenant's field map:
+  - `name`, `description`, `brand`, `categories`
+  - `price`, `salePrice`, `currency`
+  - `url`, `image`
+  - `isActive`, `inStock`
+  
+  A missing field means *unknown*: `inStock = null` is treated as available.
+- **Every other field goes into `attributes`** with its source name. Empty strings and nulls are dropped, and fields listed as `split` become string arrays.
+- The **embedding text** comes from a configured field list. By default it uses the name, brand, categories and description, plus listed attributes.
+- **Filterable attributes** are the attributes that facts and filters may use, for example "prefers Ambery" → `attributes.olfactoryFamily`.
+- A product is re-embedded only when its embedding text changes. `content_hash` covers the whole normalized product.
+
+Example field map for the first client feed (a flat JSON array: Sitecore OrderCloud products with the Sitecore Content Hub description and image already merged in):
+
+```json
+"Catalog": {
+  "Source": "json",
+  "Json": { "Path": "data/examples", "Pattern": "*.json" },
+  "FieldMap": {
+    "Id": "sku", "Name": "name", "Description": "description", "Brand": "brand",
+    "Categories": "categories", "Price": "price", "SalePrice": "salePrice", "Currency": "currency",
+    "Url": "url", "Image": "image", "IsActive": "isActive", "InStock": null
+  },
+  "Split": { "Separator": ",", "Fields": [ "categories", "olfactoryFamily", "topNote", "middleNote", "baseNote" ] },
+  "Ignore": [ "taxonomies", "searchKeywords", "language", "country" ],
+  "Embedding": { "Fields": [ "name", "brand", "categories", "productTypeDescription", "fragranceType", "olfactoryFamily", "topNote", "middleNote", "baseNote", "description" ] },
+  "FilterableAttributes": [ "productTypeDescription", "fragranceType", "olfactoryFamily", "collection", "origin" ]
+}
+```
 
 ---
 
@@ -480,7 +511,7 @@ samples/
 | 1 | Sitecore Personalize Connection timeout and payload limits | Verify on the tenant in P4. The read path uses no LLM and has a cold-miss target of p95 < 150 ms |
 | 2 | Sitecore CDP data extension limits (number of keys, value types) | Keep the trait set small and configurable. Verify in P4 |
 | 3 | Source of consent (which CMP / where consent is recorded) | Decide before P2 goes to production |
-| 4 | Product JSON format | **Need a sample file** to finalize the mapping in P1 |
+| 4 | Product JSON format varies between clients | Resolved by a flexible schema with a per-tenant field map ([ADR-0014](../adr/0014-flexible-product-schema.md)). Still open: locale-specific feeds (the same SKU in several languages; the sample has `language`/`country` but only EN/AE), and a stock source (the sample has no stock field) |
 | 5 | Extraction quality with gpt-5-nano | Golden test set in `tests/Memorith.Evaluation`; fall back to gpt-5-mini if needed |
 | 6 | Cold start for new guests | Popular, trending and category fallbacks; session-only behaviour aggregates |
 | 7 | Share of returning visitors | Measure in P2/P4 to decide whether `OnReturn` extraction is worth turning on |

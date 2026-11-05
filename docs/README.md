@@ -20,7 +20,7 @@ Memorith is a self-hosted, permissively licensed memory service for Sitecore e-c
 | [LLM & recommendation cost analysis](llm-cost-analysis.md) | Model price comparison, monthly cost scenarios (100k / 1M / 3M guests), and the reasoning behind lazy recommendations |
 | [Implementation plan for agents](implementation/agent-plan.md) | Step-by-step tasks (T0.1–T7.2) with dependencies, acceptance checks, blockers and parallel groups |
 | [Project plan](project-plan.md) | Phases P0–P6, deliverables, exit criteria, effort, dependencies |
-| [ADRs](adr/) | One record per key decision (0001–0013; 0009 is superseded by 0011) |
+| [ADRs](adr/) | One record per key decision (0001–0014; 0009 is superseded by 0011) |
 
 ## Diagrams
 Open these in a browser. Their sources are in [`diagrams/src/`](diagrams/src/), and they are rendered with the archify skill.
