@@ -1,3 +1,4 @@
+using Memorith.Core.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,6 +41,22 @@ public static class MemoryExtensions
             services.AddHostedService(sp => sp.GetRequiredService<FactExpiryService>());
         }
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the fact writer (<see cref="IFactWriter"/>), <see cref="FactSearch"/> and <see cref="FactEmbedder"/>.
+    /// Needs persistence, messaging (the outbox) and AI (<c>AddMemorithAi</c>, for the Embedding role).
+    /// </summary>
+    public static IServiceCollection AddMemorithFactStore(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddMetrics();
+        services.TryAddSingleton<MemoryTelemetry>();
+        services.TryAddScoped<FactEmbedder>();
+        services.TryAddScoped<FactSearch>();
+        services.TryAddScoped<IFactWriter, FactWriter>();
         return services;
     }
 }

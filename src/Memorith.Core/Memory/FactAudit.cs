@@ -66,7 +66,7 @@ public sealed class FactAudit : ITenantOwned
     /// <summary>Snapshot after the change.</summary>
     public string? After { get; private set; }
 
-    /// <summary>Who made the change, built with <see cref="FactActors"/>: <c>{model}/{prompt version}</c> or <c>system/{job}</c>.</summary>
+    /// <summary>Who made the change, built with <see cref="FactActors"/>: <c>{model}/{prompt version}</c>, <c>system/{job}</c> or <c>api/{client}</c>.</summary>
     public string Actor { get; private set; }
 
     /// <summary>The signals that were the evidence for the change (empty for system jobs).</summary>
@@ -105,6 +105,19 @@ public static class FactActors
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(job);
         return $"system/{job}";
+    }
+
+    /// <summary>
+    /// A change made through the Memory API by an API client, e.g. <c>api/storefront-assistant</c>. Long client
+    /// names are cut so the actor fits its column (128 characters).
+    /// </summary>
+    public static string Api(string clientName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(clientName);
+        const string prefix = "api/";
+        const int maxLength = 128;
+        var name = clientName.Trim();
+        return prefix + (name.Length > maxLength - prefix.Length ? name[..(maxLength - prefix.Length)] : name);
     }
 
     /// <summary>The actor of the expiry job.</summary>

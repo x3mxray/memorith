@@ -1,13 +1,16 @@
 using System.Net.Http.Json;
 using Memorith.Api.Events;
 using Memorith.Core.Access;
+using Memorith.Core.Ai;
 using Memorith.Core.Tenancy;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
 using Memorith.IntegrationTests.Caching;
 using Memorith.IntegrationTests.Persistence;
+using Memorith.TestKit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -17,6 +20,7 @@ namespace Memorith.IntegrationTests.Api;
 /// <summary>
 /// Memorith.Api hosted in-process on a fresh migrated database (the real Program, so authentication,
 /// rate limiting, the Aspire retrying execution strategy and the publish-only outbox are all the production ones).
+/// The only replaced service is <see cref="IAiRoleResolver"/>: models are the TestKit fakes, so no test calls a real LLM.
 /// </summary>
 public sealed class ApiTestHost : WebApplicationFactory<EventsTelemetry>
 {
@@ -39,6 +43,9 @@ public sealed class ApiTestHost : WebApplicationFactory<EventsTelemetry>
     }
 
     public string ConnectionString { get; }
+
+    /// <summary>The fake model resolver the API uses (deterministic embeddings).</summary>
+    public FakeAiRoleResolver Ai { get; } = new();
 
     public static async Task<ApiTestHost> StartAsync(PostgresFixture postgres, IDictionary<string, string?>? settings = null)
     {
@@ -126,6 +133,7 @@ public sealed class ApiTestHost : WebApplicationFactory<EventsTelemetry>
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services => services.AddSingleton<IAiRoleResolver>(Ai));
         foreach (var (key, value) in _settings)
         {
             builder.UseSetting(key, value);

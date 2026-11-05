@@ -51,6 +51,7 @@ public static class PersistenceExtensions
 
         services.TryAddScoped<ISignalWriter, SignalWriter>();
         services.TryAddScoped<IGuestResolver, GuestResolver>();
+        services.TryAddScoped<IGuestFinder, GuestFinder>();
         services.TryAddScoped<IApiClientStore, ApiClientStore>();
         return services;
     }

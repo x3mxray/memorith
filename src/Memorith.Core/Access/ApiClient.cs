@@ -80,7 +80,13 @@ public static class ApiScopes
     /// <summary><c>POST /v1/events</c>.</summary>
     public const string EventsWrite = "events:write";
 
-    public static IReadOnlyList<string> All { get; } = [EventsWrite];
+    /// <summary><c>GET /v1/guests/{guestRef}/facts</c> and <c>POST /v1/guests/{guestRef}/search</c>.</summary>
+    public const string MemoryRead = "memory:read";
+
+    /// <summary><c>POST</c> and <c>DELETE /v1/guests/{guestRef}/facts</c>.</summary>
+    public const string MemoryWrite = "memory:write";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite];
 
     public static bool IsKnown(string scope) => All.Contains(scope, StringComparer.Ordinal);
 }

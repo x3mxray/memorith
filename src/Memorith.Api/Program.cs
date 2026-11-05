@@ -1,5 +1,6 @@
 using Memorith.Api.Authentication;
 using Memorith.Api.Events;
+using Memorith.Api.Memory;
 using Memorith.Api.OpenApi;
 using Memorith.Api.RateLimiting;
 using Memorith.Core.Access;
@@ -25,15 +26,22 @@ builder.Services.AddMemorithOpenApi();
 
 builder.Services.AddAuthentication(ApiKeyDefaults.Scheme)
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyDefaults.Scheme, null);
-builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(ApiScopes.EventsWrite, policy => policy
+
+// One policy per scope, named after it: RequireAuthorization(ApiScopes.X). A missing scope is 403.
+var authorization = builder.Services.AddAuthorizationBuilder();
+foreach (var scope in ApiScopes.All)
+{
+    authorization.AddPolicy(scope, policy => policy
         .AddAuthenticationSchemes(ApiKeyDefaults.Scheme)
         .RequireAuthenticatedUser()
-        .RequireClaim(ApiKeyDefaults.ScopeClaim, ApiScopes.EventsWrite));
+        .RequireClaim(ApiKeyDefaults.ScopeClaim, scope));
+}
+
 builder.Services.AddMemorithRateLimiting(builder.Configuration);
 
 builder.Services.AddMemorithConsent(builder.Configuration);
 builder.Services.AddMemorithEvents(builder.Configuration);
+builder.Services.AddMemorithMemoryApi(builder.Configuration);
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -48,6 +56,7 @@ app.MapOpenApi();
 var v1 = app.MapGroup("/v1");
 v1.MapGet("/", () => Results.Ok(new { service = "memorith-api" })).ExcludeFromDescription();
 v1.MapEvents(builder.Configuration);
+v1.MapMemory();
 
 app.Run();
 

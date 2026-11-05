@@ -212,7 +212,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ⬜ |
 | T2.3 | Fact model, audit, lifecycle | T0.4 | D | ✅ |
 | T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
-| T2.5 | Memory API endpoints | T2.3 | — | ⬜ |
+| T2.5 | Memory API endpoints | T2.3 | — | ✅ |
 | T2.6 | Extraction evaluation harness | T2.4 | — | ⬜ |
 | T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
 
@@ -260,6 +260,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Embed the candidates, search similar active facts, decide by rules first, and use the `Consolidation` role only for ambiguous cases.
   - **One transaction** for the fact changes, `fact_audit` (actor = model + prompt version) and the `MemoryChanged` outbox message.
   - Handle `BudgetExceededException` by retrying later, without dropping the batch.
+  - Follow-up from T2.5: reuse or extend `IFactWriter` (Core) / `FactWriter` (Infrastructure) for the write cycle. It already takes the per-guest row lock (`SELECT id FROM guest ... FOR UPDATE`) that the write cycle should also take, because explicit API writes run outside the guest-partitioned queue. Run explicit facts through the same ADD / UPDATE / no-change rules (today an explicit add only skips an exact duplicate and never supersedes). Reuse `SensitiveCategories` next to the model's category labels.
   - Follow-up from T2.3: the fact expiry job (`FactExpiryService`) should publish `MemoryChanged` per guest through the outbox in its batch transaction (add a `MemoryChangeSource.Expiry` member at the end), so T3.1's profile drops expired intents promptly.
 - **Accept:**
   - Tests with a scripted fake `IChatClient` cover ADD, UPDATE (old fact superseded, `valid_to` set), DELETE, no change, the sensitive filter, a prompt-injection text that produces no instructions as facts, and a rollback that leaves no partial writes.
@@ -269,6 +270,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - `GET`, `POST` and `DELETE /v1/guests/{guestRef}/facts` and `POST /v1/guests/{guestRef}/search`, with scopes enforced.
   - Explicit facts added via POST go through the same write cycle, with source `explicit`.
 - **Accept:** integration tests for each endpoint, including tenant isolation.
+- **Note:** explicit writes go through the Core `IFactWriter` (`FactWriter` in Infrastructure): one transaction per change under a `SELECT ... FOR UPDATE` lock on the guest row, with the fact, its `fact_audit` row (actor `api/{client name}`) and `MemoryChanged` (new member `MemoryChangeSource.Explicit`). DELETE is a privacy forget through `MemoryFact.Erase`, and it also clears the `before`/`after` snapshots of the fact's earlier audit rows, otherwise the ADD row would still hold the forgotten text. Guests are looked up read-only through the new `IGuestFinder` (404, never created). Explicit facts pass the consent gate and a keyword guard for sensitive categories (`SensitiveCategories` in Core) before anything is stored. Scopes `memory:read` and `memory:write` are new; `create-api-key` grants them through `ApiScopes.All` (all scopes by default, or `--scope memory:read`). The API now registers `AddMemorithAi`; the AppHost doesn't forward `Ai:Providers:openai:ApiKey` to the API yet, so a local run needs the key in the API's own configuration for add and search (503 otherwise). `ApiTestHost` swaps in `FakeAiRoleResolver`. jsonb normalizes snapshot spacing (`"status": "erased"`), so tests parse audit JSON instead of matching strings.
 
 ### T2.6: Extraction evaluation harness
 - **Read:** llm-cost-analysis §8, project plan P2 exit criterion.
