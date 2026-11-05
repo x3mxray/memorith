@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using Memorith.Core.Memory;
+using Memorith.Core.Messages;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Persistence;
 using Memorith.IntegrationTests.Persistence;
@@ -60,6 +62,14 @@ public class FactExpiryServiceTests(PostgresFixture postgres)
             audit.Before!.ShouldContain("\"status\": \"active\"");
             audit.After!.ShouldContain("\"status\": \"expired\"");
         }
+
+        // One MemoryChanged per guest, committed with the batch (outbox).
+        var published = services.GetRequiredService<PublishedMessages>().OfType<MemoryChanged>().ToList();
+        published.Count.ShouldBe(2);
+        published.ShouldAllBe(m => m.Source == MemoryChangeSource.Expiry && m.ChangedAt == T0.AddHours(2));
+        published.Single(m => m.GuestId == guestA).FactIds.ShouldBe([dueA, dueA2], ignoreOrder: true);
+        published.Single(m => m.GuestId == guestA).TenantId.ShouldBe(tenantA);
+        published.Single(m => m.GuestId == guestB).FactIds.ShouldBe([dueB]);
 
         // A second run finds nothing more to do and writes no further audit rows.
         (await services.GetRequiredService<FactExpiryService>().ExpireDueAsync(Ct)).ShouldBe(0);
@@ -141,6 +151,10 @@ public class FactExpiryServiceTests(PostgresFixture postgres)
             .AddSingleton<TimeProvider>(clock)
             .AddMemorithPersistence(connectionString)
             .AddMemorithFactExpiry(configuration)
+            .AddSingleton<PublishedMessages>()
+            .AddScoped<RecordingOutbox>()
+            .AddScoped<IMessagePublisher>(sp => sp.GetRequiredService<RecordingOutbox>())
+            .AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<RecordingOutbox>())
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
@@ -168,5 +182,40 @@ public class FactExpiryServiceTests(PostgresFixture postgres)
         db.FactAudits.Add(FactAudit.For(fact, FactAuditAction.Add, before: null, FactActors.Model("fake", "extraction.v1"), [], T0));
         await db.SaveChangesAsync(Ct);
         return fact.Id;
+    }
+}
+
+/// <summary>Messages committed by <see cref="RecordingOutbox"/> (the expiry tests run without Wolverine).</summary>
+internal sealed class PublishedMessages : ConcurrentQueue<object>;
+
+/// <summary>
+/// A stand-in for the Wolverine outbox: published messages are kept with the scope and recorded only when the
+/// transaction commits.
+/// </summary>
+internal sealed class RecordingOutbox(MemorithDbContext db, PublishedMessages published) : IMessagePublisher, IUnitOfWork
+{
+    private readonly List<object> _pending = [];
+
+    public ValueTask PublishAsync<TMessage>(TMessage message)
+        where TMessage : class, IMemorithMessage
+    {
+        _pending.Add(message);
+        return ValueTask.CompletedTask;
+    }
+
+    public async Task CommitAsync(CancellationToken cancellationToken = default)
+    {
+        await db.SaveChangesAsync(cancellationToken);
+        if (db.Database.CurrentTransaction is { } transaction)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        foreach (var message in _pending)
+        {
+            published.Enqueue(message);
+        }
+
+        _pending.Clear();
     }
 }

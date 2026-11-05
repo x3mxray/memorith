@@ -63,11 +63,14 @@ public enum MemoryChangeSource
 
     /// <summary>An explicit fact was added or a fact was forgotten through the Memory API.</summary>
     Explicit,
+
+    /// <summary>The fact expiry job moved due facts (typically intents) to Expired.</summary>
+    Expiry,
 }
 
 /// <summary>
-/// A guest's memory changed (facts or behaviour aggregates). Producer: Ingestion and Extraction Workers and
-/// the Memory API (explicit facts), in the same transaction as the change. Consumers: Recommendation Builder (profile update), CDP Sync Worker.
+/// A guest's memory changed (facts or behaviour aggregates). Producer: Ingestion and Extraction Workers, the
+/// fact expiry job and the Memory API (explicit facts), in the same transaction as the change. Consumers: Recommendation Builder (profile update), CDP Sync Worker.
 /// </summary>
 public sealed record MemoryChanged(
     Guid TenantId,

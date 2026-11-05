@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Memorith.Core.Memory;
+using Memorith.Core.Messages;
 using Memorith.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,14 +13,12 @@ namespace Memorith.Infrastructure.Memory;
 /// <summary>
 /// Moves due facts (status <c>active</c>, <c>expires_at &lt;= now</c>) to <see cref="FactStatus.Expired"/>,
 /// across all tenants: once at start, then every <see cref="FactExpiryOptions.Interval"/>. Each batch is one
-/// transaction holding the fact changes and one <c>fact_audit</c> row per fact. Batches lock their rows with
+/// transaction holding the fact changes, one <c>fact_audit</c> row per fact and one <c>MemoryChanged</c>
+/// (<see cref="MemoryChangeSource.Expiry"/>) per guest in the outbox. Batches lock their rows with
 /// <c>FOR UPDATE SKIP LOCKED</c>, so several pods split the work instead of expiring a fact twice, and a fact
 /// locked by a running write cycle is simply picked up by the next run.
 /// </summary>
-/// <remarks>
-/// No <c>MemoryChanged</c> is published yet; the profile update picks up expired facts on the guest's next
-/// change (follow-up recorded in the plan).
-/// </remarks>
+/// <remarks>Needs messaging (the outbox) as well as persistence.</remarks>
 internal sealed partial class FactExpiryService(
     IServiceScopeFactory scopeFactory,
     IOptions<FactExpiryOptions> options,
@@ -92,12 +91,15 @@ internal sealed partial class FactExpiryService(
     {
         // A system job: no tenant in scope, so the tenant filter is ignored explicitly. Every row still keeps
         // its own tenant_id, and the audit row copies it from the fact.
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
-        var strategy = db.Database.CreateExecutionStrategy();
+        await using var outer = scopeFactory.CreateAsyncScope();
+        var strategy = outer.ServiceProvider.GetRequiredService<MemorithDbContext>().Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async ct =>
         {
-            db.ChangeTracker.Clear();
+            // A fresh scope per attempt: a fresh context and outbox (the API-style retrying strategy may re-run this).
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+            var publisher = scope.ServiceProvider.GetRequiredService<IMessagePublisher>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
             var due = await db.MemoryFacts
@@ -120,8 +122,14 @@ internal sealed partial class FactExpiryService(
                 db.FactAudits.Add(FactAudit.For(fact, FactAuditAction.Expire, before, FactActors.FactExpiry, [], now));
             }
 
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
+            // One MemoryChanged per guest, in the same transaction (outbox), so the profile drops expired intents.
+            foreach (var guest in due.GroupBy(f => (f.TenantId, f.GuestId)))
+            {
+                await publisher.PublishAsync(new MemoryChanged(
+                    guest.Key.TenantId, guest.Key.GuestId, MemoryChangeSource.Expiry, [.. guest.Select(f => f.Id)], now)).ConfigureAwait(false);
+            }
+
+            await unitOfWork.CommitAsync(ct).ConfigureAwait(false);
             return due.Count;
         }, cancellationToken).ConfigureAwait(false);
     }

@@ -10,7 +10,7 @@ public static class MemoryExtensions
 {
     /// <summary>
     /// Registers the fact expiry job from the <c>Memory:Expiry</c> section. Needs persistence
-    /// (<c>AddMemorithPersistence</c>). The hosted service runs only when <c>Memory:Expiry:Enabled</c> is true (the default).
+    /// (<c>AddMemorithPersistence</c>) and messaging (it publishes <c>MemoryChanged</c> through the outbox). The hosted service runs only when <c>Memory:Expiry:Enabled</c> is true (the default).
     /// </summary>
     public static TBuilder AddMemorithFactExpiry<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
@@ -55,6 +55,7 @@ public static class MemoryExtensions
         services.AddMetrics();
         services.TryAddSingleton<MemoryTelemetry>();
         services.TryAddScoped<FactEmbedder>();
+        services.TryAddSingleton<FactWriteCycle>();
         services.TryAddScoped<FactSearch>();
         services.TryAddScoped<IFactWriter, FactWriter>();
         return services;

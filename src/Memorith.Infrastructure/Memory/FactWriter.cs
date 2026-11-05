@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Memorith.Core.Guests;
 using Memorith.Core.Memory;
 using Memorith.Core.Messages;
 using Memorith.Core.Tenancy;
@@ -11,9 +10,10 @@ namespace Memorith.Infrastructure.Memory;
 
 /// <summary>
 /// <see cref="IFactWriter"/> on <see cref="MemorithDbContext"/> and the outbox. Each write is one transaction:
-/// lock the guest row (<c>SELECT ... FOR UPDATE</c>, so writes for one guest never interleave; the T2.4 write
-/// cycle takes the same lock), change the fact, add its <see cref="FactAudit"/> row, publish
-/// <see cref="MemoryChanged"/>, commit.
+/// lock the guest row (<c>SELECT ... FOR UPDATE</c>, so writes for one guest never interleave with each other or
+/// with the extraction write cycle, which takes the same lock), change the fact, add its <see cref="FactAudit"/>
+/// row, publish <see cref="MemoryChanged"/>, commit. Explicit adds run through <see cref="FactWriteCycle"/>, the
+/// same ADD / UPDATE / DELETE / no-change rules as extraction.
 /// </summary>
 /// <remarks>
 /// The connection uses Aspire's retrying execution strategy, so the transaction runs inside
@@ -25,6 +25,7 @@ internal sealed class FactWriter(
     IServiceScopeFactory scopeFactory,
     MemorithDbContext db,
     FactEmbedder embedder,
+    FactWriteCycle writeCycle,
     MemoryTelemetry telemetry,
     TimeProvider clock) : IFactWriter
 {
@@ -73,45 +74,37 @@ internal sealed class FactWriter(
         await using var scope = scopeFactory.CreateAsyncScope();
         var (attemptDb, publisher, unitOfWork) = Begin(scope.ServiceProvider, tenantId);
         await attemptDb.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        if (!await LockGuestAsync(attemptDb, tenantId, guestId, ct).ConfigureAwait(false))
+
+        // The same rules as the extraction write cycle (no change, UPDATE of a single-valued attribute, DELETE of a
+        // contradicted fact, ADD), without vector search or the Consolidation role: an explicit statement is
+        // taken as said.
+        var now = clock.GetUtcNow();
+        var candidate = FactCandidate.Create(
+            request.Type, request.Subject, request.Predicate, request.Value, request.Text, request.Confidence, request.ExpiresAt);
+        var result = await writeCycle.ApplyAsync(
+            attemptDb,
+            tenantId,
+            guestId,
+            [new PlannedFact(candidate, embedding, [], actor)],
+            FactSource.Explicit,
+            new FactSimilarityThresholds(),
+            now,
+            ct).ConfigureAwait(false);
+        if (result is null)
         {
             return new FactWriteResult(FactWriteOutcome.NotFound, null);
         }
 
-        // Rule-only "no change": an equal active fact already holds (jsonb equality on the value).
-        var existing = await attemptDb.MemoryFacts.AsNoTracking()
-            .Where(f => f.TenantId == tenantId && f.GuestId == guestId && f.Status == FactStatus.Active
-                && f.Type == request.Type && f.Subject == request.Subject && f.Predicate == request.Predicate && f.Value == request.Value)
-            .FirstOrDefaultAsync(ct)
-            .ConfigureAwait(false);
-        if (existing is not null)
+        var applied = result.Applied[0];
+        if (result.ChangedFactIds.Count > 0)
         {
-            return new FactWriteResult(FactWriteOutcome.Unchanged, existing);
+            await publisher.PublishAsync(new MemoryChanged(tenantId, guestId, MemoryChangeSource.Explicit, result.ChangedFactIds, now)).ConfigureAwait(false);
+            await unitOfWork.CommitAsync(ct).ConfigureAwait(false);
         }
 
-        var now = clock.GetUtcNow();
-        var fact = MemoryFact.CreateCandidate(
-            Guid.CreateVersion7(now),
-            tenantId,
-            guestId,
-            request.Type,
-            request.Subject,
-            request.Predicate,
-            request.Value,
-            request.Text,
-            request.Confidence,
-            FactSource.Explicit,
-            now,
-            request.ExpiresAt);
-        fact.SetEmbedding(embedding, now);
-        fact.Validate(now);
-        fact.Activate(now);
-
-        attemptDb.MemoryFacts.Add(fact);
-        attemptDb.FactAudits.Add(FactAudit.For(fact, FactAuditAction.Add, before: null, actor, [], now));
-        await publisher.PublishAsync(new MemoryChanged(tenantId, guestId, MemoryChangeSource.Explicit, [fact.Id], now)).ConfigureAwait(false);
-        await unitOfWork.CommitAsync(ct).ConfigureAwait(false);
-        return new FactWriteResult(FactWriteOutcome.Added, fact);
+        return applied.Added is { } added
+            ? new FactWriteResult(FactWriteOutcome.Added, added)
+            : new FactWriteResult(FactWriteOutcome.Unchanged, applied.Target);
     }
 
     private async Task<FactWriteResult> EraseAttemptAsync(Guid tenantId, Guid guestId, Guid factId, string actor, CancellationToken ct)
@@ -119,7 +112,7 @@ internal sealed class FactWriter(
         await using var scope = scopeFactory.CreateAsyncScope();
         var (attemptDb, publisher, unitOfWork) = Begin(scope.ServiceProvider, tenantId);
         await attemptDb.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        if (!await LockGuestAsync(attemptDb, tenantId, guestId, ct).ConfigureAwait(false))
+        if (!await FactWriteCycle.LockGuestAsync(attemptDb, tenantId, guestId, ct).ConfigureAwait(false))
         {
             return new FactWriteResult(FactWriteOutcome.NotFound, null);
         }
@@ -171,17 +164,6 @@ internal sealed class FactWriter(
             services.GetRequiredService<IUnitOfWork>());
     }
 
-    /// <summary>Locks the guest row for the transaction; false when the guest is missing or not active.</summary>
-    private static async Task<bool> LockGuestAsync(MemorithDbContext attemptDb, Guid tenantId, Guid guestId, CancellationToken ct)
-    {
-        var active = SnakeCaseEnumConverter<GuestStatus>.ToDatabase(GuestStatus.Active);
-        var locked = await attemptDb.Database
-            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM guest WHERE id = {guestId} AND tenant_id = {tenantId} AND status = {active} FOR UPDATE")
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
-        return locked.Count == 1;
-    }
-
     private void Record(Activity? activity, FactWriteResult result, FactAuditAction action)
     {
         var outcome = result.Outcome switch
@@ -199,11 +181,12 @@ internal sealed class FactWriter(
             activity?.SetTag("memorith.fact_id", fact.Id);
         }
 
-        if (result.Outcome is FactWriteOutcome.Added or FactWriteOutcome.Erased)
+        // Adds, updates and reinforcements are counted by the write cycle itself.
+        if (action == FactAuditAction.Delete && result.Outcome == FactWriteOutcome.Erased)
         {
             telemetry.FactsWritten.Add(
                 1,
-                new KeyValuePair<string, object?>("action", action == FactAuditAction.Add ? "add" : "delete"),
+                new KeyValuePair<string, object?>("action", "delete"),
                 new KeyValuePair<string, object?>("source", Explicit));
         }
     }

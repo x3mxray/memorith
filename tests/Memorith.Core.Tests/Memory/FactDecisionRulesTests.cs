@@ -1,0 +1,164 @@
+using System.Text.Json;
+using Memorith.Core.Memory;
+using Shouldly;
+
+namespace Memorith.Core.Tests.Memory;
+
+public class FactDecisionRulesTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Tenant = Guid.CreateVersion7();
+    private static readonly Guid Guest = Guid.CreateVersion7();
+    private static readonly FactSimilarityThresholds Thresholds = new();
+
+    [Fact]
+    public void A_new_fact_is_added()
+    {
+        var decision = Decide(Candidate("brand", "prefers", "nike"), [Active("colour", "prefers", "black")]);
+
+        decision.Action.ShouldBe(FactAction.Add);
+        decision.Target.ShouldBeNull();
+        decision.AddsCandidate(Candidate("brand", "prefers", "nike")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void The_same_fact_changes_nothing_even_with_other_case_and_type()
+    {
+        var known = Active("brand", "prefers", "nike");
+        var candidate = FactCandidate.Create(FactType.Intent, "Brand", "prefers", Json(" Nike "), "Likes Nike", 0.7);
+
+        var decision = Decide(candidate, [known]);
+
+        decision.Action.ShouldBe(FactAction.None);
+        decision.Target.ShouldBe(known);
+        decision.Reason.ShouldBe("exact_match");
+        decision.AddsCandidate(candidate).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_new_value_of_a_single_valued_attribute_is_an_update()
+    {
+        var known = Active("shoe_size", "is", "eu 43");
+
+        var decision = Decide(Candidate("shoe_size", "is", "eu 44"), [known]);
+
+        decision.Action.ShouldBe(FactAction.Update);
+        decision.Target.ShouldBe(known);
+    }
+
+    [Fact]
+    public void Multi_valued_preferences_accumulate()
+    {
+        var decision = Decide(Candidate("brand", "prefers", "adidas"), [Active("brand", "prefers", "nike")]);
+
+        decision.Action.ShouldBe(FactAction.Add);
+    }
+
+    [Fact]
+    public void An_opposite_statement_deletes_the_old_fact_and_adds_the_new_one()
+    {
+        var known = Active("material", "avoids", "leather");
+        var candidate = Candidate("material", "prefers", "leather");
+
+        var decision = Decide(candidate, [known]);
+
+        decision.Action.ShouldBe(FactAction.Delete);
+        decision.Target.ShouldBe(known);
+        decision.Reason.ShouldBe("contradiction");
+        decision.AddsCandidate(candidate).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_retraction_deletes_the_matching_fact_and_adds_nothing()
+    {
+        var known = Active("brand", "prefers", "nike");
+        var candidate = Candidate("brand", "prefers", "nike", retracts: true);
+
+        var decision = Decide(candidate, [known]);
+
+        decision.Action.ShouldBe(FactAction.Delete);
+        decision.Target.ShouldBe(known);
+        decision.AddsCandidate(candidate).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_retraction_without_a_match_does_nothing_or_asks_the_model()
+    {
+        var other = Active("colour", "prefers", "black");
+        var candidate = Candidate("brand", "prefers", "nike", retracts: true);
+
+        Decide(candidate, [other]).Action.ShouldBe(FactAction.None);
+        var similar = Decide(candidate, [other], [new SimilarFact(other, 0.85)]);
+        similar.Action.ShouldBe(FactAction.Ambiguous);
+        similar.Neighbours.ShouldBe([other]);
+    }
+
+    [Fact]
+    public void A_near_duplicate_of_the_same_type_changes_nothing()
+    {
+        var known = Active("running", "prefers", "trails");
+
+        var decision = Decide(Candidate("trail_running", "prefers", "yes"), [known], [new SimilarFact(known, 0.97)]);
+
+        decision.Action.ShouldBe(FactAction.None);
+        decision.Reason.ShouldBe("near_duplicate");
+    }
+
+    [Fact]
+    public void A_similar_fact_below_the_duplicate_threshold_is_ambiguous()
+    {
+        var close = Active("running", "prefers", "trails");
+        var far = Active("colour", "prefers", "black");
+
+        var decision = Decide(Candidate("trail_running", "prefers", "yes"), [close, far],
+            [new SimilarFact(close, 0.88), new SimilarFact(far, 0.5)]);
+
+        decision.Action.ShouldBe(FactAction.Ambiguous);
+        decision.Neighbours.ShouldBe([close]);
+        decision.Target.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Facts_that_are_not_active_are_ignored()
+    {
+        var old = Active("shoe_size", "is", "eu 43");
+        old.Supersede(Guid.CreateVersion7(), T0.AddHours(1));
+
+        Decide(Candidate("shoe_size", "is", "eu 43"), [old], [new SimilarFact(old, 1.0)]).Action.ShouldBe(FactAction.Add);
+    }
+
+    [Theory]
+    [InlineData("\"Nike\"", "\" nike \"", true)]
+    [InlineData("{\"eu\": 43}", "{\"eu\":43}", true)]
+    [InlineData("{\"eu\": 43}", "{\"eu\": 44}", false)]
+    [InlineData("43", "\"43\"", false)]
+    public void Values_compare_by_meaning(string a, string b, bool same) => FactDecisionRules.SameValue(a, b).ShouldBe(same);
+
+    [Theory]
+    [InlineData("Shoe Size", "shoe_size")]
+    [InlineData("  shoe--size ", "shoe_size")]
+    [InlineData("BRAND", "brand")]
+    public void Keys_are_normalized(string key, string expected) => FactCandidate.NormalizeKey(key).ShouldBe(expected);
+
+    [Fact]
+    public void Reinforcement_never_lowers_confidence() =>
+        (FactDecisionRules.Reinforced(0.9, 0.6), FactDecisionRules.Reinforced(0.6, 0.9)).ShouldBe((0.9, 0.9));
+
+    private static FactDecision Decide(FactCandidate candidate, IReadOnlyCollection<MemoryFact> active, IReadOnlyList<SimilarFact>? similar = null) =>
+        FactDecisionRules.Decide(candidate, active, similar ?? [], Thresholds);
+
+    private static FactCandidate Candidate(string subject, string predicate, string value, bool retracts = false) =>
+        FactCandidate.Create(FactType.Preference, subject, predicate, Json(value), $"{subject} {predicate} {value}", 0.9, retracts: retracts);
+
+    private static MemoryFact Active(string subject, string predicate, string value)
+    {
+        var fact = MemoryFact.CreateCandidate(
+            Guid.CreateVersion7(), Tenant, Guest, FactType.Preference, subject, predicate, Json(value), $"{subject} {predicate} {value}", 0.8,
+            FactSource.Extraction, T0);
+        fact.Validate(T0);
+        fact.Activate(T0);
+        return fact;
+    }
+
+    private static string Json(string value) => JsonSerializer.Serialize(value);
+}

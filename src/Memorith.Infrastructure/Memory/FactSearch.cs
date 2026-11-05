@@ -15,9 +15,15 @@ public sealed record FactSearchHit(MemoryFact Fact, double Score);
 /// </summary>
 public sealed class FactSearch(MemorithDbContext db)
 {
-    public async Task<IReadOnlyList<FactSearchHit>> SearchAsync(
-        Guid tenantId, Guid guestId, ReadOnlyMemory<float> query, int limit, double? minScore, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<FactSearchHit>> SearchAsync(
+        Guid tenantId, Guid guestId, ReadOnlyMemory<float> query, int limit, double? minScore, CancellationToken cancellationToken = default) =>
+        SearchAsync(db, tenantId, guestId, query, limit, minScore, cancellationToken);
+
+    /// <summary>The same search on a given context (a Wolverine handler's own <see cref="MemorithDbContext"/>).</summary>
+    internal static async Task<IReadOnlyList<FactSearchHit>> SearchAsync(
+        MemorithDbContext db, Guid tenantId, Guid guestId, ReadOnlyMemory<float> query, int limit, double? minScore, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(db);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         using var activity = MemoryTelemetry.ActivitySource.StartActivity("memory.facts.search");
         activity?.SetTag("memorith.tenant_id", tenantId);
