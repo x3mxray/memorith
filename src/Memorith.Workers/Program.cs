@@ -1,4 +1,5 @@
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
@@ -7,7 +8,9 @@ using Memorith.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-builder.AddMemorithPersistence();
+// No EF Core retrying strategy here: Wolverine's transactional handlers need explicit transactions; transient
+// failures are retried by Wolverine instead (Messaging).
+builder.AddMemorithPersistence(retryOnFailure: false);
 
 // The migrate command builds the host without starting it, so the cache cleanup service never runs there.
 builder.AddMemorithCaching();
@@ -33,7 +36,11 @@ builder.AddMemorithMessaging(MessagingRole.Processor);
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
 
-// Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered
+// Ingestion role (Ingestion:Enabled, default true): SignalReceived / IdentityLinked / ExtractionBatchDue handlers
+// and the extraction batch timer.
+builder.AddMemorithIngestion();
+
+// The other worker roles (Extraction, Recommendation, CdpSync, CatalogSync) are registered
 // here by configuration in later tasks.
 
 var host = builder.Build();

@@ -102,3 +102,14 @@ public sealed record GuestErased(
     Guid GuestId,
     Guid ErasureRequestId,
     DateTimeOffset ErasedAt) : IGuestMessage;
+
+/// <summary>
+/// An open extraction batch reached a time-based close trigger (session end or max age). Producer: the
+/// Ingestion Worker's batch timer. Consumer: Ingestion Worker, which re-checks and closes the batch in the
+/// guest's partition, so closing is ordered with the guest's signals.
+/// </summary>
+public sealed record ExtractionBatchDue(
+    Guid TenantId,
+    Guid GuestId,
+    Guid BatchId,
+    DateTimeOffset DueAt) : IGuestMessage;

@@ -1,7 +1,9 @@
 using System.Reflection;
 using Memorith.Core.Access;
+using Memorith.Core.Behaviour;
 using Memorith.Core.Catalog;
 using Memorith.Core.Guests;
+using Memorith.Core.Ingestion;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
@@ -45,6 +47,12 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<FactAudit> FactAudits => Set<FactAudit>();
 
     public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<BehaviourAggregate> BehaviourAggregates => Set<BehaviourAggregate>();
+
+    public DbSet<GuestActivity> GuestActivities => Set<GuestActivity>();
+
+    public DbSet<ExtractionBatch> ExtractionBatches => Set<ExtractionBatch>();
 
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and

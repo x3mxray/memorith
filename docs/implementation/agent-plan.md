@@ -209,7 +209,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
 | T2.1 | Events API, API keys, consent gate | T0.5 | D | ✅ |
-| T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ⬜ |
+| T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ✅ |
 | T2.3 | Fact model, audit, lifecycle | T0.4 | D | ✅ |
 | T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
 | T2.5 | Memory API endpoints | T2.3 | — | ⬜ |
@@ -241,6 +241,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - `Extraction:Mode = OnReturn`: anonymous, non-purchasing guests' batches are parked (`extraction_state = pending`) until a return, IDENTITY or ORDER event releases them.
   - When aggregates cross a threshold, publish `MemoryChanged`.
 - **Accept:** unit tests cover decay maths and session boundaries. Integration tests check that the batch closes on each of the three triggers, and that `OnReturn` holds and then releases a batch.
+- **Note:** time-based closing uses a timer table (`extraction_batch.due_at` + `ExtractionBatchTimer` → `ExtractionBatchDue`, handled in the guest's partition), not Wolverine scheduled messages (architecture §4.4). Parked signals use `extraction_state = deferred` (the existing enum value for `OnReturn`), not `pending`. Surprise: Wolverine refuses to start a transactional EF Core handler when Aspire's retrying execution strategy is on, so Workers now register persistence with `retryOnFailure: false` and retry transient Npgsql errors through a Wolverine error policy; and because `AddWolverine` runs in Infrastructure, Wolverine conventionally scans that assembly, so Infrastructure handler classes must not be named `*Handler` (the API would load them). The basic merge leaves `memory_fact` and `consent` rows on the source guest: fact consolidation is T4.5.
 
 ### T2.3: Fact model, audit, lifecycle
 - **Read:** architecture document §4.1, ADR-0010, diagram 16.
@@ -454,6 +455,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - An `IdentityLinked` handler: merge the anonymous guest into the known one, consolidate facts through the write cycle with provenance kept, sum aggregates, release any `OnReturn` pending batches, and rebuild the profile.
   - Set `merged_into` on the anonymous guest.
 - **Accept:** integration tests cover merge with conflicting facts, a repeated merge (idempotent), and the release of pending batches.
+- **Note from T2.2:** the basic merge already exists (`IngestionProcessor.HandleIdentityLinkedAsync`/`MergeAsync`): `merged_into`, links, signals, summed aggregates, `guest_activity`, batches (moved, closed or released) and `MemoryChanged(Merge)`. What's left here is the fact consolidation (hook comment in `MergeAsync`), the profile rebuild, and deciding about the source's `consent` rows.
 
 ### T4.6: CDP batch export backfill
 - **Do:** a job that reads the CDP batch export (check the format in its docs), maps it to signals with `source=cdp_export` and ingests them through the normal pipeline. It can be resumed.

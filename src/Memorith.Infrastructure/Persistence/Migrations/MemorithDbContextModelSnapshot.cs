@@ -78,6 +78,43 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     b.ToTable("api_client", (string)null);
                 });
 
+            modelBuilder.Entity("Memorith.Core.Behaviour.BehaviourAggregate", b =>
+                {
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<string>("Dimension")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("dimension");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("key");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("GuestId", "Dimension", "Key")
+                        .HasName("pk_behaviour_aggregate");
+
+                    b.HasIndex("TenantId", "GuestId")
+                        .HasDatabaseName("ix_behaviour_aggregate_tenant_id_guest_id");
+
+                    b.ToTable("behaviour_aggregate", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Core.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -312,6 +349,120 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_identity_link_tenant_id_kind_value");
 
                     b.ToTable("identity_link", (string)null);
+                });
+
+            modelBuilder.Entity("Memorith.Core.Ingestion.ExtractionBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CloseReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("close_reason");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.PrimitiveCollection<Guid[]>("SignalIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("signal_ids");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_extraction_batch");
+
+                    b.HasIndex("DueAt")
+                        .HasDatabaseName("ix_extraction_batch_open_due_at")
+                        .HasFilter("status = 'open'");
+
+                    b.HasIndex("GuestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_extraction_batch_open_per_guest")
+                        .HasFilter("status = 'open'");
+
+                    b.HasIndex("TenantId", "GuestId", "Status")
+                        .HasDatabaseName("ix_extraction_batch_tenant_id_guest_id_status");
+
+                    b.ToTable("extraction_batch", (string)null);
+                });
+
+            modelBuilder.Entity("Memorith.Core.Ingestion.GuestActivity", b =>
+                {
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<string>("ExternalSessionId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("external_session_id");
+
+                    b.Property<bool>("HasOrdered")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_ordered");
+
+                    b.Property<DateTimeOffset?>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<int>("SessionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("session_count");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset?>("SessionStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("session_started_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("GuestId")
+                        .HasName("pk_guest_activity");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_guest_activity_tenant_id");
+
+                    b.ToTable("guest_activity", (string)null);
                 });
 
             modelBuilder.Entity("Memorith.Core.Memory.FactAudit", b =>
@@ -662,6 +813,23 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_api_client_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("Memorith.Core.Behaviour.BehaviourAggregate", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithMany()
+                        .HasForeignKey("GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_behaviour_aggregate_guests_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_behaviour_aggregate_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("Memorith.Core.Catalog.Product", b =>
                 {
                     b.HasOne("Memorith.Core.Tenancy.Tenant", null)
@@ -720,6 +888,40 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_identity_link_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Core.Ingestion.ExtractionBatch", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithMany()
+                        .HasForeignKey("GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_extraction_batch_guests_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_extraction_batch_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Core.Ingestion.GuestActivity", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithOne()
+                        .HasForeignKey("Memorith.Core.Ingestion.GuestActivity", "GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guest_activity_guests_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_guest_activity_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Core.Memory.FactAudit", b =>
