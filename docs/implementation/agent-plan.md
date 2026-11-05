@@ -295,7 +295,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
 | T3.1 | Guest profile builder | T2.4, T1.3 | E | ⬜ |
-| T3.2 | Recommendation engine library | T1.3 | E | ⬜ |
+| T3.2 | Recommendation engine library | T1.3 | E | ✅ |
 | T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ✅ |
 | T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ⬜ |
 | T3.5 | Recommendations endpoint | T3.2, T0.6 | — | ⬜ |
@@ -309,6 +309,11 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A `MemoryChanged` handler that builds the profile text, embeds it, derives `filters` and `top_affinities`, and computes `profile_hash`.
   - Skip the embedding when the hash is unchanged.
 - **Accept:** an unchanged memory makes zero embedding calls; a new exclusion fact shows up in `filters`.
+- **Note from T3.2:** the engine's input is `Memorith.Core.Recommendations.GuestProfile`; the profile builder must produce exactly what it needs (architecture §5.1):
+  - `Embedding` (512 floats; empty when not yet computed) and `ProfileHash`.
+  - `Filters.Exclusions`: `(Field, Value, FactId?)`, where the field is `brand`, `category`, `sku` or a **filterable** attribute name (`Catalog:FilterableAttributes`); exclusions on other attributes are ignored. Values match whole, trimmed, case-insensitive.
+  - `Filters.Budget` (`Min`/`Max`/`Currency`), `Filters.Sizes` (`Value`, optional `Category`), `Filters.AlreadyBought` (SKUs).
+  - `TopAffinities`: `(Field, Value, Score 0..1, Origin Behaviour|Fact, Label?, FactId?)`, with the same fields plus `priceBand` (keys as written by `PriceBands.For`, e.g. `25-50`, `250+`). Scores must be normalized to 0..1 by the builder (decayed aggregates have no fixed scale). `Label` is what the explanation shows for a fact ("Because you prefer {Label}"). Keep about 20.
 
 ### T3.2: Recommendation engine library
 - **Read:** architecture document §5.2–5.3, diagram 12.
@@ -320,6 +325,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Per-tenant and per-slot weights from config.
   - The result model includes the breakdown and the filtered-out items, because the playground (T3b.4) needs them.
 - **Accept:** unit tests for each filter and the scoring maths; snapshot tests of explanations; a benchmark (BenchmarkDotNet, MIT) shows the engine without I/O under 5 ms for 200 candidates.
+- **Done:** `RecommendationEngine` + `RecommendationPipeline` (I/O-free part), `ICandidateProvider` (+ in-memory doubles in `Memorith.TestKit/Recommendations`), `IRecommendationReranker` hook, `Recommendations` options resolved per tenant/slot; benchmark in `tests/Memorith.Recommendations.Benchmarks` (200 candidates, 512-dim, local Windows dev box: pipeline 0.17 ms, pipeline with in-engine cosine 0.27 ms, whole engine with in-memory providers 0.15 ms, ~110–125 KB allocated; target was 5 ms). Surprise: co-purchase weights from T3.3 are already 0..1, so only popularity is normalized per request; candidates dedupe by SKU, the key T3.3's stores use.
 
 ### T3.3: Co-purchase and popular items jobs
 - **Do:** scheduled jobs that compute `co_purchase` from ORDER signals and `popular_items` per tenant, globally and per category.

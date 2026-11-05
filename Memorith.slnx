@@ -19,6 +19,7 @@
     <Project Path="tests/Memorith.Evaluation/Memorith.Evaluation.csproj" />
     <Project Path="tests/Memorith.Infrastructure.Tests/Memorith.Infrastructure.Tests.csproj" />
     <Project Path="tests/Memorith.IntegrationTests/Memorith.IntegrationTests.csproj" />
+    <Project Path="tests/Memorith.Recommendations.Benchmarks/Memorith.Recommendations.Benchmarks.csproj" />
     <Project Path="tests/Memorith.TestKit/Memorith.TestKit.csproj" />
   </Folder>
 </Solution>
