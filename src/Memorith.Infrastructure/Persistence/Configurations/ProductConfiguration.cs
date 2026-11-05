@@ -1,7 +1,10 @@
 using Memorith.Core.Catalog;
 using Memorith.Core.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Pgvector;
 
 namespace Memorith.Infrastructure.Persistence.Configurations;
 
@@ -25,5 +28,46 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(p => new { p.TenantId, p.Sku }).IsUnique();
         // jsonb containment and key-existence queries on attributes (e.g. attributes @> '{"olfactoryFamily":["Ambery"]}').
         builder.HasIndex(p => p.Attributes).HasMethod("gin");
+    }
+}
+
+/// <summary>
+/// <c>product_embedding</c>: one 512-dimension vector per product, with the model and the embedding-text hash
+/// it was computed from.
+/// </summary>
+internal sealed class ProductEmbeddingConfiguration : IEntityTypeConfiguration<ProductEmbedding>
+{
+    // As for memory_fact: Core keeps ReadOnlyMemory<float> (no Pgvector there); the column is vector(512).
+    private static readonly ValueConverter<ReadOnlyMemory<float>, Vector> EmbeddingConverter = new(
+        value => new Vector(value),
+        vector => vector.Memory);
+
+    private static readonly ValueComparer<ReadOnlyMemory<float>> EmbeddingComparer = new(
+        (a, b) => EmbeddingEquals(a, b),
+        value => value.Length,
+        value => new ReadOnlyMemory<float>(value.ToArray()));
+
+    private static bool EmbeddingEquals(ReadOnlyMemory<float> a, ReadOnlyMemory<float> b) => a.Span.SequenceEqual(b.Span);
+
+    public void Configure(EntityTypeBuilder<ProductEmbedding> builder)
+    {
+        builder.ToTable("product_embedding");
+        builder.HasKey(e => e.ProductId);
+        builder.Property(e => e.ProductId).ValueGeneratedNever();
+        builder.Property(e => e.Model).HasMaxLength(128);
+        builder.Property(e => e.TextHash).HasMaxLength(64);
+        builder.Property(e => e.Embedding)
+            .HasColumnType($"vector({ProductEmbedding.EmbeddingDimensions})")
+            .HasConversion(EmbeddingConverter, EmbeddingComparer);
+
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Product>().WithOne().HasForeignKey<ProductEmbedding>(e => e.ProductId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(e => e.TenantId);
+
+        // Candidate search by profile embedding (cosine distance, `embedding <=> @q`), filtered by tenant (§5.2).
+        builder.HasIndex(e => e.Embedding)
+            .HasMethod("hnsw")
+            .HasOperators("vector_cosine_ops");
     }
 }

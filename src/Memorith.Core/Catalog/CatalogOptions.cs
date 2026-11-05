@@ -20,6 +20,27 @@ public sealed class CatalogOptions
 
     /// <summary>Top-level source fields that are dropped and never reach <c>attributes</c>.</summary>
     public List<string> Ignore { get; } = [];
+
+    /// <summary>Which fields make up a product's embedding text (<see cref="ProductEmbeddingText"/>).</summary>
+    public CatalogEmbeddingOptions Embedding { get; set; } = new();
+}
+
+/// <summary>The <c>Catalog:Embedding</c> section.</summary>
+public sealed class CatalogEmbeddingOptions
+{
+    /// <summary>The fields used when <see cref="Fields"/> is empty: name, brand, categories, description.</summary>
+    public static readonly IReadOnlyList<string> DefaultFields = ["name", "brand", "categories", "description"];
+
+    /// <summary>
+    /// Fields of the embedding text, in order: a promoted field (<c>sku</c>, <c>name</c>, <c>brand</c>,
+    /// <c>categories</c>, <c>description</c>) or an attribute by its source name, matched case-insensitively.
+    /// Empty means <see cref="DefaultFields"/> (configuration binding appends to a list, so the defaults are
+    /// not pre-filled here).
+    /// </summary>
+    public List<string> Fields { get; } = [];
+
+    /// <summary>The configured fields, or the defaults when none are configured.</summary>
+    public IReadOnlyList<string> EffectiveFields => Fields.Count > 0 ? Fields : DefaultFields;
 }
 
 /// <summary>
