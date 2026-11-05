@@ -16,7 +16,11 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string Image = "pgvector/pgvector:pg17";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).Build();
+    // Test classes run in parallel, each with its own database and (for messaging hosts) several Wolverine
+    // connection pools, so the default max_connections of 100 runs out ("53300: too many clients").
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
+        .WithCommand("-c", "max_connections=500")
+        .Build();
 
     public async ValueTask InitializeAsync() => await _container.StartAsync();
 
