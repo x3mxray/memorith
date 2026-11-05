@@ -22,6 +22,20 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
   </ItemGroup>
+  <ItemGroup Label="Persistence">
+    <!-- MIT. Aspire client integration: health check, OpenTelemetry and retries for MemorithDbContext. -->
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.4" />
+    <!-- Apache-2.0. snake_case table and column names. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <!-- MIT. Design-time services for dotnet-ef (PrivateAssets=all). -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
+    <!-- MIT. Referenced directly so every project gets the same EF Core version as the design-time package. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+    <!-- PostgreSQL License -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <!-- MIT -->
+    <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
+  </ItemGroup>
   <ItemGroup Label="Tests">
     <!-- Apache-2.0. xunit.v3 4.x runs on Microsoft.Testing.Platform v2 (see global.json "test"), so no VSTest packages. -->
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
@@ -29,5 +43,7 @@
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <!-- MIT (license file in the GitHub repository; the package has no license metadata) -->
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <!-- MIT. Integration tests run Postgres from the pgvector/pgvector:pg17 image. -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
   </ItemGroup>
 </Project>

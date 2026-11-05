@@ -49,7 +49,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T0.1 | Repository bootstrap | — | — | ✅ |
 | T0.2 | Solution and project skeletons | T0.1 | — | ✅ |
 | T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
-| T0.4 | Persistence base and migrations | T0.2 | A | ⬜ |
+| T0.4 | Persistence base and migrations | T0.2 | A | ✅ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
 | T0.7 | AI abstraction by role | T0.2 | A | ✅ |
@@ -97,6 +97,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A global query filter, or a repository convention, that enforces `tenant_id`.
   - A migration runner: the AppHost runs `Memorith.Workers -- migrate` before the other services start.
 - **Accept:** an integration test (Testcontainers) applies the migrations to an empty database, inserts a signal twice with the same `event_id` and gets exactly one row.
+- **Note:** Postgres only allows unique indexes on a partitioned table that include the partition key, so `(tenant_id, event_id)` is the primary key of a separate non-partitioned `signal_dedupe` table that `ISignalWriter` claims with `INSERT ... ON CONFLICT DO NOTHING` in the signal's transaction; `signal`'s own key is `(id, occurred_at)`. Future partitions come from `SELECT memorith_ensure_signal_partitions(n)` (for T5.2). The tenant filter is an EF 10 named query filter (`MemorithDbContext.TenantFilter`); with no tenant set, filtered queries return nothing. `dotnet ef` uses Infrastructure as its own startup project (design-time factory).
 
 ### T0.5: Messaging (Wolverine)
 - **Read:** ADR-0007, architecture document §3 (messages).
