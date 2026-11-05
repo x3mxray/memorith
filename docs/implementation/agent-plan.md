@@ -296,7 +296,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 |---|---|---|---|---|
 | T3.1 | Guest profile builder | T2.4, T1.3 | E | ⬜ |
 | T3.2 | Recommendation engine library | T1.3 | E | ⬜ |
-| T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ⬜ |
+| T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ✅ |
 | T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ⬜ |
 | T3.5 | Recommendations endpoint | T3.2, T0.6 | — | ⬜ |
 | T3.6 | Optional per-slot LLM rerank | T3.4, T3.5 | — | ⬜ |
@@ -324,6 +324,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 ### T3.3: Co-purchase and popular items jobs
 - **Do:** scheduled jobs that compute `co_purchase` from ORDER signals and `popular_items` per tenant, globally and per category.
 - **Accept:** integration tests on seeded orders.
+- **Note:** `RecommendationDataJobs` (Infrastructure, architecture §5.6) replaces each tenant's `co_purchase` (SKU-keyed, both directions, cosine weight, `MinSupport`, top-N, oversized baskets skipped) and `popular_items` (`global` + `category:{key}`, decayed ORDER/ADD/VIEW weights, active catalog products only) in one transaction per table, with set-based SQL, behind a per-tenant advisory lock; role `Recommendation:Jobs:Enabled` (all tenants unless `Tenants` is set), CLI `compute-reco-data [--tenant <name>]`. **For T3.2/T3.4/T3.5:** the read side is `ICoPurchaseStore` / `IPopularItemsStore` in `Memorith.Core.RecommendationData` (registered by `AddMemorithPersistence`, scoped, tenant-filtered); T3.2's co-purchase candidate provider should be a thin adapter over `ICoPurchaseStore.GetNeighboursAsync(tenantId, skus, limit)` (the guest's recent orders from `filters`/aggregates, or the PDP context SKU), and the cold-start/degraded fallback reads `IPopularItemsStore.GetAsync(tenantId, PopularScope.Global | PopularScope.ForCategory(topCategory), limit)`. Category scopes use the same key normalization as category affinities, so top affinities map straight to scopes.
 
 ### T3.4: Session warm-up handler
 - **Do:**

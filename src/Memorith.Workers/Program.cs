@@ -3,6 +3,7 @@ using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
+using Memorith.Infrastructure.RecommendationData;
 using Memorith.ServiceDefaults;
 using Memorith.Workers;
 
@@ -38,6 +39,14 @@ if (args is [SyncCatalogCommand.Name, ..])
     return await SyncCatalogCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
 }
 
+// `Memorith.Workers compute-reco-data [--tenant <name>]`: compute co_purchase and popular_items once, then exit.
+// No messaging: the jobs only read signals and products and replace the two tables.
+if (args is [ComputeRecoDataCommand.Name, ..])
+{
+    builder.Services.AddMemorithRecommendationData(builder.Configuration, scheduled: false);
+    return await ComputeRecoDataCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
+}
+
 // Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
 // creates or updates its own "wolverine" schema when the worker host starts.
 // AddWolverine runs inside Memorith.Infrastructure, so Wolverine takes that as the application assembly;
@@ -57,6 +66,10 @@ if (CatalogSyncRole.IsEnabled(builder.Configuration))
 {
     CatalogSyncRole.Add(builder, scheduled: true);
 }
+
+// RecommendationJobs: Recommendation:Jobs:Enabled (co_purchase and popular_items for Recommendation:Jobs:Tenants,
+// or every tenant, every Recommendation:Jobs:Interval). One run per tenant at a time across pods (advisory lock).
+builder.Services.AddMemorithRecommendationData(builder.Configuration, scheduled: true);
 
 var host = builder.Build();
 await host.RunAsync().ConfigureAwait(false);

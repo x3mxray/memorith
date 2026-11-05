@@ -697,6 +697,66 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     b.ToTable("memory_fact", (string)null);
                 });
 
+            modelBuilder.Entity("Memorith.Core.RecommendationData.CoPurchase", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ProductA")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("product_a");
+
+                    b.Property<string>("ProductB")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("product_b");
+
+                    b.Property<DateTimeOffset>("ComputedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("computed_at");
+
+                    b.Property<int>("Support")
+                        .HasColumnType("integer")
+                        .HasColumnName("support");
+
+                    b.Property<double>("Weight")
+                        .HasColumnType("double precision")
+                        .HasColumnName("weight");
+
+                    b.HasKey("TenantId", "ProductA", "ProductB")
+                        .HasName("pk_co_purchase");
+
+                    b.ToTable("co_purchase", (string)null);
+                });
+
+            modelBuilder.Entity("Memorith.Core.RecommendationData.PopularItems", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Scope")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("scope");
+
+                    b.Property<DateTimeOffset>("ComputedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("computed_at");
+
+                    b.Property<string>("Items")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.HasKey("TenantId", "Scope")
+                        .HasName("pk_popular_items");
+
+                    b.ToTable("popular_items", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Core.Signals.Signal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1037,6 +1097,26 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_memory_fact_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Core.RecommendationData.CoPurchase", b =>
+                {
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_co_purchase_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Core.RecommendationData.PopularItems", b =>
+                {
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_popular_items_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Core.Signals.Signal", b =>

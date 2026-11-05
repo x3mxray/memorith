@@ -5,6 +5,7 @@ using Memorith.Core.Catalog;
 using Memorith.Core.Guests;
 using Memorith.Core.Ingestion;
 using Memorith.Core.Memory;
+using Memorith.Core.RecommendationData;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,10 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<GuestActivity> GuestActivities => Set<GuestActivity>();
 
     public DbSet<ExtractionBatch> ExtractionBatches => Set<ExtractionBatch>();
+
+    public DbSet<CoPurchase> CoPurchases => Set<CoPurchase>();
+
+    public DbSet<PopularItems> PopularItems => Set<PopularItems>();
 
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and

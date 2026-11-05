@@ -39,6 +39,7 @@ dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction        
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
 dotnet ef migrations add <Name> --project src/Memorith.Infrastructure   # design-time factory; no startup project needed
 dotnet run --project src/Memorith.Workers -- migrate        # apply EF migrations and exit (needs ConnectionStrings__memorith); Wolverine creates its own `wolverine` schema at startup
+dotnet run --project src/Memorith.Workers -- compute-reco-data --tenant <name>    # recompute co_purchase + popular_items once (omit --tenant for all tenants); scheduled by Recommendation:Jobs:Enabled
 dotnet run --project src/Memorith.Workers -- create-api-key --tenant <name> --name <client> [--scope events:write|memory:read|memory:write]...  # dev API key, printed once (default: all scopes)
 dotnet run --project src/Memorith.Workers -- sync-catalog --tenant <name>   # one catalog sync now (Catalog section; default feed ../../samples/catalog, relative to src/Memorith.Workers), print counts, exit
 ```
@@ -52,7 +53,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
 - **One Postgres + pgvector** is the system of record. It is also the default message transport (Wolverine) and the default L2 cache (an UNLOGGED `cache_entry` table). Valkey and RabbitMQ / Azure Service Bus / Kafka are optional, switched on by configuration.
 - **Processes:**
   - `Memorith.Api`: public HTTP API, stateless.
-  - `Memorith.Workers`: one executable; each role is enabled by configuration (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync).
+  - `Memorith.Workers`: one executable; each role is enabled by configuration (Ingestion, Extraction, Recommendation, RecommendationJobs, CdpSync, CatalogSync).
   - `Memorith.Admin`: Blazor staff panel.
   - `Memorith.AppHost`: Aspire orchestration.
 - **Three paths:**

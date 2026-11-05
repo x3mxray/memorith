@@ -176,8 +176,8 @@ How the Ingestion Worker builds this (T2.2; handlers in `Memorith.Infrastructure
 | **`guest_profile`** | `guest_id`, `profile_embedding halfvec(512)`, `filters jsonb` (sizes, exclusions, budget, already bought), `top_affinities jsonb`, `profile_hash`, `updated_at` | About 1 KB per guest (≈ 3 GB for 3M guests). **This is the only per-guest recommendation state kept long-term** |
 | `product` | `id`, `sku` (the only required field), `source`; promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash`, `removed_at` (set when a full sync deactivated it as missing), `created_at`, `updated_at` | Canonical product, whatever the source. Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
 | `product_embedding` | `product_id` (PK, FK cascade), `tenant_id`, `model`, `dims`, `embedding vector(512)`, `text_hash`, `created_at`, `updated_at` | One row per product. HNSW index on `embedding` (`vector_cosine_ops`). `text_hash` is the SHA-256 of the embedding text (not the `content_hash`), so the product is re-embedded only when its embedding text or the `Embedding` model changes; a price or stock change never re-embeds |
-| `co_purchase` | `product_a`, `product_b`, `weight` | Batch-computed from orders |
-| `popular_items` | `tenant_id`, `scope` (global / category), `items jsonb`, `computed_at` | Fallback for cold-start guests and degraded mode |
+| `co_purchase` | `tenant_id`, `product_a`, `product_b` (SKUs, PK together), `weight` (cosine, (0, 1]), `support`, `computed_at` | Batch-computed from ORDER signals (§5.6). **Both directions stored**, so "neighbours of a" is one PK range scan; each product keeps its top *N*, so after that cut a pair may exist in one direction only. Keyed by SKU like `product (tenant_id, sku)` and order lines; no FK to `product` (the read side filters live) |
+| `popular_items` | `tenant_id`, `scope` (`global` or `category:{key}`, PK together), `items jsonb` (`[{"sku","score"}]`, best first), `computed_at` | Fallback for cold-start guests and degraded mode (§5.6). Category keys are normalized like category affinity keys; only active catalog products are listed |
 | `cache_entry` (**UNLOGGED**) | `key` (PK), `value bytea`, `expires_at`, `sliding_seconds` (null = absolute only), `absolute_expires_at` (cap for sliding renewals) | Default L2 for HybridCache: session recommendation lists, rerank results. Not tenant-owned: the key carries the tenant (`t:{tenantId}:...`). Expired rows are invisible at once and deleted periodically (`FOR UPDATE SKIP LOCKED` batches, safe on every pod); losing the table on a crash is harmless |
 | `cdp_sync_state` | `guest_id`, `traits_hash`, `synced_at`, `status` | Lets the sync skip unchanged traits |
 | `persona` | `id`, `tenant_id`, `name`, `description`, `guest_id` (a guest row with `is_synthetic = true`), `created_by` | Synthetic guests for the playground. Excluded from CDP sync, metrics and campaigns |
@@ -216,6 +216,15 @@ Sequence: [12-recommendation-build-sequence.html](../diagrams/12-recommendation-
 
 ### 5.5 Offline channels (email, push)
 Recommendations are computed in **batch for the targeted segment only, at send time**, with the same engine. Nothing is precomputed for the whole guest base.
+
+### 5.6 Co-purchase and popular items (batch jobs)
+Tenant-level, not per-guest, data behind the co-purchase candidates and the popular fallback (`RecommendationDataJobs` in `Memorith.Infrastructure.RecommendationData`, T3.3). No LLM.
+- **Inputs:** signals read the way the Ingestion Worker reads them (`data.items` / `lines` / `products`, else `data`; SKU = `productId`, else `sku`; at most 100 lines), synthetic (persona) guests excluded.
+- **`co_purchase`:** a basket is one ORDER signal's distinct SKUs in `CoPurchase:Lookback` (default 180 days); baskets larger than `MaxBasketSize` (50) are skipped. `weight = support / √(n_a · n_b)` (cosine of the products' order sets); pairs below `MinSupport` (2) are dropped and each product keeps its `MaxNeighbours` (50) strongest.
+- **`popular_items`:** score = Σ `weight(kind) · 2^(−age / HalfLife)` over ORDER lines (5), ADDs (3) and VIEWs (1) in `Popular:Lookback` (30 days, half-life 7 days); each signal counts a product once. Joined to `product`: inactive or removed products and SKUs not in the catalog are left out (stock is left to the live filter). Lists: `global` plus one per `product.categories` entry, `MaxItems` (100) each.
+- **Runs:** set-based SQL; each table is replaced for the tenant in one transaction (delete + insert), so readers never see a half-written table and a rerun is idempotent. One run per tenant at a time (Postgres advisory lock; a concurrent run skips). The RecommendationJobs worker role (`Recommendation:Jobs:Enabled`, `Tenants` (empty = all), `Interval` default 6 h, `RunOnStart`) schedules it; `Memorith.Workers compute-reco-data [--tenant <name>]` runs it once.
+- **Read side:** `ICoPurchaseStore.GetNeighboursAsync` (one SKU, or many in one query) and `IPopularItemsStore.GetAsync(scope)` in `Memorith.Core.RecommendationData`, registered with persistence. They only read precomputed rows, so they are safe on the read path.
+- **Telemetry:** spans `reco_data.run`, `reco_data.co_purchase`, `reco_data.popular_items` (source `Memorith.RecommendationData`); counters `memorith.reco_data.runs` (`outcome` = completed / skipped / failed), `memorith.reco_data.co_purchase.rows`, `memorith.reco_data.popular.scopes`; histogram `memorith.reco_data.duration` (`job`). All carry `memorith.tenant_id`.
 
 ---
 
@@ -540,7 +549,7 @@ src/
   Memorith.ServiceDefaults/        OTel, health checks, resilience
   Memorith.Api/                    ASP.NET Core minimal APIs
   Memorith.Admin/                  Blazor Web App: guest explorer, playgrounds, personas, ops overview
-  Memorith.Workers/                Ingestion, Extraction, Recommendation, CdpSync, CatalogSync handlers
+  Memorith.Workers/                Ingestion, Extraction, Recommendation, RecommendationJobs, CdpSync, CatalogSync handlers
   Memorith.Core/                   Domain: Guest, Signal, MemoryFact, GuestProfile, Product, write cycle
   Memorith.Core.Recommendations/   Candidates, filters, scoring, template explanations (used by API + workers)
   Memorith.Infrastructure/         EF Core + Npgsql + pgvector, HybridCache (Postgres / Valkey L2), Wolverine, AI providers

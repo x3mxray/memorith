@@ -1,7 +1,9 @@
 using Memorith.Core.Access;
 using Memorith.Core.Intake;
+using Memorith.Core.RecommendationData;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
+using Memorith.Infrastructure.RecommendationData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +69,9 @@ public static class PersistenceExtensions
         services.TryAddScoped<IGuestResolver, GuestResolver>();
         services.TryAddScoped<IGuestFinder, GuestFinder>();
         services.TryAddScoped<IApiClientStore, ApiClientStore>();
+        // Read side of the recommendation-data jobs (T3.3), for the engine's providers and the endpoint fallback.
+        services.TryAddScoped<ICoPurchaseStore, CoPurchaseStore>();
+        services.TryAddScoped<IPopularItemsStore, PopularItemsStore>();
         return services;
     }
 
