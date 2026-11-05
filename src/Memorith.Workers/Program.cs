@@ -1,4 +1,5 @@
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
@@ -7,7 +8,9 @@ using Memorith.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-builder.AddMemorithPersistence();
+// No EF Core retrying strategy here: Wolverine's transactional handlers need explicit transactions; transient
+// failures are retried by Wolverine instead (Messaging).
+builder.AddMemorithPersistence(retryOnFailure: false);
 
 // The migrate command builds the host without starting it, so the cache cleanup service never runs there.
 builder.AddMemorithCaching();
@@ -44,8 +47,12 @@ builder.AddMemorithMessaging(MessagingRole.Processor, opts => opts.Discovery.Inc
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
 
-// Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered here by
-// configuration. CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
+// Worker roles are registered here by configuration (Extraction, Recommendation and CdpSync come in later tasks).
+// Ingestion role (Ingestion:Enabled, default true): SignalReceived / IdentityLinked / ExtractionBatchDue handlers
+// and the extraction batch timer.
+builder.AddMemorithIngestion();
+
+// CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
 if (CatalogSyncRole.IsEnabled(builder.Configuration))
 {
     CatalogSyncRole.Add(builder, scheduled: true);

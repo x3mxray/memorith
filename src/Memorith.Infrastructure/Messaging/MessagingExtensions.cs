@@ -1,12 +1,15 @@
 using JasperFx;
 using Memorith.Core.Messages;
 using Memorith.Core.Tenancy;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Postgresql;
 
 namespace Memorith.Infrastructure.Messaging;
@@ -141,6 +144,13 @@ public static class MessagingExtensions
                 topology.UseShardedPostgresqlQueues(MessagingOptions.PartitionQueueBaseName, options.Partitions);
                 topology.MessagesImplementing<IPartitionedMessage>();
             });
+
+            // Processors register the DbContext without EF Core's retrying strategy (transactional handlers need
+            // explicit transactions), so transient database failures are retried here: the whole handler runs
+            // again in a fresh transaction. After the last retry the message goes to Wolverine's dead letters.
+            opts.Policies.OnException<NpgsqlException>(e => e.IsTransient)
+                .Or<DbUpdateException>(e => e.InnerException is NpgsqlException { IsTransient: true })
+                .RetryWithCooldown(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2));
         }
         else
         {

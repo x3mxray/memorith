@@ -15,9 +15,17 @@ public static class PersistenceExtensions
     /// <summary>
     /// Registers <see cref="MemorithDbContext"/>, the scoped <see cref="ITenantContext"/> and the
     /// persistence services, reading the connection string <c>ConnectionStrings:{connectionStringName}</c>
-    /// (provided by the Aspire AppHost). Adds the Aspire health check, tracing, metrics and retries.
+    /// (provided by the Aspire AppHost). Adds the Aspire health check, tracing, metrics and (unless
+    /// <paramref name="retryOnFailure"/> is false) EF Core's retrying execution strategy.
     /// </summary>
-    public static TBuilder AddMemorithPersistence<TBuilder>(this TBuilder builder, string connectionStringName = "memorith")
+    /// <param name="builder">The host builder.</param>
+    /// <param name="connectionStringName">Name of the Memorith database connection string.</param>
+    /// <param name="retryOnFailure">
+    /// False for processes that handle messages (<c>Memorith.Workers</c>): Wolverine's transactional handlers open
+    /// an explicit transaction, which the retrying strategy forbids, so Wolverine refuses to start. Transient
+    /// failures there are retried by Wolverine's error policy instead (<c>AddMemorithMessaging</c>).
+    /// </param>
+    public static TBuilder AddMemorithPersistence<TBuilder>(this TBuilder builder, string connectionStringName = "memorith", bool retryOnFailure = true)
         where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -27,7 +35,13 @@ public static class PersistenceExtensions
             sp.GetRequiredService<IConfiguration>().GetConnectionString(connectionStringName)
             ?? throw new InvalidOperationException(
                 $"Connection string '{connectionStringName}' is missing. Run through the AppHost or set ConnectionStrings__{connectionStringName}."));
-        builder.EnrichNpgsqlDbContext<MemorithDbContext>();
+        builder.EnrichNpgsqlDbContext<MemorithDbContext>(settings =>
+        {
+            if (!retryOnFailure)
+            {
+                settings.DisableRetry = true;
+            }
+        });
         return builder;
     }
 
