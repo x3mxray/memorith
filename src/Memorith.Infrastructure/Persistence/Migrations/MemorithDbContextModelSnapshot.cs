@@ -253,6 +253,40 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     b.ToTable("tenant", (string)null);
                 });
 
+            modelBuilder.Entity("Memorith.Infrastructure.Caching.CacheEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset?>("AbsoluteExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("absolute_expires_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int?>("SlidingSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("sliding_seconds");
+
+                    b.Property<byte[]>("Value")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("value");
+
+                    b.HasKey("Key")
+                        .HasName("pk_cache_entry");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_cache_entry_expires_at");
+
+                    b.ToTable("cache_entry", (string)null);
+
+                    NpgsqlEntityTypeBuilderExtensions.IsUnlogged(b, true);
+                });
+
             modelBuilder.Entity("Memorith.Infrastructure.Persistence.SignalDedupeEntry", b =>
                 {
                     b.Property<Guid>("TenantId")

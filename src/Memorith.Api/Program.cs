@@ -1,7 +1,9 @@
+using Memorith.Infrastructure.Caching;
 using Memorith.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddMemorithCaching();
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

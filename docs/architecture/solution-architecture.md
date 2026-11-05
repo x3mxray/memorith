@@ -158,7 +158,7 @@ Behaviour aggregates are updated immediately in both modes, so a returning visit
 | `product_embedding` | `product_id`, `model`, `dims`, `embedding vector`, `content_hash` | Re-embedded only when the content hash or model changes |
 | `co_purchase` | `product_a`, `product_b`, `weight` | Batch-computed from orders |
 | `popular_items` | `tenant_id`, `scope` (global / category), `items jsonb`, `computed_at` | Fallback for cold-start guests and degraded mode |
-| `cache_entry` (**UNLOGGED**) | `key`, `value bytea`, `expires_at`, `sliding_seconds` | Default L2 for HybridCache: session recommendation lists, rerank results. Cleaned up periodically; losing it on a crash is harmless |
+| `cache_entry` (**UNLOGGED**) | `key` (PK), `value bytea`, `expires_at`, `sliding_seconds` (null = absolute only), `absolute_expires_at` (cap for sliding renewals) | Default L2 for HybridCache: session recommendation lists, rerank results. Not tenant-owned: the key carries the tenant (`t:{tenantId}:...`). Expired rows are invisible at once and deleted periodically (`FOR UPDATE SKIP LOCKED` batches, safe on every pod); losing the table on a crash is harmless |
 | `cdp_sync_state` | `guest_id`, `traits_hash`, `synced_at`, `status` | Lets the sync skip unchanged traits |
 | `persona` | `id`, `tenant_id`, `name`, `description`, `guest_id` (a guest row with `is_synthetic = true`), `created_by` | Synthetic guests for the playground. Excluded from CDP sync, metrics and campaigns |
 | `admin_access_log` | `id`, `admin_user_id`, `action` (view, export, edit, erase, playground_run), `guest_id`, `details jsonb`, `at` | Who looked at or changed which guest's data, for GDPR accountability. Append-only |

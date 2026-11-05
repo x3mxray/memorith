@@ -78,6 +78,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
 - .NET 10, nullable enabled, warnings as errors, central package management (`Directory.Packages.props`).
 - Minimal APIs with OpenAPI. Routes are versioned with the `/v1` prefix.
 - Message contracts are immutable `record`s in `Memorith.Core/Messages`.
+- Cache through `HybridCache` only (`builder.AddMemorithCaching()`; `Cache:L2` = `postgres` | `valkey` | `none`). The cache is shared by all tenants and has no tenant filter, so every tenant-scoped key starts with the tenant: build keys with `CacheKeys.ForTenant(tenantId, "area", ...)` → `t:{tenantId}:area:...` (`CacheKeys.Global(...)` → `g:...` for tenant-independent data).
 - Prompts are versioned files in `src/Memorith.Infrastructure/Ai/Prompts/` (e.g. `extraction.v1.md`). The prompt version is recorded in `fact_audit.actor`.
 - Tests use xUnit v3 on Microsoft.Testing.Platform (set in `global.json`), not VSTest: filter with `--filter-class` / `--filter-method` / `--filter-query`, not `--filter "FullyQualifiedName~..."`. Don't add `Microsoft.NET.Test.Sdk` or `xunit.runner.visualstudio`.
 - Unit tests sit next to each domain project. Integration tests use Testcontainers (`pgvector/pgvector:pg17`). Tests never call a real LLM; use the fake `IChatClient` / `IEmbeddingGenerator` from `tests/Memorith.TestKit`. Only `Memorith.Evaluation` calls real models, and only when run manually.

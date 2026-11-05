@@ -51,7 +51,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
 | T0.4 | Persistence base and migrations | T0.2 | A | ✅ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
-| T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
+| T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ✅ |
 | T0.7 | AI abstraction by role | T0.2 | A | ✅ |
 | T0.8 | CI pipeline and license scan | T0.2 | A | ✅ |
 
@@ -117,6 +117,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Write `PostgresDistributedCache : IDistributedCache` backed by the UNLOGGED `cache_entry` table (absolute and sliding expiry), plus a cleanup background service.
   - `Cache:L2 = postgres | valkey | none`; valkey uses `Microsoft.Extensions.Caching.StackExchangeRedis`.
 - **Accept:** the same integration test suite passes against the Postgres L2 and against Valkey (Testcontainers `valkey/valkey`). Sliding expiry is verified with a fake clock.
+- **Note:** Npgsql EF supports `IsUnlogged()`, so the `AddCacheEntry` migration needs no raw SQL; the table gained `absolute_expires_at` (cap for sliding renewals). HybridCache returns before its L2 write finishes, and RedisCache truncates absolute dates to whole seconds, so tests wait for the L2 write and keep Valkey timelines in whole seconds. ServiceDefaults must add the `Memorith.Cache` meter and activity source to OpenTelemetry (T0.3).
 
 ### T0.7: AI abstraction by role
 - **Read:** ADR-0003, ADR-0004, architecture document §8, llm-cost-analysis §7.

@@ -1,3 +1,4 @@
+using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Persistence;
 using Memorith.ServiceDefaults;
 using Memorith.Workers;
@@ -5,6 +6,9 @@ using Memorith.Workers;
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 builder.AddMemorithPersistence();
+
+// The migrate command builds the host without starting it, so the cache cleanup service never runs there.
+builder.AddMemorithCaching();
 
 // `Memorith.Workers migrate`: apply database migrations, then exit (0 on success, 1 on failure).
 // The AppHost runs this before the other services start.
