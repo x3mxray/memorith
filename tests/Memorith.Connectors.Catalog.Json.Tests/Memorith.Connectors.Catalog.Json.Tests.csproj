@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Memorith.Core\Memorith.Core.csproj" />
+    <ProjectReference Include="..\..\src\Memorith.Connectors.Catalog.Json\Memorith.Connectors.Catalog.Json.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings Configuration.Json for the binding test of the documented Catalog section. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The synthetic fixture from samples/catalog, copied next to the test assembly. -->
+    <None Include="..\..\samples\catalog\**\*" LinkBase="samples\catalog" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

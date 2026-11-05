@@ -161,7 +161,7 @@ Behaviour aggregates are updated immediately in both modes, so a returning visit
 | `memory_fact` | `id`, `guest_id`, `type`, `subject`, `predicate`, `value jsonb`, `text`, `embedding vector`, `confidence`, `status`, `valid_from`, `valid_to`, `expires_at`, `superseded_by` | HNSW index on `embedding`, filtered by `guest_id` |
 | `fact_audit` | `fact_id`, `action`, `before jsonb`, `after jsonb`, `actor` (model + prompt version), `signal_ids`, `at` | Provenance for every change |
 | **`guest_profile`** | `guest_id`, `profile_embedding halfvec(512)`, `filters jsonb` (sizes, exclusions, budget, already bought), `top_affinities jsonb`, `profile_hash`, `updated_at` | About 1 KB per guest (≈ 3 GB for 3M guests). **This is the only per-guest recommendation state kept long-term** |
-| `product` | `id`, `sku` (the only required field), `source`; promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash` | Canonical product, whatever the source. Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
+| `product` | `id`, `sku` (the only required field), `source`; promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash`, `created_at`, `updated_at` | Canonical product, whatever the source. Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
 | `product_embedding` | `product_id`, `model`, `dims`, `embedding vector`, `content_hash` | Re-embedded only when the content hash or model changes |
 | `co_purchase` | `product_a`, `product_b`, `weight` | Batch-computed from orders |
 | `popular_items` | `tenant_id`, `scope` (global / category), `items jsonb`, `computed_at` | Fallback for cold-start guests and degraded mode |
@@ -288,6 +288,14 @@ Example field map for the first client feed (a flat JSON array: Sitecore OrderCl
   "FilterableAttributes": [ "productTypeDescription", "fragranceType", "olfactoryFamily", "collection", "origin" ]
 }
 ```
+
+How the map is applied (`CatalogFieldMapper` in `Memorith.Core.Catalog`; `Embedding` and `FilterableAttributes` are read by later tasks):
+
+- **`FieldMap`:** each value is a top-level field name or a dotted path into nested objects (`pricing.amount`, optionally `$.pricing.amount`). A key set to `null` or `""` is not mapped; a key left out keeps its default, which is the camelCase name (`sku`, `name`, ..., `image`, `isActive`, `inStock`). Field names match case-insensitively; attributes keep the source's spelling. A nested path leaves its parent object in `attributes`.
+- **Coercion:** numbers may arrive as strings (invariant culture), booleans as `true`/`false`/`yes`/`no`/`1`/`0`, and the id as a string or a number. A value that can't be coerced (for example `"price": "eighty"`), a negative price, or a missing id fails the record with a message naming the field. Every error of the record is reported, and the batch goes on.
+- **Normalization:** strings are trimmed, and nulls, empty strings, empty arrays and empty objects are dropped at every level. Numbers lose trailing zeros (`85.0` → `85`). `categories` is an array: a string is split only if `categories` is listed in `Split`.
+- **`content_hash`:** SHA-256 of canonical JSON (keys sorted ordinally at every level) over the SKU, the promoted fields and the attributes. Field order, whitespace and number formatting in the feed don't change it.
+- **`Json`:** `Path` (relative to the working directory), `Pattern` (several allowed, separated by `;`, for example `*.json;*.jsonl`) and `Recursive`. A file is either one JSON array, read incrementally so a large file is never loaded whole, or JSON Lines (`.jsonl` / `.ndjson`, or any file whose first character is `{`). A bad line or array item is reported with its location (`feed.jsonl:40`, `products.json[12]`). A syntax error inside an array ends that file, but the records before it and the other files still come through. A missing folder fails the sync.
 
 ---
 
@@ -490,6 +498,7 @@ src/
   Memorith.Connectors.Catalog.Json/
 tests/
   Memorith.Core.Tests/             xUnit
+  Memorith.Connectors.Catalog.Json.Tests/  JSON catalog source on the synthetic samples/catalog fixture (+ local-only client feed check)
   Memorith.IntegrationTests/       Testcontainers (Postgres; Valkey for the optional L2)
   Memorith.Admin.Tests/            bUnit component tests, dry-run guarantee tests
   Memorith.TestKit/                fakes (IChatClient, IEmbeddingGenerator, clock) and test data builders
@@ -497,6 +506,7 @@ tests/
 deploy/
   helm/  compose/
 samples/
+  catalog/                         synthetic product feed (same shape as the first client feed; never real client data)
   head-integration/                Next.js route handler forwarding Cloud SDK events
   personalize/                     Connection + programmable node examples
   marketplace-app/                 (future) Sitecore Marketplace app showing guest facts in the SitecoreAI portal

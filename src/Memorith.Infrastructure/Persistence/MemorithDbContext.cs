@@ -1,4 +1,5 @@
 using System.Reflection;
+using Memorith.Core.Catalog;
 using Memorith.Core.Guests;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
@@ -34,6 +35,8 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<Signal> Signals => Set<Signal>();
 
     internal DbSet<SignalDedupeEntry> SignalDedupe => Set<SignalDedupeEntry>();
+
+    public DbSet<Product> Products => Set<Product>();
 
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and
