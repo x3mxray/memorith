@@ -52,7 +52,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T0.4 | Persistence base and migrations | T0.2 | A | ⬜ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
-| T0.7 | AI abstraction by role | T0.2 | A | ⬜ |
+| T0.7 | AI abstraction by role | T0.2 | A | ✅ |
 | T0.8 | CI pipeline and license scan | T0.2 | A | ⬜ |
 
 ### T0.1: Repository bootstrap
@@ -128,6 +128,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Accept:**
   - Unit tests: role resolution, budget guard, and cost metric calculation.
   - A manual smoke test (`dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction`) works with the key from B2.
+- **Note:** MEAI 10.11 `ReasoningEffort` has no `minimal` and its `None` is sent as `"none"`, which gpt-5/nano/mini reject, so `minimal` goes through the OpenAI raw `ChatCompletionOptions.ReasoningEffortLevel` (OPENAI001-suppressed, in `AiReasoningEffort.cs` only); the ping was verified on the wire against a local stub, not yet with the real key (B2). Tests are in the new `tests/Memorith.Infrastructure.Tests`; ServiceDefaults must add the `Memorith.Ai` meter and activity source to OpenTelemetry for export (T0.3).
 
 ### T0.8: CI pipeline and license scan
 - **Read:** ADR-0008.
