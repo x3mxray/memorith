@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Recommendation Playground Dry Run",
+    "output": "docs/diagrams/19-playground-dry-run-sequence.html",
+    "viewBox": [
+      1080,
+      696
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Admin user",
+      "sublabel": "Editor role"
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "Memorith Admin",
+      "sublabel": "Blazor Web App"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": "read-only role"
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "Rec engine",
+      "sublabel": "in-process dry run"
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "Playground tag"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 244,
+      "label": "Audit"
+    },
+    {
+      "from": 246,
+      "to": 304,
+      "label": "Load guest or persona"
+    },
+    {
+      "from": 306,
+      "to": 484,
+      "label": "Dry run: config A"
+    },
+    {
+      "from": 486,
+      "to": 574,
+      "label": "Config B + compare"
+    }
+  ],
+  "messages": [
+    {
+      "id": "select",
+      "from": "user",
+      "to": "admin",
+      "y": 170,
+      "label": "guest, slot, weights A/B",
+      "variant": "emphasis"
+    },
+    {
+      "id": "audit",
+      "from": "admin",
+      "to": "pg",
+      "y": 200,
+      "label": "INSERT admin_access_log",
+      "variant": "security",
+      "note": "the only write"
+    },
+    {
+      "id": "audit-ok",
+      "from": "pg",
+      "to": "admin",
+      "y": 230,
+      "label": "logged",
+      "variant": "return"
+    },
+    {
+      "id": "load",
+      "from": "admin",
+      "to": "pg",
+      "y": 260,
+      "label": "load guest_profile + facts",
+      "variant": "default"
+    },
+    {
+      "id": "profile",
+      "from": "pg",
+      "to": "admin",
+      "y": 290,
+      "label": "profile, filters, facts",
+      "variant": "return"
+    },
+    {
+      "id": "run-a",
+      "from": "admin",
+      "to": "engine",
+      "y": 320,
+      "label": "dry run, config A",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ann",
+      "from": "engine",
+      "to": "pg",
+      "y": 350,
+      "label": "ANN candidates (pgvector)",
+      "variant": "default"
+    },
+    {
+      "id": "cands",
+      "from": "pg",
+      "to": "engine",
+      "y": 380,
+      "label": "~200 candidates",
+      "variant": "return",
+      "note": "then filters + scoring in-process"
+    },
+    {
+      "id": "rerank",
+      "from": "engine",
+      "to": "llm",
+      "y": 410,
+      "label": "rerank top 30 (optional)",
+      "variant": "dashed"
+    },
+    {
+      "id": "rerank-res",
+      "from": "llm",
+      "to": "engine",
+      "y": 440,
+      "label": "order, reasons, tokens",
+      "variant": "return"
+    },
+    {
+      "id": "res-a",
+      "from": "engine",
+      "to": "admin",
+      "y": 470,
+      "label": "scores, filtered-out, latency, $",
+      "variant": "return"
+    },
+    {
+      "id": "run-b",
+      "from": "admin",
+      "to": "engine",
+      "y": 500,
+      "label": "dry run, config B",
+      "variant": "emphasis"
+    },
+    {
+      "id": "res-b",
+      "from": "engine",
+      "to": "admin",
+      "y": 530,
+      "label": "result B",
+      "variant": "return"
+    },
+    {
+      "id": "render",
+      "from": "admin",
+      "to": "user",
+      "y": 560,
+      "label": "side-by-side comparison",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "admin",
+      "from": 168,
+      "to": 566,
+      "type": "frontend"
+    },
+    {
+      "participant": "pg",
+      "from": 196,
+      "to": 296,
+      "type": "database"
+    },
+    {
+      "participant": "engine",
+      "from": 316,
+      "to": 536,
+      "type": "backend"
+    },
+    {
+      "participant": "llm",
+      "from": 406,
+      "to": 446,
+      "type": "external"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Dry-run guarantees",
+      "items": [
+        "Nothing is written except admin_access_log",
+        "No CDP sync, no session-cache writes, no MemoryChanged",
+        "Real guests are read through a read-only DB role"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "What the result shows",
+      "items": [
+        "Ranked list with score breakdown: vector, affinity, co-purchase, boosts",
+        "Filtered-out items with the reason",
+        "Latency, and tokens / $ when rerank runs"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Personas and cost",
+      "items": [
+        "Personas are synthetic guests, excluded from CDP sync and metrics",
+        "Playground LLM calls count against the tenant budget",
+        "They carry their own Playground role tag in cost telemetry"
+      ]
+    }
+  ]
+}

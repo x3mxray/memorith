@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Fact Extraction and Consolidation",
+    "output": "docs/diagrams/11-fact-extraction-sequence.html",
+    "viewBox": [
+      1080,
+      696
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "broker",
+      "type": "messagebus",
+      "label": "Message Broker",
+      "sublabel": "per-guest partition"
+    },
+    {
+      "id": "extract",
+      "type": "backend",
+      "label": "Extraction Worker",
+      "sublabel": "batched per guest"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": "pgvector"
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "extraction + embeddings"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 250,
+      "label": "Batch + context"
+    },
+    {
+      "from": 256,
+      "to": 438,
+      "label": "Extract + match"
+    },
+    {
+      "from": 444,
+      "to": 562,
+      "label": "Consolidate + commit"
+    }
+  ],
+  "messages": [
+    {
+      "id": "deliver-batch",
+      "from": "broker",
+      "to": "extract",
+      "y": 170,
+      "label": "SignalReceived batch",
+      "variant": "emphasis",
+      "note": "window closes on session end or N signals"
+    },
+    {
+      "id": "load-facts",
+      "from": "extract",
+      "to": "pg",
+      "y": 206,
+      "label": "load active facts",
+      "variant": "default"
+    },
+    {
+      "id": "facts-rows",
+      "from": "pg",
+      "to": "extract",
+      "y": 236,
+      "label": "facts + aggregates",
+      "variant": "return"
+    },
+    {
+      "id": "extract-call",
+      "from": "extract",
+      "to": "llm",
+      "y": 268,
+      "label": "extract (JSON schema)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "candidates",
+      "from": "llm",
+      "to": "extract",
+      "y": 298,
+      "label": "candidate facts",
+      "variant": "return",
+      "note": "sensitive-category filter + confidence threshold"
+    },
+    {
+      "id": "embed-call",
+      "from": "extract",
+      "to": "llm",
+      "y": 334,
+      "label": "embed candidates",
+      "variant": "default"
+    },
+    {
+      "id": "vectors",
+      "from": "llm",
+      "to": "extract",
+      "y": 364,
+      "label": "vectors",
+      "variant": "return"
+    },
+    {
+      "id": "similar",
+      "from": "extract",
+      "to": "pg",
+      "y": 394,
+      "label": "similar facts (HNSW)",
+      "variant": "default"
+    },
+    {
+      "id": "matches",
+      "from": "pg",
+      "to": "extract",
+      "y": 424,
+      "label": "nearest matches",
+      "variant": "return"
+    },
+    {
+      "id": "decide",
+      "from": "extract",
+      "to": "llm",
+      "y": 456,
+      "label": "decide ADD/UPDATE/DELETE/NOOP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ops",
+      "from": "llm",
+      "to": "extract",
+      "y": 486,
+      "label": "operations",
+      "variant": "return"
+    },
+    {
+      "id": "commit",
+      "from": "extract",
+      "to": "pg",
+      "y": 516,
+      "label": "tx: facts + fact_audit + outbox",
+      "variant": "security"
+    },
+    {
+      "id": "publish",
+      "from": "extract",
+      "to": "broker",
+      "y": 546,
+      "label": "MemoryChanged",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "extract",
+      "from": 170,
+      "to": 552,
+      "type": "backend"
+    },
+    {
+      "participant": "pg",
+      "from": 201,
+      "to": 242,
+      "type": "database"
+    },
+    {
+      "participant": "llm",
+      "from": 263,
+      "to": 304,
+      "type": "external"
+    },
+    {
+      "participant": "llm",
+      "from": 329,
+      "to": 370,
+      "type": "external"
+    },
+    {
+      "participant": "pg",
+      "from": 389,
+      "to": 430,
+      "type": "database"
+    },
+    {
+      "participant": "llm",
+      "from": 451,
+      "to": 492,
+      "type": "external"
+    },
+    {
+      "participant": "pg",
+      "from": 511,
+      "to": 522,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Cost control",
+      "items": [
+        "Signals are batched per guest, so one LLM call covers a whole session",
+        "Extraction model is a cheap mini-class model, configurable per task",
+        "Behavioural clicks never reach the LLM; only text signals do"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Consolidation",
+      "items": [
+        "New facts are compared with nearest existing facts first",
+        "UPDATE closes the old fact (valid_to) and links superseded_by",
+        "NOOP drops duplicates without writing"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Safety",
+      "items": [
+        "Sensitive categories (health, religion, etc.) are dropped before storage",
+        "Every write lands in fact_audit with source signal ids",
+        "Outbox guarantees MemoryChanged is published exactly when the tx commits"
+      ]
+    }
+  ]
+}

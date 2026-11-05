@@ -1,0 +1,83 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+**Memorith for Sitecore** is a self-hosted, permissively licensed shopper-memory and product-recommendation service for SitecoreAI e-commerce sites. It learns facts about shoppers from their behaviour and conversations, and recommends products. It integrates with Sitecore CDP, Sitecore Personalize, Sitecore OrderCloud and Sitecore Content Hub. The repository folder is still called `SitecoreMemory`; the product and code name is **Memorith**.
+
+**Status:** the architecture is approved as a draft and implementation is starting. Work follows [docs/implementation/agent-plan.md](docs/implementation/agent-plan.md), which lists tasks with dependencies and acceptance criteria. Pick up the next unblocked task there, and tick it off when it's done.
+
+## Source of truth
+
+| Need | Read |
+|---|---|
+| Architecture, data model, API, message contracts | [docs/architecture/solution-architecture.md](docs/architecture/solution-architecture.md) |
+| Why a decision was made | [docs/adr/](docs/adr/) (0009 is superseded by 0011) |
+| Phases and exit criteria | [docs/project-plan.md](docs/project-plan.md) |
+| LLM cost model and constraints | [docs/llm-cost-analysis.md](docs/llm-cost-analysis.md) |
+| Diagrams | `docs/diagrams/*.html` (rendered); edit the JSON in `docs/diagrams/src/` |
+
+If the code has to diverge from these documents, update the document in the same change. If it changes a decision, add a new ADR; don't edit an accepted one.
+
+## Commands
+
+These apply once task P0 is done. Keep this section in step with reality.
+
+```bash
+dotnet build Memorith.sln                                   # build everything
+dotnet test Memorith.sln                                    # all tests (integration tests need Docker)
+dotnet test tests/Memorith.Core.Tests --filter "FullyQualifiedName~WriteCycle"   # a single test or class
+dotnet run --project src/Memorith.AppHost                   # whole stack locally (Aspire + Docker Desktop), dashboard URL printed
+dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
+dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
+dotnet ef migrations add <Name> --project src/Memorith.Infrastructure --startup-project src/Memorith.Api
+```
+
+Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" ...`), never in `appsettings*.json`.
+
+## Architecture in one screen
+
+- **One Postgres + pgvector** is the system of record. It is also the default message transport (Wolverine) and the default L2 cache (an UNLOGGED `cache_entry` table). Valkey and RabbitMQ / Azure Service Bus / Kafka are optional, switched on by configuration.
+- **Processes:**
+  - `Memorith.Api`: public HTTP API, stateless.
+  - `Memorith.Workers`: one executable; each role is enabled by configuration (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync).
+  - `Memorith.Admin`: Blazor staff panel.
+  - `Memorith.AppHost`: Aspire orchestration.
+- **Three paths:**
+  1. **Memory (asynchronous, LLM):** signals → per-guest batch → extraction → write cycle (ADD / UPDATE / DELETE / no change) → `MemoryChanged` → `guest_profile` update.
+  2. **Warm-up (asynchronous, no LLM by default):** `SessionStarted` → recommendation engine → session cache with a sliding TTL.
+  3. **Read (synchronous):** `GET /v1/recommendations/{guestRef}` → L1 / L2 → compute inline on a miss → live stock/price filter.
+- **The recommendation logic** lives only in `Memorith.Core.Recommendations`. The API (inline compute), the workers (warm-up) and the Admin playground all call this one library. Don't copy it elsewhere.
+- **LLM access** goes only through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`), resolved by **role** (`Extraction`, `Consolidation`, `Rerank`, `Embedding`, `Playground`) from `Ai:Roles` configuration. Never reference a provider SDK or hard-code a model name in domain code.
+
+## Rules that must hold
+
+- **No LLM call and no per-request rebuild on the read path.** Recommendations are never precomputed for all guests, and `CatalogChanged` never fans out to rebuild them (ADR-0011).
+- **Messages about a guest are partitioned by `guestId`.** The write cycle must never run concurrently for the same guest.
+- **`tenant_id` on every table and every query.**
+- **The write cycle is one transaction:** fact change, `fact_audit` row and outbox message.
+- **Facts come only from text, through the LLM.** Behaviour signals produce aggregates in code and never reach an LLM.
+- **Privacy:**
+  - Check consent at intake.
+  - Filter out sensitive categories before storing anything.
+  - Store emails only as SHA-256 hashes.
+  - Every admin access to a real guest writes `admin_access_log`.
+- **Admin playground runs are dry runs.** They write nothing except `admin_access_log`: no facts, no profile, no cache, no messages, no CDP sync. Tests enforce this.
+- **gpt-5-family models run with minimal reasoning effort and a `MaxOutputTokens` cap.** Reasoning tokens are billed as output.
+- **Licenses: permissive only** (ADR-0008). Do **not** add MassTransit v9+, MediatR v13+, AutoMapper v15+, FluentAssertions v8+, Redis 7.4+, or any SSPL / BSL / AGPL / commercial package. Use built-in DI and handlers, hand-written mapping or Mapster, and xUnit + Shouldly. CI fails on a disallowed license.
+- **Admin identity** lives in the `admin_identity` schema of the same Postgres, with its own `DbContext` and DB role. API and worker code must not reference it.
+
+## Conventions
+
+- .NET 10, nullable enabled, warnings as errors, central package management (`Directory.Packages.props`).
+- Minimal APIs with OpenAPI. Routes are versioned with the `/v1` prefix.
+- Message contracts are immutable `record`s in `Memorith.Core/Messages`.
+- Prompts are versioned files in `src/Memorith.Infrastructure/Ai/Prompts/` (e.g. `extraction.v1.md`). The prompt version is recorded in `fact_audit.actor`.
+- Unit tests sit next to each domain project. Integration tests use Testcontainers (`pgvector/pgvector:pg17`). Tests never call a real LLM; use the fake `IChatClient` / `IEmbeddingGenerator` from `tests/Memorith.TestKit`. Only `Memorith.Evaluation` calls real models, and only when run manually.
+- Sitecore API details (CDP REST, Personalize Connections, Marketplace SDK) and OrderCloud SDK usage: check the current Sitecore and OrderCloud documentation before implementing, and record any limits you find in the architecture document's risks table.
+
+## Environment notes
+
+- The development machine runs Windows. The Bash tool is Git Bash, and inline heredocs that contain apostrophes can fail to parse. Write longer scripts to a file in the scratchpad, then run the file.
+- Diagrams are built with the `archify` skill: edit `docs/diagrams/src/<name>.json`, then run `node <archify>/bin/archify.mjs finalize <type> docs/diagrams/src/<name>.json docs/diagrams/<name>.html --quality showcase --json` from the repository root.

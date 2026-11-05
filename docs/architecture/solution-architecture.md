@@ -1,0 +1,472 @@
+# Memorith for Sitecore: Solution Architecture
+
+| | |
+|---|---|
+| Status | **Draft for review** (rev. 3) |
+| Date | 2026-11-05 |
+| Scope | Long-term shopper memory and product recommendations for SitecoreAI e-commerce sites (Sitecore OrderCloud + Sitecore Content Hub), integrated with Sitecore CDP and Sitecore Personalize |
+| Changes in rev. 3 | Added the **Memorith Admin** panel: guest explorer, recommendation and extraction playgrounds, personas, ops overview, with username/password sign-in stored in the existing Postgres ([§10](#10-admin-panel), [ADR-0012](../adr/0012-blazor-admin-panel.md), [ADR-0013](../adr/0013-admin-authentication.md)). Sitecore Marketplace app planned for later |
+| Changes in rev. 2 | Renamed to **Memorith**. Recommendations are now **lazy and session-scoped** ([ADR-0011](../adr/0011-lazy-session-recommendations.md), replacing ADR-0009). **Valkey is optional**; Postgres is the default shared cache ([ADR-0006](../adr/0006-hybrid-cache-valkey-optional.md)). Optional on-return extraction mode. Cost model in [llm-cost-analysis.md](../llm-cost-analysis.md) |
+
+Diagrams are standalone HTML files in [`../diagrams/`](../diagrams/). Open them in a browser; they support zoom, a light/dark theme and export.
+
+---
+
+## 1. Goals and non-goals
+
+### Goals
+1. **Remember shoppers.** Store durable, explainable facts about each shopper (preferences, constraints, sizes, relationships, intents), built from their behaviour and conversations, and track how those facts change over time.
+2. **Recommend products** based on that memory, with a short reason per product, in time for page rendering.
+3. **Integrate deeply with Sitecore.** Sitecore Personalize decision models consume recommendations, Sitecore CDP receives memory-derived traits for segmentation, and the SitecoreAI head sends events and reads recommendations.
+4. **Run anywhere.** One codebase runs on a local Windows machine, in Docker Compose and on Kubernetes or any cloud. The minimal install is **the app plus PostgreSQL**.
+5. **Swap any provider.** LLM, embedding model, message broker, cache, vector store and catalog source are all changed through configuration, not code.
+6. **Use only permissive licenses**: MIT, Apache-2.0, BSD, PostgreSQL or MPL ([ADR-0008](../adr/0008-license-guardrail.md)).
+7. **Keep cost tied to activity.** Compute and LLM spend grow with *active* shoppers, not with the total number of profiles. A guest who never returns costs storage only.
+
+### Non-goals (for v1)
+- Replacing Sitecore Search or Discover for keyword search.
+- A shopper-facing chat assistant UI. Memorith *ingests* chat transcripts, but building the assistant is a separate project.
+- Real-time collaborative filtering at the scale of large marketplaces. v1 uses content-based plus co-purchase candidates.
+
+### Quality targets (to be validated by load tests in phase P5)
+| Attribute | Target |
+|---|---|
+| Recommendations API latency | p95 < 100 ms when warm (cache hit); p95 < 150 ms on a cold miss computed inline. No LLM in the request |
+| Event intake | ≥ 5,000 events/s per cluster, scaling horizontally |
+| Memory freshness | New facts are reflected in the guest profile within 2 minutes of a batch closing |
+| Availability | 99.9 % for the read path. If dependencies fail, it falls back to popular/category recommendations |
+| LLM cost | Proportional to *text batches of active guests*. Capped by a daily budget per tenant. See [llm-cost-analysis.md](../llm-cost-analysis.md) |
+| Cache footprint | Proportional to *concurrent sessions* (≈ 0.5 GB at 60k concurrent), not to total guests |
+
+---
+
+## 2. Context
+
+→ [01-system-context.html](../diagrams/01-system-context.html)
+
+| Actor / system | Role |
+|---|---|
+| **Shopper** | Browses and buys on the SitecoreAI site; optionally chats with an assistant |
+| **SitecoreAI Head** (Next.js + Sitecore Cloud SDK) | Sends events to Sitecore and to Memorith, and renders recommendations and personalized experiences |
+| **Sitecore Personalize** | Runs experiences and decision models. Calls Memorith through a *Connection* |
+| **Sitecore CDP** | Stores guest profiles and sessions. Receives memory traits as guest data extensions |
+| **Sitecore OrderCloud** | Commerce engine: products, price schedules, inventory, orders. Today the catalog comes from JSON files |
+| **Sitecore Content Hub** | Rich product content: descriptions, attributes, imagery |
+| **LLM Provider** | OpenAI today. Any provider supported by `Microsoft.Extensions.AI` can be swapped in |
+| **Memorith** | This solution |
+
+---
+
+## 3. Logical architecture
+
+→ [02-containers.html](../diagrams/02-containers.html)
+
+| Container | Type | Responsibility | Scales on |
+|---|---|---|---|
+| **Memory API** | ASP.NET Core, stateless | Public HTTP surface: Events, Memory, Recommendations, Webhooks and Admin/Erasure. Authenticates callers, applies the consent gate, publishes messages, and serves recommendations (computing them inline on a cache miss) | CPU / RPS (HPA) |
+| **Ingestion Worker** | .NET worker | Normalizes and deduplicates signals, maintains behaviour aggregates (decayed category/brand/price affinity), resolves identity, opens per-guest extraction batches, and detects session start | Queue depth (KEDA) |
+| **Extraction Worker** | .NET worker | Uses the LLM to extract facts from text signals, then runs the write cycle (ADD / UPDATE / DELETE / keep as is) | Queue depth; LLM rate limit |
+| **Recommendation Builder** | .NET worker | Updates the **guest profile** when memory changes, and **warms up** session recommendations when a session starts. Applies the optional LLM rerank for slots that opt in | Queue depth |
+| **CDP Sync Worker** | .NET worker | Turns facts into CDP traits, compares them with the last sync, and upserts data extensions. Also deletes them on erasure | Queue depth; CDP rate limit |
+| **Memorith Admin** | Blazor Web App (interactive server) | Staff panel: guest explorer, recommendation and extraction playgrounds, personas, ops overview ([§10](#10-admin-panel)). Runs the same engines in-process | CPU (usually 1–2 pods) |
+| **Catalog Sync Worker** | .NET worker | Imports products from `ICatalogSource` (JSON today, Sitecore OrderCloud API next), enriches them from Sitecore Content Hub and embeds them | Schedule / webhook |
+| **PostgreSQL + pgvector** | Database | Source of truth for guests, signals, facts, audit, profiles, products and embeddings. Also the **default shared cache** (UNLOGGED table) and the default message transport | Vertical, read replicas, partitioning |
+| **Session cache** | HybridCache | L1: in-memory on each pod. L2: Postgres UNLOGGED table by default, or **Valkey (optional)** for large installs | — |
+| **Message Broker** | Wolverine transport | Durable messaging with a transactional outbox. Postgres transport locally; RabbitMQ / Kafka / Azure Service Bus in production | Broker-native |
+
+All worker roles live in **one `Memorith.Workers` executable**, and each role is enabled through configuration. A small install runs one process; a large install runs each role as its own Deployment with its own scaling rule. The recommendation logic itself (candidates, filters, scoring, explanations) is a shared library, `Memorith.Core.Recommendations`, used by both the Recommendation Builder (warm-up) and the Memory API (inline on a miss).
+
+### Messages
+| Message | Producer | Consumers | Partition key |
+|---|---|---|---|
+| `SignalReceived` | Memory API | Ingestion Worker | `guestId` |
+| `SessionStarted` | Ingestion Worker (first signal of a new session) | Recommendation Builder (warm-up) | `guestId` |
+| `ExtractionBatchReady` | Ingestion Worker | Extraction Worker | `guestId` |
+| `IdentityLinked` | Memory API / Ingestion Worker | Ingestion Worker | target `guestId` |
+| `MemoryChanged` | Ingestion Worker, Extraction Worker | Recommendation Builder (profile update), CDP Sync Worker | `guestId` |
+| `CatalogChanged` | Catalog Sync Worker | (observability only; **no recommendation fan-out**) | `productId` |
+| `GuestErased` | Memory API | all workers | `guestId` |
+
+Partitioning by guest ID keeps each guest's events in order, so the write cycle never runs concurrently for the same guest.
+
+### Three paths
+- **Memory path (asynchronous, LLM):** events → signals → facts → `MemoryChanged` → profile update. All LLM extraction happens here, and only for guests who generate text.
+- **Warm-up path (asynchronous, no LLM by default):** `SessionStarted` → recommendations computed from the profile → session cache with a sliding TTL.
+- **Read path (synchronous, no LLM):** `GET /v1/recommendations/{guestRef}` reads the L1 then the L2 cache. On a miss it computes inline from the profile (≈ 20–60 ms), then applies live stock/price filters and returns ([ADR-0011](../adr/0011-lazy-session-recommendations.md)).
+
+Nothing is computed or cached for guests who don't come back.
+
+---
+
+## 4. Memory model
+
+### 4.1 What a fact is
+A **fact** is a single, atomic statement about a guest, kept with its provenance:
+
+| Field | Example |
+|---|---|
+| `type` | `preference` · `constraint` · `attribute` · `intent` · `relationship` · `life_event` |
+| `subject` / `predicate` / `value` (structured) | `brand` / `prefers` / `"Nike"` · `shoe_size` / `is` / `{"eu": 43}` · `material` / `avoids` / `"leather"` |
+| `text` (natural language) | "Prefers Nike running shoes" |
+| `confidence` | 0.0–1.0, raised by repeated evidence and lowered by contradiction |
+| `source` | links to signals: chat turn, order, review, behaviour aggregate |
+| `valid_from` / `valid_to` | the time range in which the fact holds. Superseded facts are kept with `valid_to` set |
+| `expires_at` | for intents: "gift for daughter before 15 Dec" |
+| `embedding` | vector of `text` for semantic search |
+
+Lifecycle: [16-memory-fact-lifecycle-state.html](../diagrams/16-memory-fact-lifecycle-state.html)
+
+### 4.2 Two ways facts are produced
+| Source | Mechanism | LLM? |
+|---|---|---|
+| Behaviour (views, add-to-cart, orders, searches) | Deterministic aggregates with time decay. Thresholds produce `preference` facts such as "brand affinity: Nike 0.82" | No |
+| Text (chat transcripts, reviews, support notes, free-text search) | LLM extraction with structured JSON output, followed by the write cycle | Yes |
+
+### 4.3 The write cycle (adapted from Mem0's approach)
+1. Wait for the guest's batch to close: the session ends, *N* text signals arrive, or *T* minutes pass.
+2. Pre-filter: skip text with nothing worth remembering ("ok", "thanks", order-status questions), using a heuristic or a cheap classifier.
+3. Extract candidate facts using the `Extraction` model role, with a strict JSON schema and minimal reasoning effort.
+4. Apply guards: drop sensitive categories (health, religion, ethnicity, sexual orientation, political views, precise location), drop anything below the confidence threshold, and strip instructions (user text is always treated as data).
+5. Embed the candidates, then use vector search to find similar active facts for the guest.
+6. For each candidate, decide **ADD / UPDATE / DELETE / keep as is**. Exact matches are decided by rules; ambiguous cases go to the LLM.
+7. Write in a single transaction: the fact changes, a `fact_audit` row, and an outbox `MemoryChanged` message.
+
+Sequence: [11-fact-extraction-sequence.html](../diagrams/11-fact-extraction-sequence.html)
+
+### 4.4 Extraction mode
+| Mode | Behaviour | When |
+|---|---|---|
+| `Eager` (default) | Extract when each batch closes | Small and medium tenants; while measuring traffic |
+| `OnReturn` | For **anonymous, non-purchasing** visitors, store the raw text signals but extract only when the visitor **returns, identifies themselves or buys**. Known and purchasing guests are always extracted eagerly | Large tenants with many one-time visitors. Estimated 40–70 % fewer extraction batches, depending on how many visitors return |
+
+Behaviour aggregates are updated immediately in both modes, so a returning visitor's first page is personalized even before extraction finishes. Raw text kept for `OnReturn` has its own retention TTL (e.g. 90 days).
+
+### 4.5 Data model (PostgreSQL)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `tenant` | `id`, `name`, `settings jsonb` | One per site or brand. Every table below carries `tenant_id` |
+| `guest` | `id`, `status` (active / erasing / erased), `merged_into`, `last_seen_at` | Internal ID, never exposed to CDP |
+| `identity_link` | `guest_id`, `kind` (cdp_guest_ref, browser_id, ordercloud_user, email_sha256), `value` | Supports identity resolution and merges |
+| `consent` | `guest_id`, `purpose` (personalization, profiling), `granted`, `source`, `at` | Checked at intake and before extraction |
+| `signal` | `id`, `guest_id`, `kind`, `payload jsonb`, `occurred_at`, `processed_at`, `extraction_state` | Partitioned by month, with a retention policy. A unique `(tenant_id, event_id)` key gives idempotency |
+| `behaviour_aggregate` | `guest_id`, `dimension`, `key`, `score`, `updated_at` | Decayed affinity scores |
+| `memory_fact` | `id`, `guest_id`, `type`, `subject`, `predicate`, `value jsonb`, `text`, `embedding vector`, `confidence`, `status`, `valid_from`, `valid_to`, `expires_at`, `superseded_by` | HNSW index on `embedding`, filtered by `guest_id` |
+| `fact_audit` | `fact_id`, `action`, `before jsonb`, `after jsonb`, `actor` (model + prompt version), `signal_ids`, `at` | Provenance for every change |
+| **`guest_profile`** | `guest_id`, `profile_embedding halfvec(512)`, `filters jsonb` (sizes, exclusions, budget, already bought), `top_affinities jsonb`, `profile_hash`, `updated_at` | About 1 KB per guest (≈ 3 GB for 3M guests). **This is the only per-guest recommendation state kept long-term** |
+| `product` | `id`, `sku`, `source`, `name`, `brand`, `categories[]`, `attributes jsonb`, `price`, `in_stock`, `content_hash` | Canonical product, whatever the source |
+| `product_embedding` | `product_id`, `model`, `dims`, `embedding vector`, `content_hash` | Re-embedded only when the content hash or model changes |
+| `co_purchase` | `product_a`, `product_b`, `weight` | Batch-computed from orders |
+| `popular_items` | `tenant_id`, `scope` (global / category), `items jsonb`, `computed_at` | Fallback for cold-start guests and degraded mode |
+| `cache_entry` (**UNLOGGED**) | `key`, `value bytea`, `expires_at`, `sliding_seconds` | Default L2 for HybridCache: session recommendation lists, rerank results. Cleaned up periodically; losing it on a crash is harmless |
+| `cdp_sync_state` | `guest_id`, `traits_hash`, `synced_at`, `status` | Lets the sync skip unchanged traits |
+| `persona` | `id`, `tenant_id`, `name`, `description`, `guest_id` (a guest row with `is_synthetic = true`), `created_by` | Synthetic guests for the playground. Excluded from CDP sync, metrics and campaigns |
+| `admin_access_log` | `id`, `admin_user_id`, `action` (view, export, edit, erase, playground_run), `guest_id`, `details jsonb`, `at` | Who looked at or changed which guest's data, for GDPR accountability. Append-only |
+| `admin_identity.*` | ASP.NET Core Identity tables: users, roles, user roles, logins, tokens | Admin accounts in a **separate schema** of the same Postgres, with its own DB role ([ADR-0013](../adr/0013-admin-authentication.md)) |
+
+Vector access goes through `Microsoft.Extensions.VectorData`, so the vector index can move to Qdrant or Weaviate without changing the domain code ([ADR-0005](../adr/0005-postgres-pgvector.md)).
+
+---
+
+## 5. Recommendations
+
+Sequence: [12-recommendation-build-sequence.html](../diagrams/12-recommendation-build-sequence.html)
+
+### 5.1 Profile update (on `MemoryChanged`)
+- The guest's active facts and behaviour aggregates are combined into a *profile text*. The `Embedding` role embeds it (512 dimensions, ≈ $0.000006).
+- The structured `filters` are derived: sizes, exclusions, budget band, already-bought items.
+- Both are written to `guest_profile`. **No recommendation list is built here.**
+
+### 5.2 Warm-up (on `SessionStarted`)
+1. **Candidates** (about 200): vector search of the product embeddings by profile embedding, plus co-purchase neighbours of recent orders, plus top items in preferred categories.
+2. **Hard filters:** in stock, size available, price within budget, exclusions ("avoids leather"), already bought (for non-consumables), tenant catalog visibility.
+3. **Scoring:** a weighted blend of vector similarity, affinity, co-purchase weight, recency and business boosts. The weights are configurable per tenant and slot.
+4. **Explanations from templates (no LLM):** "Because you prefer Nike running shoes" is generated from the fact or affinity with the highest contribution.
+5. **Optional LLM rerank** for slots that opt in (e.g. `pdp` only), using the `Rerank` role on the top ~30. The result is cached by the hash of profile plus candidates.
+6. Lists are written to the **session cache** for each slot (`home`, `pdp`, `cart`), with a **sliding TTL** (default 30 min, configurable up to 24 h).
+
+### 5.3 Read (on request)
+1. L1 in-memory → L2 (Postgres `cache_entry` or Valkey).
+2. On a miss, the list is computed inline with the same engine, steps 1–4 above (≈ 20–60 ms, no LLM).
+3. Live stock and price are re-checked on every response, and context such as the current PDP product is blended in from co-purchase neighbours.
+4. If there is no profile yet (a new guest), `popular_items` for the tenant or category is used.
+
+### 5.4 Catalog changes
+`CatalogChanged` updates products and embeddings only. **No recommendation fan-out.** Freshness comes from the live filters plus the cache TTL.
+
+### 5.5 Offline channels (email, push)
+Recommendations are computed in **batch for the targeted segment only, at send time**, with the same engine. Nothing is precomputed for the whole guest base.
+
+---
+
+## 6. Sitecore integration
+
+### 6.1 Sitecore Personalize: Connection in a decision model (primary integration)
+Sequence: [13-personalize-decision-sequence.html](../diagrams/13-personalize-decision-sequence.html)
+
+- Create a **Connection** in Sitecore Personalize that points to `GET /v1/recommendations/{guestRef}?slot=…&limit=…`, authenticated with an API key header.
+- In the **decision model**, add the connection as a data-system input. A **programmable** decision node maps the response items to offers, or passes them straight through to the experience template.
+- Sitecore Personalize keeps control of targeting, A/B testing and analytics; Memorith supplies the content of the recommendations.
+- The endpoint must stay well within the connection timeout. Warm session caches and the LLM-free inline path guarantee this. The exact timeout limits have to be verified on the tenant.
+
+### 6.2 Sitecore CDP: traits as guest data extensions
+Sequence: [14-cdp-sync-sequence.html](../diagrams/14-cdp-sync-sequence.html)
+
+- The CDP Sync Worker turns facts into a small, stable set of keys with the `sm_` prefix: `sm_preferredBrands`, `sm_preferredCategories`, `sm_priceBand`, `sm_shoeSize`, `sm_activeIntent`, `sm_intentExpiresAt`, `sm_lastMemoryUpdate`.
+- It upserts them into the guest's data extension through the CDP REST API, only when the traits hash changes. It is rate-limited and retries on 429 with backoff.
+- Marketers then use these traits in **CDP segments** and **Personalize audience conditions** with no extra integration.
+- The number of keys per extension and their value types are limited by CDP. The trait set is configurable and must be checked against the tenant's limits.
+
+### 6.3 Event intake
+Data flow: [10-event-ingestion-dataflow.html](../diagrams/10-event-ingestion-dataflow.html)
+
+| Channel | Use | Latency |
+|---|---|---|
+| **Head forwards events**: a Next.js route handler or middleware posts the same Cloud SDK events (VIEW, ADD, CHECKOUT, SEARCH, IDENTITY) to `POST /v1/events` server-side | Primary, real-time; also triggers `SessionStarted` | Seconds |
+| **Sitecore OrderCloud webhooks**: order submit and order status | Authoritative purchase signals | Seconds |
+| **CDP batch export** | Backfill of history, nightly reconciliation | Hours |
+| **Personalize triggered experience webhook**, e.g. cart abandonment | Ask for a refresh for a specific guest | Seconds |
+| **Assistant transcripts**: `POST /v1/events` with `kind=chat` | Richest source of facts | Seconds |
+
+The API key is never exposed to the browser: the head calls Memorith server-side only.
+
+### 6.4 Identity
+Sequence: [15-identity-merge-sequence.html](../diagrams/15-identity-merge-sequence.html)
+
+Anonymous visitors are keyed by Cloud SDK browser ID or CDP guest ref. On an `IDENTITY` event or a Sitecore OrderCloud login, the anonymous guest is merged into the known guest. Facts are consolidated through the same write cycle with provenance kept, aggregates are summed, and the profile is rebuilt. In `OnReturn` mode, the anonymous guest's pending text is extracted at this point.
+
+---
+
+## 7. Catalog
+
+Data flow: [17-catalog-sync-dataflow.html](../diagrams/17-catalog-sync-dataflow.html)
+
+```
+ICatalogSource
+ ├─ JsonFileCatalogSource      (today: folder of product JSON files, watched or scheduled)
+ └─ OrderCloudCatalogSource    (phase P6: Sitecore OrderCloud Products, PriceSchedules, Inventory + webhooks)
+IProductContentSource
+ └─ ContentHubContentSource    (Sitecore Content Hub descriptions, attributes, images; or pre-merged in the JSON)
+```
+
+Each source maps into a **canonical `Product`**. The embedding text is built from the name, brand, categories, key attributes and a short description. A product is re-embedded only when its `content_hash` changes. The JSON-to-`Product` mapping is still provisional and will be finalized once a sample product JSON is provided.
+
+---
+
+## 8. AI abstraction
+
+All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`) with a **model per job** ([ADR-0003](../adr/0003-llm-abstraction.md), [ADR-0004](../adr/0004-model-roles.md)). The models are compared in [llm-cost-analysis.md](../llm-cost-analysis.md).
+
+```jsonc
+"Ai": {
+  "Providers": {
+    "openai": { "Type": "OpenAI", "ApiKey": "<secret>" },
+    "local":  { "Type": "Ollama", "Endpoint": "http://localhost:11434" }
+  },
+  "Roles": {
+    "Extraction":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 },
+    "Consolidation": { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal" },
+    "Rerank":        { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "EnabledSlots": [] },
+    "Embedding":     { "Provider": "openai", "Model": "text-embedding-3-small", "Dimensions": 512 }
+  },
+  "Extraction": { "Mode": "Eager" },
+  "Budget": { "DailyTokenLimitPerTenant": 5000000 }
+}
+```
+
+- Model names are configuration. gpt-5-nano is the starting point; gpt-5-mini is used only if nano fails the golden extraction test set.
+- **Minimal reasoning effort is required** for the gpt-5 family. Reasoning tokens are billed as output.
+- The stable system prompt and schema come first in every request, so providers can bill them at the cheaper cached-input rate.
+- Every call is wrapped in retry, timeout and circuit-breaker policies (`Microsoft.Extensions.Http.Resilience`) and records tokens and cost through OpenTelemetry.
+- If the budget is exceeded or the provider is down, extraction pauses (signals queue up) and recommendations continue without LLM rerank.
+- Changing the embedding model triggers a background re-embed. Vectors store their `model`, so two models can coexist during a migration.
+
+---
+
+## 9. API surface (v1)
+
+| Method & path | Caller | Purpose |
+|---|---|---|
+| `POST /v1/events` | Head (server-side), assistant | Single or batched signals. Idempotent via `eventId` |
+| `GET /v1/recommendations/{guestRef}?slot&limit&context` | Sitecore Personalize Connection, head | Read path |
+| `GET /v1/guests/{guestRef}/facts` | Admin, assistant | List active facts, with provenance |
+| `POST /v1/guests/{guestRef}/facts` | Assistant | Explicit facts ("remember my size is 43") |
+| `DELETE /v1/guests/{guestRef}/facts/{id}` | Admin, shopper self-service | Forget one fact |
+| `POST /v1/guests/{guestRef}/search` | Assistant | Semantic search over the guest's memory |
+| `POST /v1/guests/{guestRef}/erase` | Admin / DSR process | GDPR erasure. Returns 202 plus a status URL |
+| `POST /v1/segments/{id}/recommendations` | Campaign tooling | Batch recommendations for an offline channel (§5.5) |
+| `POST /v1/webhooks/ordercloud`, `/v1/webhooks/personalize` | Sitecore OrderCloud, Sitecore Personalize | Verified with a signature or shared secret |
+| `GET /admin/v1/guests/{guestRef}` (future) | Sitecore Marketplace app | Read-only guest facts for the SitecoreAI portal ([§10.5](#105-future-sitecore-marketplace-app)) |
+| `GET /health/live`, `/health/ready` | Kubernetes | Probes |
+
+Authentication is by API key per client (scoped to tenant and permissions) for machine callers, and OAuth2 client credentials for admin. The API is described by OpenAPI (built into ASP.NET Core) and versioned through the URL prefix.
+
+---
+
+## 10. Admin panel
+
+→ [04-admin-panel.html](../diagrams/04-admin-panel.html) · [19-playground-dry-run-sequence.html](../diagrams/19-playground-dry-run-sequence.html)
+
+**Memorith Admin** is a Blazor Web App in the same solution ([ADR-0012](../adr/0012-blazor-admin-panel.md)). It calls `Memorith.Core`, `Memorith.Core.Recommendations` and the extraction pipeline **in-process**, so the playground behaves exactly like production. It reads shopper data through a read-only DB role; changes go only through explicit, logged admin actions.
+
+### 10.1 Modules
+| Module | What it does |
+|---|---|
+| **Guest explorer** | Search by CDP guest ref, browser ID, Sitecore OrderCloud user ID or email (hashed before lookup). The guest page has tabs for active facts (type, value, confidence, valid from/to, source), a timeline of superseded and expired facts with the `fact_audit` history, provenance (the signals behind each fact), behaviour aggregates, guest-profile filters and the CDP traits from the last sync. Actions: add or delete a fact; trigger erasure (`PrivacyOfficer` only) |
+| **Recommendation playground** | Pick a real guest (dry run) or a persona; choose the slot and context product; override scoring weights, turn rerank on or off and pick the model. Shows the ranked list with a score breakdown (vector similarity, affinity, co-purchase, boosts), the items filtered out and why, explanations, latency, and tokens/$ when rerank runs. Two configurations can be compared side by side |
+| **Extraction playground** | Paste a chat transcript or text and see the candidate facts and the ADD / UPDATE / DELETE decisions against a guest or persona. Compare models (e.g. gpt-5-nano vs gpt-5-mini) with cost per call. A case can be saved to the golden test set in `tests/Memorith.Evaluation` |
+| **Personas** | Synthetic test guests, built from facts, a pasted transcript or a cloned and anonymized real profile. Scoped to a tenant and excluded from CDP sync and metrics |
+| **Ops overview** | LLM tokens and $ by role and tenant, queue lag, cache hit ratio, CDP sync errors, budget-guard status. Deeper analysis links out to Grafana or the Aspire dashboard |
+
+### 10.2 Dry-run guarantees
+A playground run against a real guest:
+- writes **only** an `admin_access_log` row;
+- makes no fact, profile or signal writes;
+- writes nothing to the session cache;
+- publishes no messages and runs no CDP sync.
+
+This is enforced by running the engine with a read-only unit of work and a no-op publisher, and covered by tests. Playground LLM calls are tagged with the role `Playground` and count against the tenant's daily budget.
+
+### 10.3 Roles
+| Role | Can |
+|---|---|
+| `Viewer` | See guests and facts with PII masked; no actions |
+| `Editor` | Everything a Viewer can, plus unmasked view, add/delete facts, use the playgrounds and manage personas |
+| `PrivacyOfficer` | Erasure and data export (subject access requests) |
+| `Admin` | Admin users, tenants, settings |
+
+### 10.4 Admin authentication
+Details are in [ADR-0013](../adr/0013-admin-authentication.md).
+- **Username and password** through ASP.NET Core Identity (built into .NET, MIT):
+  - passwords hashed with PBKDF2;
+  - lockout after failed attempts;
+  - optional two-factor sign-in with an authenticator app (TOTP);
+  - the first admin is created with a CLI command or an AppHost parameter.
+- **Storage: the existing Memorith PostgreSQL, not a new database server.**
+  - Admin accounts live in a separate schema, `admin_identity`, with its own EF Core `DbContext`, migrations and DB role. The workers and the API can't read it.
+  - The schema can move to its own database on the same server with only a connection-string change.
+  - Backups and encryption at rest are the same as for the rest of Memorith.
+- **Optional company sign-in later:** Entra ID, Keycloak or Okta through OpenID Connect, switched on by configuration, with roles mapped from claims.
+- Shoppers never sign in here; the panel is for staff only.
+
+### 10.5 Future: Sitecore Marketplace app
+A small Next.js app built with the Sitecore Marketplace SDK will show a guest's facts inside the SitecoreAI portal. It calls a new read-only `GET /admin/v1/guests/{guestRef}` endpoint, protected by app credentials and scoped per tenant. Every call is written to `admin_access_log`.
+
+---
+
+## 11. Deployment
+
+→ [03-deployment.html](../diagrams/03-deployment.html)
+
+| Option | How | Broker | Shared cache (L2) | Notes |
+|---|---|---|---|---|
+| **Local Windows** | `dotnet run --project src/Memorith.AppHost` (.NET Aspire + Docker Desktop) | Postgres transport | Postgres | Only Postgres/pgvector runs in a container. Also starts Memorith Admin and the Aspire dashboard (logs, traces, metrics) |
+| **Docker Compose** | `aspire publish` → `docker-compose.yaml` | Postgres or RabbitMQ | Postgres, or Valkey (optional) | A single VM or on-prem install |
+| **Kubernetes** | Helm chart in `deploy/helm` (also generated by Aspire) | RabbitMQ / Azure Service Bus / Kafka | Postgres, or Valkey for large installs | HPA on the API, KEDA on the workers, managed Postgres (Azure Flexible Server, AWS RDS/Aurora, Cloud SQL — all support pgvector) |
+
+**Memorith Admin** is deployed as its own container in every option. In Kubernetes it has **no public ingress** by default; it is reached through an internal ingress, a VPN or an IP allow-list.
+
+Configuration comes from environment variables and secrets (Kubernetes Secrets, Azure Key Vault, AWS Secrets Manager). Images are built with `dotnet publish /t:PublishContainer`, so no Dockerfile needs maintaining.
+
+### When to turn on Valkey
+Switch the L2 cache from Postgres to Valkey (a configuration change) when any of these applies:
+- More than about 10 API pods, or the cache read/write load starts to show up in Postgres metrics.
+- Rate limits must be shared across pods. Without Valkey they are enforced per pod.
+- Peak traffic above about 2,000 recommendation requests/s.
+
+---
+
+## 12. Scalability
+
+- **The API is stateless.** It scales horizontally. The read path touches only L1/L2, and Postgres on a miss.
+- **Workers are partitioned by `guestId`**, so adding consumers increases throughput without races.
+- **No per-guest work for dormant guests.** Profiles are updated only on memory changes, lists are computed only for live sessions, and catalog changes cause no fan-out.
+- **LLM cost is batched per guest.** Extraction runs once per closed batch, not once per event. Behaviour signals never reach the LLM. `OnReturn` mode skips one-time visitors entirely.
+- **Postgres:**
+  - `signal` is partitioned monthly with a retention policy (e.g. 13 months).
+  - `memory_fact` is indexed by `(tenant_id, guest_id, status)`.
+  - HNSW indexes are filtered by guest; `guest_profile` uses `halfvec(512)`.
+  - Read replicas serve warm-ups and inline computes.
+  - Very large tenants can move vectors to Qdrant through VectorData, or shard by tenant.
+- **The cache can always be rebuilt.** Losing L1 or L2 (Postgres UNLOGGED or Valkey) never loses data; at worst, more lists are computed inline.
+- **Backpressure:** queue depth drives KEDA. LLM concurrency is capped per tenant, and excess work waits in the broker.
+
+---
+
+## 13. Privacy, security and compliance
+
+- **Consent gate:** signals for a guest without `personalization` consent are dropped at intake. Withdrawing consent triggers erasure of the facts.
+- **Data minimization:** sensitive categories are filtered before storage. Emails are stored only as SHA-256 hashes in `identity_link`.
+- **Provenance:** every fact links to its source signals and to the `fact_audit` history, which makes it possible to explain to a shopper why a fact is stored.
+- **Erasure** (sequence [18-gdpr-erasure-sequence.html](../diagrams/18-gdpr-erasure-sequence.html)): deletes facts, signals, the profile, embeddings and cache entries, removes the CDP data extension, and keeps only a tombstone without PII.
+- **Admin access:** every view, export, edit, erasure and playground run on a real guest is written to `admin_access_log`. `Viewer` sees PII masked. Only `PrivacyOfficer` can erase or export. Admin accounts are kept apart from shopper data (separate schema and DB role).
+- **Retention:** configurable TTLs per signal kind, per fact type, and for pending `OnReturn` text.
+- **Security:**
+  - TLS everywhere; Postgres encrypted at rest.
+  - API keys are hashed and scoped.
+  - Rate limiting uses the ASP.NET Core rate limiter (per pod, or shared through Valkey).
+  - Webhook signatures are verified.
+  - Text sent to the LLM goes through a JSON schema and the model output is validated, so prompt injection can't change system behaviour.
+
+---
+
+## 14. Observability
+
+OpenTelemetry traces, metrics and logs are built in through Aspire ServiceDefaults and exported over OTLP to any backend (Aspire dashboard locally; Grafana/Tempo/Loki, Azure Monitor or Datadog in production). Key metrics:
+- Events/s
+- Queue lag per message type
+- Extraction batch latency and batches skipped by the pre-filter
+- Facts added/updated/deleted
+- LLM tokens and **$ by role, model and tenant**
+- Recommendations p95, split into warm and cold miss
+- L1/L2 hit ratio
+- CDP sync failures
+
+---
+
+## 15. Solution layout (proposed)
+
+```
+Memorith.sln
+src/
+  Memorith.AppHost/                .NET Aspire orchestration (local + publish)
+  Memorith.ServiceDefaults/        OTel, health checks, resilience
+  Memorith.Api/                    ASP.NET Core minimal APIs
+  Memorith.Admin/                  Blazor Web App: guest explorer, playgrounds, personas, ops overview
+  Memorith.Workers/                Ingestion, Extraction, Recommendation, CdpSync, CatalogSync handlers
+  Memorith.Core/                   Domain: Guest, Signal, MemoryFact, GuestProfile, Product, write cycle
+  Memorith.Core.Recommendations/   Candidates, filters, scoring, template explanations (used by API + workers)
+  Memorith.Infrastructure/         EF Core + Npgsql + pgvector, HybridCache (Postgres / Valkey L2), Wolverine, AI providers
+  Memorith.Connectors.Sitecore/    CDP REST client, Personalize contracts
+  Memorith.Connectors.OrderCloud/
+  Memorith.Connectors.Catalog.Json/
+tests/
+  Memorith.Core.Tests/             xUnit
+  Memorith.IntegrationTests/       Testcontainers (Postgres; Valkey for the optional L2)
+  Memorith.Admin.Tests/            bUnit component tests, dry-run guarantee tests
+  Memorith.TestKit/                fakes (IChatClient, IEmbeddingGenerator, clock) and test data builders
+  Memorith.Evaluation/             golden sets: extraction quality, offline recommendation metrics
+deploy/
+  helm/  compose/
+samples/
+  head-integration/                Next.js route handler forwarding Cloud SDK events
+  personalize/                     Connection + programmable node examples
+  marketplace-app/                 (future) Sitecore Marketplace app showing guest facts in the SitecoreAI portal
+```
+
+---
+
+## 16. Risks and open questions
+
+| # | Item | Mitigation / next step |
+|---|---|---|
+| 1 | Sitecore Personalize Connection timeout and payload limits | Verify on the tenant in P4. The read path uses no LLM and has a cold-miss target of p95 < 150 ms |
+| 2 | Sitecore CDP data extension limits (number of keys, value types) | Keep the trait set small and configurable. Verify in P4 |
+| 3 | Source of consent (which CMP / where consent is recorded) | Decide before P2 goes to production |
+| 4 | Product JSON format | **Need a sample file** to finalize the mapping in P1 |
+| 5 | Extraction quality with gpt-5-nano | Golden test set in `tests/Memorith.Evaluation`; fall back to gpt-5-mini if needed |
+| 6 | Cold start for new guests | Popular, trending and category fallbacks; session-only behaviour aggregates |
+| 7 | Share of returning visitors | Measure in P2/P4 to decide whether `OnReturn` extraction is worth turning on |
+| 8 | Multi-site / multi-brand | `tenant_id` everywhere from day one |
+| 9 | Data residency (EU) | Self-hosted Postgres; LLM provider region chosen via config (e.g. Azure OpenAI EU) |
+| 10 | Product name "Memorith" | A web search found no conflicting product. A formal trademark and domain check is still needed before public use |

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Memorith Admin Panel",
+    "output": "docs/diagrams/04-admin-panel.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "adminuser", "type": "external", "label": "Admin user", "sublabel": "staff browser", "pos": [30, 416], "size": [140, 64] },
+    { "id": "sso", "type": "security", "label": "External SSO", "sublabel": "OIDC: Entra ID / Keycloak", "pos": [250, 60], "size": [200, 64], "tag": "optional" },
+    { "id": "admin", "type": "frontend", "label": "Memorith Admin", "sublabel": "Blazor Web App, Identity sign-in", "pos": [250, 220], "size": [200, 456], "tag": "internal only" },
+    { "id": "guest", "type": "frontend", "label": "Guest explorer", "sublabel": "facts, timeline, provenance", "pos": [540, 220], "size": [200, 56] },
+    { "id": "recpg", "type": "frontend", "label": "Recommendation playground", "sublabel": "dry run, A/B compare", "pos": [540, 320], "size": [200, 56] },
+    { "id": "extpg", "type": "frontend", "label": "Extraction playground", "sublabel": "transcript to facts", "pos": [540, 420], "size": [200, 56] },
+    { "id": "personas", "type": "frontend", "label": "Personas", "sublabel": "synthetic guests", "pos": [540, 520], "size": [200, 56] },
+    { "id": "ops", "type": "frontend", "label": "Ops overview", "sublabel": "LLM $, queues, cache", "pos": [540, 620], "size": [200, 56] },
+    { "id": "core", "type": "backend", "label": "Memorith.Core", "sublabel": "facts, profiles, personas", "pos": [880, 216], "size": [200, 64], "tag": "in-process" },
+    { "id": "recs", "type": "backend", "label": "Core.Recommendations", "sublabel": "same engine as production", "pos": [880, 316], "size": [200, 64], "tag": "in-process" },
+    { "id": "extract", "type": "backend", "label": "Extraction pipeline", "sublabel": "write cycle, no commit", "pos": [880, 416], "size": [200, 64], "tag": "in-process" },
+    { "id": "otel", "type": "cloud", "label": "OTel metrics", "sublabel": "tokens / $, queue lag", "pos": [880, 616], "size": [200, 64] },
+    { "id": "marketplace", "type": "external", "label": "Sitecore Marketplace app", "sublabel": "guest facts in SitecoreAI", "pos": [880, 60], "size": [200, 64], "tag": "future" },
+    { "id": "shopper", "type": "database", "label": "Shopper data", "sublabel": "Postgres, read-only role", "pos": [1240, 200], "size": [220, 196] },
+    { "id": "llm", "type": "external", "label": "LLM Provider", "sublabel": "Playground budget tag", "pos": [1240, 416], "size": [220, 64] },
+    { "id": "identity", "type": "database", "label": "admin_identity", "sublabel": "users, roles, 2FA", "pos": [250, 760], "size": [200, 64], "tag": "same Postgres" },
+    { "id": "accesslog", "type": "database", "label": "admin_access_log", "sublabel": "who viewed which guest", "pos": [540, 760], "size": [200, 64], "tag": "same Postgres" }
+  ],
+  "connections": [
+    { "id": "user-admin", "from": "adminuser", "to": "admin", "label": "sign in", "variant": "emphasis" },
+    { "id": "admin-sso", "from": "admin", "to": "sso", "label": "OIDC (optional)", "variant": "dashed", "fromSide": "top", "toSide": "bottom" },
+    { "id": "admin-guest", "from": "admin", "to": "guest" },
+    { "id": "admin-recpg", "from": "admin", "to": "recpg" },
+    { "id": "admin-extpg", "from": "admin", "to": "extpg" },
+    { "id": "admin-personas", "from": "admin", "to": "personas" },
+    { "id": "admin-ops", "from": "admin", "to": "ops" },
+    { "id": "guest-core", "from": "guest", "to": "core", "label": "facts, provenance" },
+    { "id": "recpg-recs", "from": "recpg", "to": "recs", "label": "dry run" },
+    { "id": "extpg-extract", "from": "extpg", "to": "extract", "label": "dry run" },
+    { "id": "ops-otel", "from": "ops", "to": "otel", "label": "read metrics" },
+    { "id": "core-shopper", "from": "core", "to": "shopper", "label": "read" },
+    { "id": "recs-shopper", "from": "recs", "to": "shopper", "label": "profile + ANN" },
+    { "id": "extract-llm", "from": "extract", "to": "llm", "label": "extract (Playground)" },
+    { "id": "admin-identity", "from": "admin", "to": "identity", "label": "sign-in, roles", "variant": "security", "fromSide": "bottom", "toSide": "top" },
+    { "id": "admin-accesslog", "from": "admin", "to": "accesslog", "label": "log every view", "variant": "security", "fromSide": "bottom", "toSide": "top" },
+    { "id": "marketplace-core", "from": "marketplace", "to": "core", "label": "GET /admin/v1/guests/{guestRef}", "variant": "dashed", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "violet", "title": "Roles", "items": ["Viewer: read-only, PII masked", "Editor: edit facts, use playgrounds", "PrivacyOfficer: erasure and data export", "Admin: users, tenants, settings"] },
+    { "dot": "rose", "title": "Dry-run guarantees", "items": ["Playgrounds run the production engines in-process", "No writes except admin_access_log; no CDP sync, no cache writes", "Optional rerank and extraction LLM calls count against the tenant budget"] },
+    { "dot": "cyan", "title": "Identity storage", "items": ["ASP.NET Core Identity local accounts: username + password, optional 2FA", "Stored in the existing Memorith Postgres, schema admin_identity", "Own DB role; can move to a separate database by connection string"] }
+  ]
+}

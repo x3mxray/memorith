@@ -1,0 +1,184 @@
+{
+  "schema_version": 2,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Memory Fact Lifecycle",
+    "output": "docs/diagrams/16-memory-fact-lifecycle-state.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "Served to recommendations"
+    },
+    {
+      "id": "upkeep",
+      "label": "Reinforcement"
+    },
+    {
+      "id": "history",
+      "label": "Retained history, not served"
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal"
+    }
+  ],
+  "states": [
+    {
+      "id": "candidate",
+      "type": "start",
+      "label": "Candidate",
+      "sublabel": "LLM extracted",
+      "lane": "main",
+      "col": 0,
+      "step": "01",
+      "tag": "unsaved"
+    },
+    {
+      "id": "validated",
+      "type": "decision",
+      "label": "Validated",
+      "sublabel": "policy + confidence",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "gate"
+    },
+    {
+      "id": "active",
+      "type": "success",
+      "label": "Active",
+      "sublabel": "valid_to = null",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "tag": "served"
+    },
+    {
+      "id": "reinforced",
+      "type": "active",
+      "label": "Reinforced",
+      "sublabel": "repeat evidence",
+      "lane": "upkeep",
+      "col": 2,
+      "tag": "confidence +"
+    },
+    {
+      "id": "superseded",
+      "type": "neutral",
+      "label": "Superseded",
+      "sublabel": "newer fact wins",
+      "lane": "history",
+      "col": 3,
+      "tag": "valid_to set"
+    },
+    {
+      "id": "expired",
+      "type": "waiting",
+      "label": "Expired",
+      "sublabel": "intent TTL passed",
+      "lane": "history",
+      "col": 4,
+      "tag": "e.g. gift date"
+    },
+    {
+      "id": "rejected",
+      "type": "failure",
+      "label": "Rejected",
+      "sublabel": "sensitive or weak",
+      "lane": "terminal",
+      "col": 1,
+      "tag": "not stored"
+    },
+    {
+      "id": "erased",
+      "type": "failure",
+      "label": "Erased",
+      "sublabel": "GDPR / consent off",
+      "lane": "terminal",
+      "col": 4,
+      "tag": "hard delete"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "candidate",
+      "to": "validated",
+      "label": "check"
+    },
+    {
+      "from": "validated",
+      "to": "active",
+      "label": "ADD"
+    },
+    {
+      "from": "validated",
+      "to": "rejected",
+      "label": "reject",
+      "variant": "security"
+    },
+    {
+      "from": "active",
+      "to": "reinforced",
+      "label": "NOOP match"
+    },
+    {
+      "from": "reinforced",
+      "to": "active",
+      "label": "boost"
+    },
+    {
+      "from": "active",
+      "to": "superseded",
+      "label": "UPDATE"
+    },
+    {
+      "from": "active",
+      "to": "expired",
+      "label": "TTL",
+      "variant": "dashed"
+    },
+    {
+      "from": "expired",
+      "to": "erased",
+      "label": "retention",
+      "variant": "dashed"
+    },
+    {
+      "from": "active",
+      "to": "erased",
+      "label": "erase",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Write cycle",
+      "items": [
+        "Each extracted candidate is compared with similar active facts",
+        "ADD creates, UPDATE supersedes, NOOP reinforces, DELETE erases",
+        "Only Active facts feed recommendations and CDP traits"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Time-bounded memory",
+      "items": [
+        "Superseded facts keep valid_from / valid_to for history",
+        "Intent facts (e.g. buying a gift by 15 Dec) carry a TTL and expire",
+        "Retained history is purged after the retention period"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Hard exits",
+      "items": [
+        "Sensitive categories and low-confidence candidates are never stored",
+        "Erasure from any state removes the fact, embeddings and audit payloads",
+        "Consent withdrawal triggers GuestErased for the whole guest"
+      ]
+    }
+  ]
+}

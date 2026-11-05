@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Event Ingestion Data Flow",
+    "output": "docs/diagrams/10-event-ingestion-dataflow.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      540
+    ]
+  },
+  "stages": [
+    {
+      "label": "Sources"
+    },
+    {
+      "label": "Ingest"
+    },
+    {
+      "label": "Process"
+    },
+    {
+      "label": "Store"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "head",
+      "type": "frontend",
+      "label": "SitecoreAI Head",
+      "sublabel": "Cloud SDK events + chat",
+      "stage": 0,
+      "row": 0,
+      "tag": "VIEW ADD SEARCH",
+      "width": 150
+    },
+    {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud",
+      "sublabel": "order-submit webhook",
+      "stage": 0,
+      "row": 1,
+      "tag": "orders",
+      "width": 150
+    },
+    {
+      "id": "cdp",
+      "type": "external",
+      "label": "Sitecore CDP",
+      "sublabel": "batch export",
+      "stage": 0,
+      "row": 2,
+      "tag": "backfill",
+      "width": 150
+    },
+    {
+      "id": "api",
+      "type": "security",
+      "label": "Memory API",
+      "sublabel": "POST /v1/events",
+      "stage": 1,
+      "row": 1,
+      "tag": "consent gate",
+      "width": 140
+    },
+    {
+      "id": "ingestion",
+      "type": "backend",
+      "label": "Ingestion Worker",
+      "sublabel": "normalize + aggregate",
+      "stage": 2,
+      "row": 0,
+      "tag": "no LLM",
+      "width": 150
+    },
+    {
+      "id": "broker",
+      "type": "messagebus",
+      "label": "Message Broker",
+      "sublabel": "SignalReceived",
+      "stage": 2,
+      "row": 1,
+      "tag": "key = guestRef",
+      "width": 150
+    },
+    {
+      "id": "extraction",
+      "type": "backend",
+      "label": "Extraction Worker",
+      "sublabel": "per-guest batch window",
+      "stage": 2,
+      "row": 2,
+      "tag": "LLM",
+      "width": 150
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL + pgvector",
+      "sublabel": "signals, facts",
+      "stage": 3,
+      "row": 1,
+      "tag": "source of truth",
+      "width": 150
+    },
+    {
+      "id": "recbuilder",
+      "type": "backend",
+      "label": "Recommendation Builder",
+      "sublabel": "update guest_profile",
+      "stage": 4,
+      "row": 0,
+      "tag": "MemoryChanged",
+      "width": 150
+    },
+    {
+      "id": "cdpsync",
+      "type": "backend",
+      "label": "CDP Sync Worker",
+      "sublabel": "trait projection",
+      "stage": 4,
+      "row": 2,
+      "tag": "MemoryChanged",
+      "width": 150
+    }
+  ],
+  "flows": [
+    {
+      "id": "head-events",
+      "from": "head",
+      "to": "api",
+      "label": "events",
+      "classification": "behaviour + text",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top",
+      "via": [
+        [
+          315,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "oc-orders",
+      "from": "ordercloud",
+      "to": "api",
+      "label": "orders",
+      "classification": "purchases",
+      "route": "straight"
+    },
+    {
+      "id": "cdp-backfill",
+      "from": "cdp",
+      "to": "api",
+      "label": "history",
+      "classification": "batch",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [
+        [
+          315,
+          385
+        ]
+      ]
+    },
+    {
+      "id": "api-broker",
+      "from": "api",
+      "to": "broker",
+      "label": "accepted",
+      "classification": "consented only",
+      "variant": "emphasis",
+      "route": "straight",
+      "labelAt": [
+        420,
+        222
+      ]
+    },
+    {
+      "id": "broker-ingestion",
+      "from": "broker",
+      "to": "ingestion",
+      "label": "all signals",
+      "classification": "ordered",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDy": -10
+    },
+    {
+      "id": "broker-extraction",
+      "from": "broker",
+      "to": "extraction",
+      "label": "text signals",
+      "classification": "batched",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 25
+    },
+    {
+      "id": "ingestion-store",
+      "from": "ingestion",
+      "to": "postgres",
+      "label": "affinities",
+      "classification": "structured",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top",
+      "via": [
+        [
+          745,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "extraction-store",
+      "from": "extraction",
+      "to": "postgres",
+      "label": "facts",
+      "classification": "audited",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [
+        [
+          745,
+          385
+        ]
+      ]
+    },
+    {
+      "id": "store-rec",
+      "from": "postgres",
+      "to": "recbuilder",
+      "label": "MemoryChanged",
+      "classification": "outbox",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "store-sync",
+      "from": "postgres",
+      "to": "cdpsync",
+      "label": "MemoryChanged",
+      "classification": "outbox",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hot ingest path",
+      "items": [
+        "Memory API validates, checks consent and enqueues (202 Accepted)",
+        "Broker partitions by guestRef so each guest's signals stay ordered",
+        "Ingestion Worker computes category, brand and price affinities without an LLM"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Cost-controlled extraction",
+      "items": [
+        "Only free-text signals (chat, search, reviews) reach the Extraction Worker",
+        "Signals are batched per guest until session end or N events",
+        "Extraction mode Eager or OnReturn: one-time visitors are extracted only on return"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Privacy",
+      "items": [
+        "Signals without consent are dropped before the broker",
+        "Every fact keeps its source signal for provenance",
+        "MemoryChanged (outbox) refreshes the profile; no list is built"
+      ]
+    }
+  ]
+}

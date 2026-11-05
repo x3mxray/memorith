@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Memorith - Kubernetes Deployment",
+    "output": "docs/diagrams/03-deployment.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "personalize",
+      "type": "cloud",
+      "label": "Sitecore Personalize",
+      "sublabel": "Connection calls",
+      "pos": [
+        40,
+        140
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "head",
+      "type": "frontend",
+      "label": "SitecoreAI Head",
+      "sublabel": "Next.js + Cloud SDK",
+      "pos": [
+        40,
+        298
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "ingress",
+      "type": "security",
+      "label": "Ingress",
+      "sublabel": "TLS + API keys",
+      "pos": [
+        280,
+        290
+      ],
+      "size": [
+        150,
+        80
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Memory API pods",
+      "sublabel": "Deployment + HPA (CPU / RPS)",
+      "pos": [
+        530,
+        290
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "valkey",
+      "type": "database",
+      "label": "Valkey (optional)",
+      "sublabel": "HybridCache L2 at scale",
+      "pos": [
+        530,
+        130
+      ],
+      "size": [
+        180,
+        64
+      ],
+      "tag": "optional"
+    },
+    {
+      "id": "broker",
+      "type": "messagebus",
+      "label": "Message Broker",
+      "sublabel": "RabbitMQ or Azure Service Bus",
+      "pos": [
+        810,
+        290
+      ],
+      "size": [
+        170,
+        80
+      ]
+    },
+    {
+      "id": "workers",
+      "type": "backend",
+      "label": "Worker Deployments",
+      "sublabel": "ingestion, extraction, builder, sync",
+      "pos": [
+        1080,
+        290
+      ],
+      "size": [
+        200,
+        80
+      ]
+    },
+    {
+      "id": "keda",
+      "type": "cloud",
+      "label": "KEDA",
+      "sublabel": "ScaledObjects",
+      "pos": [
+        1100,
+        130
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL + pgvector",
+      "sublabel": "managed: Azure Flexible / RDS",
+      "pos": [
+        800,
+        660
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "OpenAI (swappable)",
+      "pos": [
+        1420,
+        298
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "otel",
+      "type": "cloud",
+      "label": "OTel Collector",
+      "sublabel": "metrics, traces, LLM cost",
+      "pos": [
+        1420,
+        130
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "cdp",
+      "type": "cloud",
+      "label": "Sitecore CDP",
+      "sublabel": "REST API",
+      "pos": [
+        1420,
+        470
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "adminusers",
+      "type": "external",
+      "label": "Admin users",
+      "sublabel": "staff, VPN",
+      "pos": [
+        40,
+        480
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "intingress",
+      "type": "security",
+      "label": "Internal ingress",
+      "sublabel": "VPN / IP allow-list",
+      "pos": [
+        280,
+        480
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "Memorith Admin pods",
+      "sublabel": "Blazor, 1-2 replicas",
+      "pos": [
+        530,
+        480
+      ],
+      "size": [
+        180,
+        64
+      ],
+      "tag": "internal only"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Kubernetes cluster (AKS / EKS / GKE)",
+      "wraps": [
+        "ingress",
+        "api",
+        "valkey",
+        "broker",
+        "workers",
+        "keda",
+        "intingress",
+        "admin"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "namespace: memorith",
+      "wraps": [
+        "api",
+        "valkey",
+        "broker",
+        "workers",
+        "admin"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "region",
+      "label": "Managed data",
+      "wraps": [
+        "postgres"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "head-ingress",
+      "from": "head",
+      "to": "ingress",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "personalize-ingress",
+      "from": "personalize",
+      "to": "ingress",
+      "label": "HTTPS",
+      "variant": "security"
+    },
+    {
+      "id": "ingress-api",
+      "from": "ingress",
+      "to": "api",
+      "label": "route /v1",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-valkey",
+      "from": "api",
+      "to": "valkey",
+      "label": "session cache",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-broker",
+      "from": "api",
+      "to": "broker",
+      "label": "publish",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-postgres",
+      "from": "api",
+      "to": "postgres",
+      "label": "SQL",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "via": [
+        [
+          620,
+          425
+        ],
+        [
+          895,
+          425
+        ]
+      ]
+    },
+    {
+      "id": "broker-workers",
+      "from": "broker",
+      "to": "workers",
+      "label": "consume",
+      "variant": "dashed"
+    },
+    {
+      "id": "workers-postgres",
+      "from": "workers",
+      "to": "postgres",
+      "label": "SQL",
+      "fromSide": "bottom",
+      "toSide": "right"
+    },
+    {
+      "id": "keda-workers",
+      "from": "keda",
+      "to": "workers",
+      "label": "scale replicas",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "keda-broker",
+      "from": "keda",
+      "to": "broker",
+      "label": "queue depth",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "top"
+    },
+    {
+      "id": "workers-llm",
+      "from": "workers",
+      "to": "llm",
+      "label": "extract / embed"
+    },
+    {
+      "id": "workers-otel",
+      "from": "workers",
+      "to": "otel",
+      "label": "OTLP",
+      "variant": "dashed"
+    },
+    {
+      "id": "workers-cdp",
+      "from": "workers",
+      "to": "cdp",
+      "label": "upsert traits"
+    },
+    {
+      "id": "adminusers-intingress",
+      "from": "adminusers",
+      "to": "intingress",
+      "label": "HTTPS",
+      "variant": "security"
+    },
+    {
+      "id": "intingress-admin",
+      "from": "intingress",
+      "to": "admin",
+      "label": "route /"
+    },
+    {
+      "id": "admin-postgres",
+      "from": "admin",
+      "to": "postgres",
+      "label": "SQL (read-only role)",
+      "fromSide": "bottom",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Kubernetes (production)",
+      "items": [
+        "Memory API is stateless: HPA on CPU / requests per second",
+        "Each worker type is its own Deployment, scaled by KEDA on queue depth",
+        "Managed PostgreSQL also holds the default session cache; Valkey only for large installs",
+        "Memorith Admin is its own Deployment behind an internal-only ingress (no public route)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Local Windows (dev)",
+      "items": [
+        ".NET Aspire AppHost + Docker Desktop",
+        "Wolverine Postgres transport: no separate broker needed",
+        "dotnet run --project src/Memorith.AppHost"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Docker Compose (single host)",
+      "items": [
+        "docker-compose.yaml generated by aspire publish",
+        "Same containers and config keys as Kubernetes",
+        "Swap broker / LLM / vector store via environment variables"
+      ]
+    }
+  ]
+}

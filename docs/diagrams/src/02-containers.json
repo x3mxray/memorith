@@ -1,0 +1,473 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Memorith - Containers",
+    "output": "docs/diagrams/02-containers.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "head",
+      "type": "frontend",
+      "label": "SitecoreAI Head",
+      "sublabel": "Next.js + Cloud SDK",
+      "pos": [
+        40,
+        250
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "personalize",
+      "type": "cloud",
+      "label": "Sitecore Personalize",
+      "sublabel": "decision model",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Memory API",
+      "sublabel": "ASP.NET Core, stateless",
+      "pos": [
+        300,
+        240
+      ],
+      "size": [
+        160,
+        84
+      ],
+      "tag": "/v1/*"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL + pgvector",
+      "sublabel": "facts, signals, products, guest_profile, audit",
+      "pos": [
+        300,
+        60
+      ],
+      "size": [
+        710,
+        60
+      ]
+    },
+    {
+      "id": "valkey",
+      "type": "database",
+      "label": "Session cache",
+      "sublabel": "Postgres UNLOGGED / Valkey opt.",
+      "pos": [
+        540,
+        170
+      ],
+      "size": [
+        180,
+        60
+      ]
+    },
+    {
+      "id": "broker",
+      "type": "messagebus",
+      "label": "Message Broker",
+      "sublabel": "Wolverine queues",
+      "pos": [
+        560,
+        280
+      ],
+      "size": [
+        140,
+        460
+      ],
+      "tag": "Postgres / RabbitMQ / ASB"
+    },
+    {
+      "id": "builder",
+      "type": "backend",
+      "label": "Recommendation Builder",
+      "sublabel": "MemoryChanged / SessionStarted",
+      "pos": [
+        830,
+        160
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "extraction",
+      "type": "backend",
+      "label": "Extraction Worker",
+      "sublabel": "on SignalReceived (batched)",
+      "pos": [
+        830,
+        290
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "ingestion",
+      "type": "backend",
+      "label": "Ingestion Worker",
+      "sublabel": "on SignalReceived",
+      "pos": [
+        830,
+        400
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "cdpsync",
+      "type": "backend",
+      "label": "CDP Sync Worker",
+      "sublabel": "on MemoryChanged",
+      "pos": [
+        830,
+        510
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "Catalog Sync Worker",
+      "sublabel": "on CatalogChanged",
+      "pos": [
+        830,
+        620
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "OpenAI (swappable)",
+      "pos": [
+        1150,
+        170
+      ],
+      "size": [
+        170,
+        180
+      ],
+      "tag": "Microsoft.Extensions.AI"
+    },
+    {
+      "id": "cdp",
+      "type": "cloud",
+      "label": "Sitecore CDP",
+      "sublabel": "guest data extensions",
+      "pos": [
+        1150,
+        510
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud",
+      "sublabel": "JSON files today, API later",
+      "pos": [
+        720,
+        800
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "contenthub",
+      "type": "external",
+      "label": "Sitecore Content Hub",
+      "sublabel": "rich product content",
+      "pos": [
+        940,
+        800
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "Memorith Admin",
+      "sublabel": "Blazor Web App",
+      "pos": [
+        300,
+        600
+      ],
+      "size": [
+        180,
+        64
+      ],
+      "tag": "internal"
+    },
+    {
+      "id": "adminuser",
+      "type": "external",
+      "label": "Admin user",
+      "sublabel": "staff browser",
+      "pos": [
+        310,
+        790
+      ],
+      "size": [
+        160,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Memorith (Aspire app)",
+      "wraps": [
+        "api",
+        "postgres",
+        "valkey",
+        "broker",
+        "builder",
+        "extraction",
+        "ingestion",
+        "cdpsync",
+        "catalog",
+        "admin"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "head-api",
+      "from": "head",
+      "to": "api",
+      "label": "REST",
+      "variant": "emphasis"
+    },
+    {
+      "id": "personalize-api",
+      "from": "personalize",
+      "to": "api",
+      "label": "Connection",
+      "toSide": "left"
+    },
+    {
+      "id": "api-valkey",
+      "from": "api",
+      "to": "valkey",
+      "label": "L2 read, inline on miss",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "api-postgres",
+      "from": "api",
+      "to": "postgres",
+      "label": "facts",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "api-broker",
+      "from": "api",
+      "to": "broker",
+      "label": "publish",
+      "variant": "dashed"
+    },
+    {
+      "id": "broker-builder",
+      "from": "broker",
+      "to": "builder",
+      "variant": "dashed"
+    },
+    {
+      "id": "broker-extraction",
+      "from": "broker",
+      "to": "extraction",
+      "variant": "dashed"
+    },
+    {
+      "id": "broker-ingestion",
+      "from": "broker",
+      "to": "ingestion",
+      "variant": "dashed"
+    },
+    {
+      "id": "broker-cdpsync",
+      "from": "broker",
+      "to": "cdpsync",
+      "variant": "dashed"
+    },
+    {
+      "id": "broker-catalog",
+      "from": "broker",
+      "to": "catalog",
+      "variant": "dashed"
+    },
+    {
+      "id": "builder-valkey",
+      "from": "builder",
+      "to": "valkey",
+      "label": "warm-up list (TTL)",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "builder-postgres",
+      "from": "builder",
+      "to": "postgres",
+      "label": "guest_profile",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "builder-llm",
+      "from": "builder",
+      "to": "llm",
+      "label": "profile embed / rerank opt."
+    },
+    {
+      "id": "extraction-llm",
+      "from": "extraction",
+      "to": "llm",
+      "label": "extract + embed"
+    },
+    {
+      "id": "cdpsync-cdp",
+      "from": "cdpsync",
+      "to": "cdp",
+      "label": "upsert traits"
+    },
+    {
+      "id": "catalog-llm",
+      "from": "catalog",
+      "to": "llm",
+      "label": "embed products",
+      "fromSide": "right",
+      "toSide": "right",
+      "via": [
+        [
+          1370,
+          652
+        ],
+        [
+          1370,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "oc-catalog",
+      "from": "ordercloud",
+      "to": "catalog",
+      "label": "products",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "ch-catalog",
+      "from": "contenthub",
+      "to": "catalog",
+      "label": "content",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "adminuser-admin",
+      "from": "adminuser",
+      "to": "admin",
+      "label": "sign in",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "admin-postgres",
+      "from": "admin",
+      "to": "postgres",
+      "label": "read-only + admin actions",
+      "fromSide": "left",
+      "toSide": "left",
+      "via": [
+        [
+          20,
+          632
+        ],
+        [
+          20,
+          90
+        ]
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Hot path (per page view)",
+      "items": [
+        "Head or Personalize calls GET /v1/recommendations/{guestRef}",
+        "HybridCache L1 in-memory, then L2 session cache; on miss computed inline (no LLM, ~20-60 ms)",
+        "Live stock / price filter; target p95 under 100 ms"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Cold path (async)",
+      "items": [
+        "POST /v1/events publishes SignalReceived; first event of a visit also publishes SessionStarted",
+        "MemoryChanged updates only guest_profile; SessionStarted warms the session cache",
+        "CatalogChanged updates products only: no recommendation fan-out"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Scaling",
+      "items": [
+        "Memory API scales horizontally behind an HPA",
+        "Each worker type scales independently on queue depth",
+        "Session cache is Postgres by default; Valkey is an optional L2 for large installs"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Admin panel",
+      "items": [
+        "Memorith Admin: guest explorer, recommendation and extraction playgrounds",
+        "Runs the same engines in-process as dry runs, incl. optional LLM calls via the shared AI layer",
+        "Internal only; local accounts (ASP.NET Core Identity) in the same Postgres"
+      ]
+    }
+  ]
+}

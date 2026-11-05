@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Memorith - System Context",
+    "output": "docs/diagrams/01-system-context.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "shopper",
+      "type": "external",
+      "label": "Shopper",
+      "sublabel": "browser / mobile",
+      "pos": [
+        40,
+        300
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "head",
+      "type": "frontend",
+      "label": "SitecoreAI Head",
+      "sublabel": "Next.js + Cloud SDK",
+      "pos": [
+        250,
+        298
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "personalize",
+      "type": "cloud",
+      "label": "Sitecore Personalize",
+      "sublabel": "decision models",
+      "pos": [
+        520,
+        130
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "cdp",
+      "type": "cloud",
+      "label": "Sitecore CDP",
+      "sublabel": "guest profiles + events",
+      "pos": [
+        520,
+        470
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "memory",
+      "type": "backend",
+      "label": "Memorith",
+      "sublabel": "memory + recommendations",
+      "pos": [
+        800,
+        293
+      ],
+      "size": [
+        180,
+        74
+      ],
+      "tag": ".NET 10"
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "OpenAI (swappable)",
+      "pos": [
+        1110,
+        298
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud",
+      "sublabel": "catalog JSON / API, orders",
+      "pos": [
+        690,
+        540
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "contenthub",
+      "type": "external",
+      "label": "Sitecore Content Hub",
+      "sublabel": "rich product content",
+      "pos": [
+        910,
+        540
+      ],
+      "size": [
+        190,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Sitecore SaaS",
+      "wraps": [
+        "personalize",
+        "cdp"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Self-hosted: local / Docker / Kubernetes",
+      "wraps": [
+        "memory"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browse",
+      "from": "shopper",
+      "to": "head",
+      "label": "browse / buy",
+      "variant": "emphasis"
+    },
+    {
+      "id": "head-personalize",
+      "from": "head",
+      "to": "personalize",
+      "label": "personalize()",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "head-cdp",
+      "from": "head",
+      "to": "cdp",
+      "label": "Stream events",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "head-memory",
+      "from": "head",
+      "to": "memory",
+      "label": "events + recommendations",
+      "variant": "emphasis"
+    },
+    {
+      "id": "personalize-memory",
+      "from": "personalize",
+      "to": "memory",
+      "label": "Connection: GET recommendations",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "memory-cdp",
+      "from": "memory",
+      "to": "cdp",
+      "label": "trait sync (data extensions)",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "memory-llm",
+      "from": "memory",
+      "to": "llm",
+      "label": "extract / embed"
+    },
+    {
+      "id": "oc-memory",
+      "from": "ordercloud",
+      "to": "memory",
+      "label": "products, orders",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "ch-memory",
+      "from": "contenthub",
+      "to": "memory",
+      "label": "content",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "What Memorith adds",
+      "items": [
+        "Long-term facts per shopper: preferences, constraints, sizes, intents",
+        "On-demand, explainable recommendations cached per visit",
+        "Memory-derived traits pushed back to CDP for segmentation"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Sitecore integration points",
+      "items": [
+        "Personalize decision model calls the Recommendations API via a Connection",
+        "Head forwards Cloud SDK events and reads recommendations directly",
+        "CDP guest data extensions receive memory traits"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Swappable dependencies",
+      "items": [
+        "LLM: OpenAI today, Azure OpenAI / Anthropic / Ollama via config",
+        "Catalog: JSON files today, Sitecore OrderCloud API connector next",
+        "Hosting: local Windows, Docker Compose or Kubernetes"
+      ]
+    }
+  ]
+}

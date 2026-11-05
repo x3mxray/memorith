@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "GDPR Erasure",
+    "output": "docs/diagrams/18-gdpr-erasure-sequence.html",
+    "viewBox": [
+      1080,
+      696
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Admin / Shopper",
+      "sublabel": "erasure request"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Memory API",
+      "sublabel": "Admin"
+    },
+    {
+      "id": "broker",
+      "type": "messagebus",
+      "label": "Message Broker",
+      "sublabel": "GuestErased"
+    },
+    {
+      "id": "workers",
+      "type": "backend",
+      "label": "Workers",
+      "sublabel": "erasure handlers"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Postgres + cache",
+      "sublabel": "all guest data"
+    },
+    {
+      "id": "cdp",
+      "type": "cloud",
+      "label": "Sitecore CDP",
+      "sublabel": "REST API"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 274,
+      "label": "Request"
+    },
+    {
+      "from": 276,
+      "to": 424,
+      "label": "Erase"
+    },
+    {
+      "from": 426,
+      "to": 484,
+      "label": "Confirm"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "admin",
+      "to": "api",
+      "y": 170,
+      "label": "POST /v1/guests/{guestRef}/erase",
+      "variant": "security"
+    },
+    {
+      "id": "m2",
+      "from": "api",
+      "to": "store",
+      "y": 200,
+      "label": "mark guest erasing",
+      "variant": "security",
+      "note": "blocks new writes and reads"
+    },
+    {
+      "id": "m3",
+      "from": "api",
+      "to": "broker",
+      "y": 230,
+      "label": "GuestErased",
+      "variant": "dashed"
+    },
+    {
+      "id": "m4",
+      "from": "api",
+      "to": "admin",
+      "y": 260,
+      "label": "202 Accepted + job id",
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "broker",
+      "to": "workers",
+      "y": 290,
+      "label": "GuestErased",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m6",
+      "from": "workers",
+      "to": "store",
+      "y": 320,
+      "label": "delete facts, embeddings, signals, profile, session cache",
+      "variant": "security"
+    },
+    {
+      "id": "m7",
+      "from": "workers",
+      "to": "cdp",
+      "y": 350,
+      "label": "delete sm_ data extension",
+      "variant": "security",
+      "note": "CDP Sync Worker; optional guest delete"
+    },
+    {
+      "id": "m8",
+      "from": "cdp",
+      "to": "workers",
+      "y": 380,
+      "label": "200 OK",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "workers",
+      "to": "store",
+      "y": 410,
+      "label": "write tombstone (no PII)",
+      "variant": "default"
+    },
+    {
+      "id": "m10",
+      "from": "admin",
+      "to": "api",
+      "y": 440,
+      "label": "GET erasure status",
+      "variant": "default"
+    },
+    {
+      "id": "m11",
+      "from": "api",
+      "to": "admin",
+      "y": 470,
+      "label": "completed",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "api",
+      "from": 165,
+      "to": 266,
+      "type": "backend"
+    },
+    {
+      "participant": "workers",
+      "from": 285,
+      "to": 416,
+      "type": "backend"
+    },
+    {
+      "participant": "store",
+      "from": 315,
+      "to": 326,
+      "type": "database"
+    },
+    {
+      "participant": "cdp",
+      "from": 345,
+      "to": 386,
+      "type": "cloud"
+    },
+    {
+      "participant": "store",
+      "from": 405,
+      "to": 416,
+      "type": "database"
+    },
+    {
+      "participant": "api",
+      "from": 435,
+      "to": 476,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Scope of erasure",
+      "items": [
+        "Facts, embeddings, raw signals, guest_profile and session-cache entries",
+        "CDP data extension written by Memorith",
+        "Optional full CDP guest deletion when the request requires it"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Guarantees",
+      "items": [
+        "Guest is blocked immediately, before async deletion",
+        "Tombstone keeps only a hashed ref + timestamp for proof",
+        "Idempotent: replays of GuestErased are safe"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Operations",
+      "items": [
+        "Erasure status is queryable by job id",
+        "Backups expire on the retention schedule",
+        "Late events for an erased ref are dropped"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+*.rsuser
+*.userprefs
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.DotSettings.user
+.idea/
+artifacts/
+TestResults/
+*.trx
+coverage*.json
+coverage*.xml
+*.coverage
+BenchmarkDotNet.Artifacts/
+
+# Aspire / local runtime
+.aspire/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets and local settings (use dotnet user-secrets instead)
+appsettings.*.local.json
+*.local.json
+.env
+.env.*
+!.env.example
+secrets/
+
+# --- Node (samples/head-integration, samples/marketplace-app) ---
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Helm ---
+deploy/helm/**/charts/*.tgz
+
+# --- archify diagram run receipts (keep *.html and src/*.json) ---
+docs/diagrams/*.finalize.json
+docs/diagrams/*.finalize-summary.json
+docs/diagrams/*.browser-check.json
+docs/diagrams/*.delivery.json
+docs/diagrams/*.delivery-pending.json
+docs/diagrams/**/review-*/
+docs/diagrams/**/visual-check/
+.archify/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini

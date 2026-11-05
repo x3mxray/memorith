@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Catalog Sync Data Flow",
+    "output": "docs/diagrams/17-catalog-sync-dataflow.html",
+    "viewBox": [
+      1080,
+      540
+    ],
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    {
+      "label": "Sources"
+    },
+    {
+      "label": "Normalize"
+    },
+    {
+      "label": "Embed"
+    },
+    {
+      "label": "Store"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "json",
+      "type": "external",
+      "label": "Product JSON files",
+      "sublabel": "JsonFileCatalogSource",
+      "stage": 0,
+      "row": 0,
+      "tag": "today",
+      "width": 140
+    },
+    {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud API",
+      "sublabel": "products, prices, stock",
+      "stage": 0,
+      "row": 1,
+      "tag": "next phase",
+      "width": 140
+    },
+    {
+      "id": "contenthub",
+      "type": "external",
+      "label": "Sitecore Content Hub",
+      "sublabel": "descriptions, images",
+      "stage": 0,
+      "row": 2,
+      "tag": "enrichment",
+      "width": 140
+    },
+    {
+      "id": "catsync",
+      "type": "backend",
+      "label": "Catalog Sync Worker",
+      "sublabel": "canonical Product",
+      "stage": 1,
+      "row": 1,
+      "tag": "ICatalogSource",
+      "width": 130
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Provider",
+      "sublabel": "embeddings API",
+      "stage": 2,
+      "row": 1,
+      "tag": "batched",
+      "width": 130
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL + pgvector",
+      "sublabel": "product, product_embedding",
+      "stage": 3,
+      "row": 1,
+      "tag": "HNSW index",
+      "width": 140
+    },
+    {
+      "id": "recbuilder",
+      "type": "backend",
+      "label": "Recommendation Builder",
+      "sublabel": "session warm-up",
+      "stage": 4,
+      "row": 1,
+      "tag": "no fan-out",
+      "width": 140
+    },
+    {
+      "id": "liveapi",
+      "type": "backend",
+      "label": "Memory API",
+      "sublabel": "live stock / price",
+      "stage": 4,
+      "row": 2,
+      "tag": "per request",
+      "width": 140
+    }
+  ],
+  "flows": [
+    {
+      "id": "json-sync",
+      "from": "json",
+      "to": "catsync",
+      "label": "file import",
+      "classification": "full load",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top",
+      "via": [
+        [
+          315,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "oc-sync",
+      "from": "ordercloud",
+      "to": "catsync",
+      "label": "delta",
+      "classification": "webhook + poll",
+      "variant": "dashed",
+      "route": "straight"
+    },
+    {
+      "id": "ch-sync",
+      "from": "contenthub",
+      "to": "catsync",
+      "label": "content",
+      "classification": "by SKU",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [
+        [
+          315,
+          385
+        ]
+      ]
+    },
+    {
+      "id": "sync-embed",
+      "from": "catsync",
+      "to": "llm",
+      "label": "embed text",
+      "classification": "changed only",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "embed-store",
+      "from": "llm",
+      "to": "postgres",
+      "label": "vectors",
+      "classification": "upsert",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "store-rec",
+      "from": "postgres",
+      "to": "recbuilder",
+      "label": "ANN candidates",
+      "classification": "on demand",
+      "variant": "dashed",
+      "route": "straight",
+      "labelAt": [
+        853,
+        222
+      ]
+    },
+    {
+      "id": "store-live",
+      "from": "postgres",
+      "to": "liveapi",
+      "label": "stock + price",
+      "classification": "live read",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "via": [
+        [
+          745,
+          385
+        ]
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Pluggable catalog sources",
+      "items": [
+        "ICatalogSource: JsonFileCatalogSource today, OrderCloudCatalogSource next",
+        "Sitecore OrderCloud supplies products, price schedules and inventory",
+        "Sitecore Content Hub enriches by SKU with descriptions, attributes and images"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Embedding pipeline",
+      "items": [
+        "Catalog Sync Worker builds embedding text from title, category, attributes and description",
+        "Only new or changed products are re-embedded (content hash)",
+        "Product rows and vectors are upserted into PostgreSQL with an HNSW index"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Downstream effect",
+      "items": [
+        "CatalogChanged updates product rows and embeddings only",
+        "No recommendation rebuild fan-out across guests",
+        "Freshness comes from live stock / price filters and the session-cache TTL"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,502 @@
+# Memorith: Implementation Plan for Agents
+
+This plan breaks the [project plan](../project-plan.md) into tasks, each sized for one Claude Code agent session. Every task states what it depends on, what to read first, what to build and how to check it's done. Agents work through it in order; tasks in the same **parallel group** can run at the same time, on separate branches or worktrees.
+
+## How to work a task
+
+1. **Pick** the lowest-numbered task whose dependencies are all ✅ and that isn't 🚫 blocked. Mark it 🔄 in the status column.
+2. **Read** the documents listed under *Read*, plus [CLAUDE.md](../../CLAUDE.md) and its *Rules that must hold*.
+3. **Build** exactly the scope listed. If a task turns out to need something outside its scope, add a new task to this plan rather than widening the current one.
+4. **Check:**
+   - `dotnet build Memorith.sln` passes with zero warnings.
+   - `dotnet test Memorith.sln` passes.
+   - The task's acceptance checks pass.
+5. **Keep the docs in step:**
+   - If the commands changed, update CLAUDE.md.
+   - If the design turned out different, update the architecture document. If a decision changed, add a new ADR.
+6. **Finish:** mark the task ✅, add a one-line note about anything surprising, and commit with a message prefixed by the task ID (for example `T2.4: extraction write cycle`).
+
+**Definition of done for every task:**
+- Tests cover the new behaviour.
+- No new package with a disallowed license (ADR-0008).
+- No real LLM calls in tests.
+- `tenant_id` is respected throughout.
+- OpenTelemetry spans and metrics exist for every new handler or endpoint.
+
+**Legend:** ⬜ todo · 🔄 in progress · ✅ done · 🚫 blocked (reason in the Blockers table)
+
+---
+
+## Blockers and inputs needed
+
+| ID | Needed | Blocks | Owner |
+|---|---|---|---|
+| B1 | Sample product JSON (a few products, including Sitecore Content Hub fields) | T1.1, T1.2 | Client |
+| B2 | OpenAI API key for development (already available; put it in user-secrets) | T0.7 acceptance, T1.3, T2.6 | Client |
+| B3 | Consent source (which CMP; where consent is recorded) | Taking T2.1 to production (development can use a stub) | Client |
+| B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
+| B5 | Sitecore OrderCloud sandbox marketplace and API client | T4.7, T6.1–T6.2 | Client |
+| B6 | CI platform (Azure DevOps or GitHub) and container registry | T0.8 | Team |
+| B7 | License that Memorith itself will be released under (MIT, Apache-2.0 or proprietary) | T0.1 `LICENSE` file | Client |
+| B8 | Sitecore Marketplace developer access | T7.1–T7.2 | Client |
+
+---
+
+## P0: Foundations
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T0.1 | Repository bootstrap | — | — | ⬜ |
+| T0.2 | Solution and project skeletons | T0.1 | — | ⬜ |
+| T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
+| T0.4 | Persistence base and migrations | T0.2 | A | ⬜ |
+| T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
+| T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
+| T0.7 | AI abstraction by role | T0.2 | A | ⬜ |
+| T0.8 | CI pipeline and license scan | T0.2 | A | 🚫 B6 |
+
+### T0.1: Repository bootstrap
+- **Read:** CLAUDE.md, ADR-0001, ADR-0008.
+- **Do:**
+  - `git init`; add `.gitignore` (dotnet + node), `.editorconfig`, `global.json` (.NET 10 SDK).
+  - `Directory.Build.props`: `net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, analyzers on.
+  - `Directory.Packages.props` (central package management).
+  - Developer `README.md` at the root; `LICENSE` once B7 is decided.
+- **Accept:** `dotnet --version` matches `global.json`; the repository has its first commit.
+
+### T0.2: Solution and project skeletons
+- **Read:** architecture document §15.
+- **Do:**
+  - Create `Memorith.sln` with every project from §15:
+    - `src/`: AppHost, ServiceDefaults, Api, Workers, Admin, Core, Core.Recommendations, Infrastructure, Connectors.Sitecore, Connectors.OrderCloud, Connectors.Catalog.Json.
+    - `tests/`: Core.Tests, IntegrationTests, Admin.Tests, Evaluation, and **TestKit** (fakes for `IChatClient`, `IEmbeddingGenerator` and the clock, and test data builders).
+  - Project references only point inward: Core has no infrastructure dependencies, and connectors depend on Core.
+  - Add one placeholder test per test project.
+- **Accept:** `dotnet build` and `dotnet test` pass. An architecture test (e.g. NetArchTest, MIT) asserts that Core doesn't reference Infrastructure, EF Core or provider SDKs.
+
+### T0.3: Aspire AppHost and ServiceDefaults
+- **Read:** ADR-0002, architecture document §11.
+- **Do:**
+  - ServiceDefaults: OpenTelemetry, health checks (`/health/live`, `/health/ready`), resilience, service discovery.
+  - AppHost:
+    - Postgres from the `pgvector/pgvector:pg17` image with a data volume, and a `memorith` database.
+    - Api, Workers and Admin projects referencing the database.
+    - A parameter `UseValkey` (default false) that adds a Valkey container and passes its connection only when true.
+    - A parameter `Broker` (default `postgres`).
+- **Accept:** `dotnet run --project src/Memorith.AppHost` starts everything and every resource shows healthy in the dashboard. A README section explains how to run locally on Windows.
+
+### T0.4: Persistence base and migrations
+- **Read:** architecture document §4.5.
+- **Do:**
+  - `MemorithDbContext` in Infrastructure, using EF Core + Npgsql + `Pgvector.EntityFrameworkCore`.
+  - Entities for `tenant`, `guest`, `identity_link`, `consent` and `signal` (other tables come with their own tasks).
+  - The `vector` extension; `signal` partitioned by month through raw SQL in the migration.
+  - A unique key on `(tenant_id, event_id)`.
+  - A global query filter, or a repository convention, that enforces `tenant_id`.
+  - A migration runner: the AppHost runs `Memorith.Workers -- migrate` before the other services start.
+- **Accept:** an integration test (Testcontainers) applies the migrations to an empty database, inserts a signal twice with the same `event_id` and gets exactly one row.
+
+### T0.5: Messaging (Wolverine)
+- **Read:** ADR-0007, architecture document §3 (messages).
+- **Do:**
+  - Message records in `Core/Messages`: `SignalReceived`, `SessionStarted`, `ExtractionBatchReady`, `IdentityLinked`, `MemoryChanged`, `CatalogChanged`, `GuestErased`.
+  - Wolverine with the Postgres transport and a durable outbox on `MemorithDbContext`.
+  - Ordered handling per `guestId`, using Wolverine's partitioned or grouped sequential messaging (check the current Wolverine docs for the exact API).
+  - Transport chosen by configuration (`Messaging:Transport = postgres | rabbitmq | azureservicebus | kafka`); only postgres is implemented now, and the others throw `NotSupportedException` until T5.4.
+- **Accept:**
+  - Messages published inside a DB transaction that rolls back are never delivered.
+  - Two messages for the same guest are handled in order, while messages for different guests are handled in parallel.
+
+### T0.6: HybridCache with Postgres L2 and optional Valkey
+- **Read:** ADR-0006.
+- **Do:**
+  - Register `HybridCache`.
+  - Write `PostgresDistributedCache : IDistributedCache` backed by the UNLOGGED `cache_entry` table (absolute and sliding expiry), plus a cleanup background service.
+  - `Cache:L2 = postgres | valkey | none`; valkey uses `Microsoft.Extensions.Caching.StackExchangeRedis`.
+- **Accept:** the same integration test suite passes against the Postgres L2 and against Valkey (Testcontainers `valkey/valkey`). Sliding expiry is verified with a fake clock.
+
+### T0.7: AI abstraction by role
+- **Read:** ADR-0003, ADR-0004, architecture document §8, llm-cost-analysis §7.
+- **Do:**
+  - `IAiRoleResolver`, which returns an `IChatClient` or `IEmbeddingGenerator` for a role, built from `Ai:Providers` and `Ai:Roles`.
+  - Providers: OpenAI (`Microsoft.Extensions.AI.OpenAI`) and Ollama, or any OpenAI-compatible endpoint.
+  - Middleware: OpenTelemetry (tokens and estimated $ by role, model and tenant, using a configurable price table), retry and timeout, and a **budget guard** (daily tokens per tenant; throws `BudgetExceededException`).
+  - Defaults enforced for each role: `ReasoningEffort` and `MaxOutputTokens`.
+  - Fakes in TestKit.
+- **Accept:**
+  - Unit tests: role resolution, budget guard, and cost metric calculation.
+  - A manual smoke test (`dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction`) works with the key from B2.
+
+### T0.8: CI pipeline and license scan
+- **Read:** ADR-0008.
+- **Do:**
+  - A pipeline that restores, builds, tests (with Docker for Testcontainers), runs a NuGet license scan (e.g. the `nuget-license` tool) against an allow-list, and builds container images with `dotnet publish /t:PublishContainer`.
+  - Add a fixture project that references a disallowed package, to prove the scan fails.
+- **Accept:** the pipeline is green on main; the fixture branch fails at the license step.
+
+---
+
+## P1: Catalog
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T1.1 | Canonical Product + JSON catalog source | T0.4 | C | 🚫 B1 |
+| T1.2 | Sitecore Content Hub content source | T1.1 | — | 🚫 B1 |
+| T1.3 | Catalog Sync Worker + product embeddings | T1.1, T0.5, T0.7 | — | ⬜ |
+| T1.4 | Internal product search + relevance check | T1.3 | — | ⬜ |
+
+### T1.1: Canonical Product + JSON catalog source
+- **Read:** architecture document §7.
+- **Do:**
+  - The `Product` entity and its mapping (`product` table).
+  - `ICatalogSource`.
+  - `JsonFileCatalogSource`, which reads a folder (path from config) and maps the client's JSON format to `Product` using a declarative field map in config.
+  - Store the sample files under `samples/catalog/`.
+- **Accept:** unit tests map every sample file. Malformed products are reported and skipped without failing the batch.
+
+### T1.2: Sitecore Content Hub content source
+- **Do:**
+  - `IProductContentSource`.
+  - If the JSON already contains Content Hub fields, implement `MergedJsonContentSource`.
+  - Otherwise stub `ContentHubContentSource`, check the Content Hub API in its documentation, and record what's needed in the architecture document's risks table.
+- **Accept:** a product's description and attributes are enriched from the content source in tests.
+
+### T1.3: Catalog Sync Worker + product embeddings
+- **Do:**
+  - A CatalogSync worker role: scheduled plus on-demand sync, upsert by SKU, `content_hash`.
+  - An embedding text builder (name, brand, categories, key attributes, short description).
+  - Embed only new or changed products, through the `Embedding` role at 512 dimensions.
+  - `product_embedding` with an HNSW index.
+  - Publish `CatalogChanged`.
+- **Accept:**
+  - A second sync with no changes makes **zero** embedding calls (asserted with the fake generator).
+  - Changing one product re-embeds only that product.
+
+### T1.4: Internal product search + relevance check
+- **Do:**
+  - An internal endpoint `GET /internal/v1/products/search?q=` (Admin-only API key), backed by vector search.
+  - 20 hand-written queries with expected products in `tests/Memorith.Evaluation/catalog-queries.json`, plus an `evaluation catalog` command.
+- **Accept:** at least 16 of 20 queries have an expected product in the top 10 when run with the real key.
+
+---
+
+## P2: Memory core
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T2.1 | Events API, API keys, consent gate | T0.5 | D | ⬜ |
+| T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ⬜ |
+| T2.3 | Fact model, audit, lifecycle | T0.4 | D | ⬜ |
+| T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
+| T2.5 | Memory API endpoints | T2.3 | — | ⬜ |
+| T2.6 | Extraction evaluation harness | T2.4 | — | ⬜ |
+| T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
+
+### T2.1: Events API, API keys, consent gate
+- **Read:** architecture document §6.3, §9, §13.
+- **Do:**
+  - `POST /v1/events`, single or batch, with an OpenAPI schema and `kind` values VIEW, ADD, CHECKOUT, SEARCH, IDENTITY, ORDER, CHAT and REVIEW.
+  - API keys: an `api_client` table with hashed keys, a tenant and scopes, and an authentication handler.
+  - Tenant resolution from the key.
+  - Consent gate behind `IConsentProvider`, with a stub implementation until B3 is resolved.
+  - Persist signals idempotently and publish `SignalReceived` through the outbox.
+  - Per-pod rate limiting.
+- **Accept:**
+  - Integration tests: a duplicate `eventId` returns 202 but creates no new row.
+  - An event without consent is dropped and counted in a metric.
+  - A wrong key returns 401; a key from another tenant can't write.
+
+### T2.2: Ingestion Worker: aggregates, sessions, batching
+- **Read:** architecture document §3, §4.2, §4.4.
+- **Do:**
+  - Resolve or create the guest and its `identity_link`.
+  - Behaviour aggregates with exponential decay (configurable half-life per dimension).
+  - Session detection (inactivity gap, configurable): publish `SessionStarted` on the first signal of a session.
+  - Text signals go into a per-guest batch window, closed at session end, after *N* signals or after *T* minutes, which publishes `ExtractionBatchReady`.
+  - `Extraction:Mode = OnReturn`: anonymous, non-purchasing guests' batches are parked (`extraction_state = pending`) until a return, IDENTITY or ORDER event releases them.
+  - When aggregates cross a threshold, publish `MemoryChanged`.
+- **Accept:** unit tests cover decay maths and session boundaries. Integration tests check that the batch closes on each of the three triggers, and that `OnReturn` holds and then releases a batch.
+
+### T2.3: Fact model, audit, lifecycle
+- **Read:** architecture document §4.1, ADR-0010, diagram 16.
+- **Do:**
+  - `memory_fact` (with an HNSW index on `embedding` and the `(tenant_id, guest_id, status)` index) and `fact_audit`.
+  - A domain state machine for Candidate → Validated → Active → Superseded / Expired / Erased, plus Rejected, with transitions only through domain methods.
+  - An expiry job for `expires_at`.
+- **Accept:** state-machine unit tests cover every allowed and forbidden transition. The expiry job moves due intents to Expired and writes an audit row for each.
+
+### T2.4: Extraction pipeline and write cycle
+- **Read:** architecture document §4.3, diagram 11, llm-cost-analysis §3 and §7.
+- **Do:**
+  - Pre-filter (heuristics plus an optional cheap classifier).
+  - Prompt `extraction.v1.md` with a JSON schema for structured output, putting the stable prefix first so it can be cached.
+  - Sensitive-category filter and confidence threshold.
+  - Embed the candidates, search similar active facts, decide by rules first, and use the `Consolidation` role only for ambiguous cases.
+  - **One transaction** for the fact changes, `fact_audit` (actor = model + prompt version) and the `MemoryChanged` outbox message.
+  - Handle `BudgetExceededException` by retrying later, without dropping the batch.
+- **Accept:**
+  - Tests with a scripted fake `IChatClient` cover ADD, UPDATE (old fact superseded, `valid_to` set), DELETE, no change, the sensitive filter, a prompt-injection text that produces no instructions as facts, and a rollback that leaves no partial writes.
+
+### T2.5: Memory API endpoints
+- **Do:**
+  - `GET`, `POST` and `DELETE /v1/guests/{guestRef}/facts` and `POST /v1/guests/{guestRef}/search`, with scopes enforced.
+  - Explicit facts added via POST go through the same write cycle, with source `explicit`.
+- **Accept:** integration tests for each endpoint, including tenant isolation.
+
+### T2.6: Extraction evaluation harness
+- **Read:** llm-cost-analysis §8, project plan P2 exit criterion.
+- **Do:**
+  - A golden-set format in `tests/Memorith.Evaluation/golden/extraction/*.json`: input signals, existing facts and expected facts.
+  - About 100 cases drafted from realistic shopper conversations.
+  - Command `evaluation extraction --model <id>`, which reports precision, recall, tokens and $ per 1,000 guests.
+- **Accept:** a report for gpt-5-nano and gpt-5-mini is saved in `docs/evaluation/extraction-<date>.md`, with the model choice recorded in ADR-0004's notes.
+
+### T2.7: Admin guest explorer v0 (read-only, development only)
+- **Do:**
+  - A minimal `Memorith.Admin` page that searches a guest by ref and lists active facts with their provenance.
+  - Available only when `ASPNETCORE_ENVIRONMENT=Development` (authentication comes in T3b.1).
+- **Accept:** the bUnit test renders facts; the page returns 404 outside Development.
+
+---
+
+## P3: Recommendations
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T3.1 | Guest profile builder | T2.4, T1.3 | E | ⬜ |
+| T3.2 | Recommendation engine library | T1.3 | E | ⬜ |
+| T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ⬜ |
+| T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ⬜ |
+| T3.5 | Recommendations endpoint | T3.2, T0.6 | — | ⬜ |
+| T3.6 | Optional per-slot LLM rerank | T3.4, T3.5 | — | ⬜ |
+| T3.7 | Offline evaluation and latency test | T3.5 | — | ⬜ |
+
+### T3.1: Guest profile builder
+- **Read:** architecture document §5.1, ADR-0011.
+- **Do:**
+  - `guest_profile` (`halfvec(512)`).
+  - A `MemoryChanged` handler that builds the profile text, embeds it, derives `filters` and `top_affinities`, and computes `profile_hash`.
+  - Skip the embedding when the hash is unchanged.
+- **Accept:** an unchanged memory makes zero embedding calls; a new exclusion fact shows up in `filters`.
+
+### T3.2: Recommendation engine library
+- **Read:** architecture document §5.2–5.3, diagram 12.
+- **Do:** in `Memorith.Core.Recommendations`, pure logic behind interfaces (no ASP.NET or worker dependencies):
+  - Candidate providers: vector, co-purchase and category.
+  - Hard filters, each filtered-out item carrying a **reason**.
+  - Weighted scoring that returns a per-item **score breakdown**.
+  - Template explanations.
+  - Per-tenant and per-slot weights from config.
+  - The result model includes the breakdown and the filtered-out items, because the playground (T3b.4) needs them.
+- **Accept:** unit tests for each filter and the scoring maths; snapshot tests of explanations; a benchmark (BenchmarkDotNet, MIT) shows the engine without I/O under 5 ms for 200 candidates.
+
+### T3.3: Co-purchase and popular items jobs
+- **Do:** scheduled jobs that compute `co_purchase` from ORDER signals and `popular_items` per tenant, globally and per category.
+- **Accept:** integration tests on seeded orders.
+
+### T3.4: Session warm-up handler
+- **Do:**
+  - A `SessionStarted` handler in the Recommendation role: load the profile, run the engine for each configured slot, and write to HybridCache with a sliding TTL.
+  - Skip the work if a fresh entry already exists.
+- **Accept:** integration tests: after `SessionStarted` the cache has an entry for each slot; a second `SessionStarted` within the TTL doesn't recompute.
+
+### T3.5: Recommendations endpoint
+- **Do:**
+  - `GET /v1/recommendations/{guestRef}?slot&limit&context`: L1/L2 lookup; on a miss, an inline engine run that writes to the cache.
+  - A live stock/price filter, blending in co-purchase neighbours of the `context` product.
+  - Falls back to `popular_items` when there is no profile, and while the database is degraded.
+  - Response contract documented in OpenAPI and shared with the Personalize sample (T4.4).
+- **Accept:** integration tests cover hit, miss, no-profile and out-of-stock removal. The endpoint never calls an `IChatClient` (asserted).
+
+### T3.6: Optional per-slot LLM rerank
+- **Do:**
+  - The `Rerank` role, used only for slots in `Ai:Roles:Rerank:EnabledSlots` and only during warm-up or an inline miss.
+  - Cached by the hash of profile plus candidates.
+  - Falls back to engine order on timeout or budget exhaustion.
+- **Accept:** with rerank disabled there are zero chat calls; with it enabled, the second identical request is served from the cache.
+
+### T3.7: Offline evaluation and latency test
+- **Do:**
+  - `evaluation recommendations`: precision@k and NDCG@k on held-out orders, compared with a popular-in-category baseline.
+  - A k6 script in `tests/load/recommendations.js`.
+- **Accept:** the report is saved in `docs/evaluation/`. Locally, p95 is under 100 ms when warm and under 150 ms on a cold miss.
+
+---
+
+## P3b: Admin panel
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T3b.1 | Admin authentication and roles | T0.4 | F | ⬜ |
+| T3b.2 | Access log and PII masking | T3b.1 | — | ⬜ |
+| T3b.3 | Guest explorer (complete) | T3b.2, T2.7 | G | ⬜ |
+| T3b.4 | Recommendation playground | T3b.2, T3.5 | G | ⬜ |
+| T3b.5 | Extraction playground and personas | T3b.2, T2.4 | G | ⬜ |
+| T3b.6 | Ops overview | T3b.1, T0.7 | G | ⬜ |
+
+### T3b.1: Admin authentication and roles
+- **Read:** ADR-0012, ADR-0013, architecture document §10.3–10.4.
+- **Do:**
+  - ASP.NET Core Identity with its own `AdminIdentityDbContext` in schema `admin_identity`, with separate migrations.
+  - Roles: Viewer, Editor, PrivacyOfficer, Admin.
+  - Lockout, optional TOTP, password policy from config, and the `seed-admin` command.
+  - SQL migration that creates the DB roles `memorith_app` (no access to `admin_identity`) and `memorith_admin` (read-only on shopper tables, plus the specific write grants admin actions need).
+  - Optional OpenID Connect behind `Admin:Sso:Enabled`.
+- **Accept:**
+  - Tests: lockout after N failures; a Viewer can't reach Editor pages.
+  - An integration test proves `memorith_app` can't `SELECT` from `admin_identity.*`.
+
+### T3b.2: Access log and PII masking
+- **Do:**
+  - `admin_access_log`, written by an `IAdminAudit` service (append-only).
+  - A masking helper applied according to role.
+  - A Blazor base component that logs every load of a guest's data.
+- **Accept:** opening a guest page as a Viewer writes a log row and shows masked identifiers.
+
+### T3b.3: Guest explorer (complete)
+- **Read:** architecture document §10.1.
+- **Do:**
+  - Search: CDP guest ref, browser ID, OrderCloud user ID, or email (hashed before lookup).
+  - Tabs: Active facts, Timeline (superseded, expired, audit), Provenance, Aggregates, Profile filters, CDP traits.
+  - Actions: add or delete a fact through the write cycle (Editor); erasure button (PrivacyOfficer, wired up in T5.1).
+- **Accept:** bUnit tests for each tab; an action writes both `fact_audit` and `admin_access_log`.
+
+### T3b.4: Recommendation playground
+- **Read:** architecture document §10.1–10.2, diagram 19.
+- **Do:**
+  - Pick a guest or persona, a slot and a context product; override weights and rerank.
+  - Run the engine with a **read-only unit of work** and a **no-op publisher and cache**.
+  - Show the ranked list with its score breakdown, the filtered-out items with reasons, explanations, latency, and tokens/$.
+  - Side-by-side comparison of two configurations.
+  - LLM calls use the `Playground` role tag.
+- **Accept:** a **dry-run guarantee test** runs the playground on a real guest and asserts that row counts in every shopper table, the cache and the outbox are unchanged, and that exactly one `admin_access_log` row was added.
+
+### T3b.5: Extraction playground and personas
+- **Do:**
+  - Paste text and run extraction against a guest or persona in dry-run mode, showing candidates and the ADD/UPDATE/DELETE decisions.
+  - Compare models, with cost per call.
+  - "Save to golden set" exports a case file.
+  - Personas: create from facts or a transcript, or clone an anonymized real profile; stored as `is_synthetic` guests and excluded from CDP sync and metrics.
+- **Accept:** the dry-run guarantee test, as in T3b.4. Personas never appear in CDP sync queries (asserted).
+
+### T3b.6: Ops overview
+- **Do:** one page showing LLM tokens and $ by role and tenant (from the metrics store, or aggregated tables if there's no metrics backend locally), queue lag, cache hit ratio, CDP sync errors and budget-guard status, with links to the Aspire dashboard or Grafana.
+- **Accept:** the page renders with seeded metric data.
+
+---
+
+## P4: Sitecore integration
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T4.1 | Sitecore CDP REST client | T0.2 | H | 🚫 B4 |
+| T4.2 | CDP Sync Worker | T4.1, T2.4 | — | 🚫 B4 |
+| T4.3 | Head integration sample (Next.js) | T2.1, T3.5 | H | ⬜ |
+| T4.4 | Personalize Connection sample + webhook | T3.5 | H | 🚫 B4 |
+| T4.5 | Identity merge | T2.2, T2.4, T3.1 | — | ⬜ |
+| T4.6 | CDP batch export backfill | T4.1, T2.1 | — | 🚫 B4 |
+| T4.7 | Sitecore OrderCloud order webhook | T2.1 | H | 🚫 B5 |
+
+### T4.1: Sitecore CDP REST client
+- **Do:**
+  - `Memorith.Connectors.Sitecore`: authentication, guest lookup by ref or identifier, upsert and delete of the guest data extension, and rate limiting with 429 backoff (`Microsoft.Extensions.Http.Resilience`).
+  - **Check the current CDP REST API docs first**, and record the extension key and type limits in the architecture risks table.
+- **Accept:** contract tests against recorded responses (WireMock.Net, Apache-2.0), plus a manual sandbox check.
+
+### T4.2: CDP Sync Worker
+- **Read:** architecture document §6.2, diagram 14.
+- **Do:** a `MemoryChanged` handler that projects facts to `sm_*` traits (configurable set), compares with `cdp_sync_state` and upserts. Synthetic guests are skipped.
+- **Accept:** unchanged traits cause zero CDP calls; a 429 is retried; a sandbox guest shows the traits.
+
+### T4.3: Head integration sample (Next.js)
+- **Do:**
+  - `samples/head-integration`: a Next.js route handler and middleware that forward Cloud SDK events server-side to `POST /v1/events`, and a component that renders `GET /v1/recommendations`.
+  - The API key stays server-side only.
+- **Accept:** `npm run build` passes; the README explains how to wire it into a SitecoreAI head.
+
+### T4.4: Personalize Connection sample + webhook
+- **Do:**
+  - `samples/personalize/`: the Connection definition, a decision model and a programmable node script that maps the response to offers, with step-by-step setup docs.
+  - `POST /v1/webhooks/personalize` with shared-secret verification; it triggers a profile refresh.
+  - **Check the current Personalize Connection docs**, including timeouts and auth options.
+- **Accept:** in the sandbox, an experience shows Memorith recommendations.
+
+### T4.5: Identity merge
+- **Read:** architecture document §6.4, diagram 15.
+- **Do:**
+  - An `IdentityLinked` handler: merge the anonymous guest into the known one, consolidate facts through the write cycle with provenance kept, sum aggregates, release any `OnReturn` pending batches, and rebuild the profile.
+  - Set `merged_into` on the anonymous guest.
+- **Accept:** integration tests cover merge with conflicting facts, a repeated merge (idempotent), and the release of pending batches.
+
+### T4.6: CDP batch export backfill
+- **Do:** a job that reads the CDP batch export (check the format in its docs), maps it to signals with `source=cdp_export` and ingests them through the normal pipeline. It can be resumed.
+- **Accept:** re-running the same export creates no duplicates.
+
+### T4.7: Sitecore OrderCloud order webhook
+- **Do:** `POST /v1/webhooks/ordercloud`, with signature verification as per the OrderCloud docs; order submit and status events are mapped to ORDER signals.
+- **Accept:** an invalid signature returns 401; a recorded payload produces an ORDER signal.
+
+---
+
+## P5: Production hardening
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T5.1 | GDPR erasure flow | T4.2, T3b.3 | I | ⬜ |
+| T5.2 | Retention jobs | T2.3 | I | ⬜ |
+| T5.3 | Security hardening | T2.1, T4.7 | I | ⬜ |
+| T5.4 | Brokers, Helm chart, KEDA, Compose | T0.5, T0.3 | I | ⬜ |
+| T5.5 | Observability dashboards and alerts | T0.7 | I | ⬜ |
+| T5.6 | Load tests and L2 comparison | T3.7, T5.4 | — | ⬜ |
+| T5.7 | Runbooks | T5.4 | — | ⬜ |
+
+- **T5.1 GDPR erasure flow** (architecture document §13, diagram 18):
+  - `POST /v1/guests/{guestRef}/erase` returns 202 and a status URL.
+  - A `GuestErased` handler in every role deletes facts, signals, the profile, embeddings and cache entries, and removes the CDP data extension.
+  - A tombstone without PII is kept.
+  - **Accept:** after erasure, no table contains the guest's PII, verified by a test that scans every table; the CDP delete is called.
+- **T5.2 Retention jobs:** TTLs per signal kind and fact type, plus `OnReturn` pending text. Drop old `signal` partitions. **Accept:** time-travel tests with a fake clock.
+- **T5.3 Security hardening:** API key scopes reviewed, webhook signatures everywhere, rate limiting shared through Valkey when enabled, security headers on Admin. **Accept:** tests for each.
+- **T5.4 Brokers, Helm chart, KEDA, Compose:**
+  - Implement the RabbitMQ and Azure Service Bus transports from T0.5.
+  - `deploy/helm`: API with HPA; Workers per role with KEDA; Admin behind an internal ingress only; optional Valkey.
+  - `deploy/compose` generated with `aspire publish`, then reviewed.
+  - **Accept:** `helm lint` and `helm template` pass; installation on kind/k3d passes the readiness checks.
+- **T5.5 Observability dashboards and alerts:** Grafana dashboards as JSON covering the metrics in architecture document §14, plus alerts for budget, queue lag, recommendation p95 and CDP sync errors. **Accept:** dashboards import cleanly.
+- **T5.6 Load tests and L2 comparison:** k6 against the quality targets in architecture document §1, with Postgres L2 and with Valkey L2. **Accept:** results in `docs/evaluation/load-<date>.md`, and the "When to turn on Valkey" thresholds confirmed or adjusted.
+- **T5.7 Runbooks:** `docs/runbooks/` covering deploy, rollback, changing the LLM provider or model, re-embedding, erasure requests and budget exhaustion.
+
+---
+
+## P6: Sitecore OrderCloud connector
+
+| ID | Task | Depends on | Status |
+|---|---|---|---|
+| T6.1 | `OrderCloudCatalogSource` (Products, PriceSchedules, Inventory; incremental sync; product-change webhooks) using the OrderCloud .NET SDK | T1.3 | 🚫 B5 |
+| T6.2 | OrderCloud user ID as an identity link, and login mapped to IDENTITY | T4.5 | 🚫 B5 |
+
+**Accept:** switching `Catalog:Source` from `json` to `ordercloud` is a configuration change, and the T1.4 relevance check still passes.
+
+## P7 (future): Sitecore Marketplace app
+
+| ID | Task | Depends on | Status |
+|---|---|---|---|
+| T7.1 | Read-only `GET /admin/v1/guests/{guestRef}`, with app credentials scoped per tenant and access logging | T3b.2 | 🚫 B8 |
+| T7.2 | `samples/marketplace-app`: Next.js with the Sitecore Marketplace SDK, showing guest facts and traits inside the SitecoreAI portal (check the current SDK docs) | T7.1 | 🚫 B8 |
+
+---
+
+## What can run in parallel
+
+```
+T0.1 → T0.2 ─┬─ A: T0.3, T0.4, T0.7, T0.8
+             └─ after T0.4 ── B: T0.5, T0.6
+P1 (after B1):  T1.1 → T1.2 / T1.3 → T1.4
+P2:  D: T2.1, T2.3  → T2.2 → T2.4 → T2.6 ; T2.5, T2.7 after T2.3
+P3:  E: T3.1, T3.2, T3.3 → T3.4, T3.5 → T3.6, T3.7
+P3b: F: T3b.1 (can start right after T0.4) → T3b.2 → G: T3b.3–T3b.6
+P4:  H: T4.1, T4.3, T4.4, T4.7 ; T4.5 any time after T3.1
+P5:  I: T5.1–T5.5 → T5.6 → T5.7
+```
+
+When several agents run at once, give each one its own git worktree. Merge in dependency order, and re-run `dotnet test` after each merge.
