@@ -34,6 +34,7 @@ pwsh scripts/license-check.ps1 -Path build/license-fixture/LicenseFixture.csproj
 dotnet publish src/Memorith.Api -c Release --os linux --arch x64 -t:PublishContainer  # container image to local Docker (also Workers, Admin)
 dotnet run --project src/Memorith.AppHost                   # whole stack locally (Aspire + Docker Desktop), dashboard URL printed
 dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
+dotnet run --project src/Memorith.Workers -- create-api-key --tenant dev --name head  # API key for POST /v1/events (creates the tenant if new; prints the key once; needs ConnectionStrings__memorith; optional --scope events:write)
 dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction          # one real call through the role resolver: model, tokens, estimated $
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
 dotnet ef migrations add <Name> --project src/Memorith.Infrastructure   # design-time factory; no startup project needed

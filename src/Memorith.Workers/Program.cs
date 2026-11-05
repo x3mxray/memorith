@@ -19,6 +19,13 @@ if (args is ["migrate", ..])
     return await MigrationCommand.RunAsync(builder.Build()).ConfigureAwait(false);
 }
 
+// `Memorith.Workers create-api-key --tenant <name> --name <client> [--scope <scope>]...`: create an API key
+// for development or first setup, print it once and exit.
+if (args is [CreateApiKeyCommand.Name, ..])
+{
+    return await CreateApiKeyCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
+}
+
 // Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
 // creates or updates its own "wolverine" schema when the worker host starts.
 builder.AddMemorithMessaging(MessagingRole.Processor);

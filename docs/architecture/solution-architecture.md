@@ -153,6 +153,7 @@ Behaviour aggregates are updated immediately in both modes, so a returning visit
 | Table | Key columns | Notes |
 |---|---|---|
 | `tenant` | `id`, `name`, `settings jsonb` | One per site or brand. Every table below carries `tenant_id` |
+| `api_client` | `id`, `tenant_id`, `name`, `key_hash bytea` (unique), `key_prefix`, `scopes text[]`, `created_at`, `revoked_at` | Machine callers of the public API. Only the SHA-256 of the key is stored (§9) |
 | `guest` | `id`, `status` (active / erasing / erased), `merged_into`, `last_seen_at` | Internal ID, never exposed to CDP |
 | `identity_link` | `guest_id`, `kind` (cdp_guest_ref, browser_id, ordercloud_user, email_sha256), `value` | Supports identity resolution and merges |
 | `consent` | `guest_id`, `purpose` (personalization, profiling), `granted`, `source`, `at` | Checked at intake and before extraction |
@@ -236,6 +237,16 @@ Data flow: [10-event-ingestion-dataflow.html](../diagrams/10-event-ingestion-dat
 | **Assistant transcripts**: `POST /v1/events` with `kind=chat` | Richest source of facts | Seconds |
 
 The API key is never exposed to the browser: the head calls Memorith server-side only.
+
+How `POST /v1/events` is built (T2.1):
+- **Body:** one event object or an array (at most `Events:MaxBatchSize`, default 100; 1 MB). An event has `eventId` (idempotency key, unique per tenant), `kind` (`VIEW`, `ADD`, `CHECKOUT`, `SEARCH`, `IDENTITY`, `ORDER`, `CHAT`, `REVIEW`), `guestRef` with `guestRefKind` (`browser_id` by default, `cdp_guest_ref`, `ordercloud_user`), and optional `occurredAt`, `sessionId`, `text` (required for CHAT and REVIEW), `email`, `data` (JSON object) and `consent.personalization`. Any invalid event rejects the whole request with 400. A `guestRef` that is an email address is rejected.
+- **Order of work:** authenticate (the tenant comes only from the key) → validate → consent gate per event → in one transaction: resolve or create the guest from `guestRef` (`identity_link` claimed with `ON CONFLICT DO NOTHING`), store the signal through `ISignalWriter`, publish `SignalReceived` for each new signal through the outbox, commit. Events for guests that are being erased are dropped (`guest_erased`).
+- **Response:** 202 with an outcome per event, in request order: `accepted`, `duplicate` (the event id was already stored; nothing is written or published) or `dropped` (`no_consent`, `guest_erased`).
+- **Stored payload** (`signal.payload`): `{"data":…,"text":…,"sessionId":…,"emailSha256":…}`. `email` is stored only as its SHA-256; inside `data`, a string property whose name contains `email` becomes `{name}Sha256`, and any address inside other strings and `text` becomes `[email]` (`EmailScrubber`).
+- **Consent:** behind `IConsentProvider`. Until B3 is resolved, a stub trusts the caller's `consent.personalization` and otherwise applies `Consent:GrantWhenNotStated` (default `false`, so an event without stated consent is dropped). The gate runs before anything is stored, so a non-consenting shopper doesn't even get a guest row.
+- **Retries:** the Aspire Npgsql integration turns on a retrying execution strategy, which doesn't allow a bare user transaction. Intake therefore runs inside `CreateExecutionStrategy().ExecuteAsync`, and each attempt uses its own DI scope (fresh `DbContext` and outbox), so a retry never resends envelopes from a failed attempt.
+- **Rate limiting:** an ASP.NET Core token bucket per API client, per pod (`RateLimiting:Events`: `TokenLimit` 200, `TokensPerPeriod` 100 per `ReplenishmentPeriod` 1 s); 429 when it's empty.
+- **Telemetry:** span `events.ingest` (source `Memorith.Events`); counters `memorith.events.received` (`kind`, `outcome`) and `memorith.events.dropped` (`kind`, `reason`); histogram `memorith.events.batch_size`.
 
 ### 6.4 Identity
 Sequence: [15-identity-merge-sequence.html](../diagrams/15-identity-merge-sequence.html)
@@ -355,7 +366,9 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 | `GET /admin/v1/guests/{guestRef}` (future) | Sitecore Marketplace app | Read-only guest facts for the SitecoreAI portal ([§10.5](#105-future-sitecore-marketplace-app)) |
 | `GET /health/live`, `/health/ready` | Kubernetes | Probes |
 
-Authentication is by API key per client (scoped to tenant and permissions) for machine callers, and OAuth2 client credentials for admin. The API is described by OpenAPI (built into ASP.NET Core) and versioned through the URL prefix.
+Authentication is by API key per client (scoped to tenant and permissions) for machine callers, and OAuth2 client credentials for admin. The API is described by OpenAPI (built into ASP.NET Core, served at `/openapi/v1.json`) and versioned through the URL prefix.
+
+API keys (T2.1): a key is `mk_` plus 32 random bytes in base64url, sent as `X-Api-Key` (or `Authorization: Bearer`). The `api_client` row holds only the key's SHA-256. A slow password hash adds nothing for a 256-bit random secret, and SHA-256 keeps the per-request lookup to one indexed equality match. That lookup is the one tenant-owned query that skips the tenant filter, because the key is what decides the tenant. The authentication handler then sets the request's `ITenantContext`, and nothing in the request can choose another tenant. Scopes: `events:write` (`POST /v1/events`); a missing scope returns 403, and a wrong, unknown or revoked key returns 401. Development keys come from `Memorith.Workers create-api-key --tenant <name> --name <client>`, which prints the key once.
 
 ---
 
@@ -520,7 +533,7 @@ samples/
 |---|---|---|
 | 1 | Sitecore Personalize Connection timeout and payload limits | Verify on the tenant in P4. The read path uses no LLM and has a cold-miss target of p95 < 150 ms |
 | 2 | Sitecore CDP data extension limits (number of keys, value types) | Keep the trait set small and configurable. Verify in P4 |
-| 3 | Source of consent (which CMP / where consent is recorded) | Decide before P2 goes to production |
+| 3 | Source of consent (which CMP / where consent is recorded) | Decide before P2 goes to production. Until then the intake gate is a stub that trusts the caller's `consent.personalization` (§6.3); replace `IConsentProvider` before production |
 | 4 | Product JSON format varies between clients | Resolved by a flexible schema with a per-tenant field map ([ADR-0014](../adr/0014-flexible-product-schema.md)). Still open: locale-specific feeds (the same SKU in several languages; the sample has `language`/`country` but only EN/AE), and a stock source (the sample has no stock field) |
 | 5 | Extraction quality with gpt-5-nano | Golden test set in `tests/Memorith.Evaluation`; fall back to gpt-5-mini if needed |
 | 6 | Cold start for new guests | Popular, trending and category fallbacks; session-only behaviour aggregates |

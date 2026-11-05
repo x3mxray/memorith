@@ -1,3 +1,5 @@
+using Memorith.Core.Access;
+using Memorith.Core.Intake;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +50,8 @@ public static class PersistenceExtensions
             ConfigureDbContext(options, connectionString(sp)));
 
         services.TryAddScoped<ISignalWriter, SignalWriter>();
+        services.TryAddScoped<IGuestResolver, GuestResolver>();
+        services.TryAddScoped<IApiClientStore, ApiClientStore>();
         return services;
     }
 

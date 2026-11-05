@@ -1,4 +1,5 @@
 using System.Reflection;
+using Memorith.Core.Access;
 using Memorith.Core.Catalog;
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
@@ -34,6 +35,8 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<Consent> Consents => Set<Consent>();
 
     public DbSet<Signal> Signals => Set<Signal>();
+
+    public DbSet<ApiClient> ApiClients => Set<ApiClient>();
 
     internal DbSet<SignalDedupeEntry> SignalDedupe => Set<SignalDedupeEntry>();
 
