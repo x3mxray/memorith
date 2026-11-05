@@ -1,0 +1,45 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Memorith.Infrastructure.Memory;
+
+public static class MemoryExtensions
+{
+    /// <summary>
+    /// Registers the fact expiry job from the <c>Memory:Expiry</c> section. Needs persistence
+    /// (<c>AddMemorithPersistence</c>). The hosted service runs only when <c>Memory:Expiry:Enabled</c> is true (the default).
+    /// </summary>
+    public static TBuilder AddMemorithFactExpiry<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.AddMemorithFactExpiry(builder.Configuration);
+        return builder;
+    }
+
+    public static IServiceCollection AddMemorithFactExpiry(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var section = configuration.GetSection(FactExpiryOptions.SectionName);
+        services.AddOptions<FactExpiryOptions>()
+            .Bind(section)
+            .Validate(o => o.Interval > TimeSpan.Zero && o.BatchSize > 0,
+                "Memory:Expiry:Interval and Memory:Expiry:BatchSize must be positive.")
+            .ValidateOnStart();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddMetrics();
+        services.TryAddSingleton<MemoryTelemetry>();
+        services.TryAddSingleton<FactExpiryService>();
+        if ((section.Get<FactExpiryOptions>() ?? new FactExpiryOptions()).Enabled)
+        {
+            services.AddHostedService(sp => sp.GetRequiredService<FactExpiryService>());
+        }
+
+        return services;
+    }
+}

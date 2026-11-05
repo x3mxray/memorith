@@ -1,5 +1,6 @@
 using System.Reflection;
 using Memorith.Core.Guests;
+using Memorith.Core.Memory;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,10 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<Signal> Signals => Set<Signal>();
 
     internal DbSet<SignalDedupeEntry> SignalDedupe => Set<SignalDedupeEntry>();
+
+    public DbSet<MemoryFact> MemoryFacts => Set<MemoryFact>();
+
+    public DbSet<FactAudit> FactAudits => Set<FactAudit>();
 
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and

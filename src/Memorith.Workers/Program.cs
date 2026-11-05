@@ -1,4 +1,5 @@
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
 using Memorith.ServiceDefaults;
@@ -21,6 +22,9 @@ if (args is ["migrate", ..])
 // Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
 // creates or updates its own "wolverine" schema when the worker host starts.
 builder.AddMemorithMessaging(MessagingRole.Processor);
+
+// Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
+builder.AddMemorithFactExpiry();
 
 // Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered
 // here by configuration in later tasks.

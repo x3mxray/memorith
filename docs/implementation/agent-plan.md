@@ -209,7 +209,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 |---|---|---|---|---|
 | T2.1 | Events API, API keys, consent gate | T0.5 | D | ⬜ |
 | T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ⬜ |
-| T2.3 | Fact model, audit, lifecycle | T0.4 | D | ⬜ |
+| T2.3 | Fact model, audit, lifecycle | T0.4 | D | ✅ |
 | T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
 | T2.5 | Memory API endpoints | T2.3 | — | ⬜ |
 | T2.6 | Extraction evaluation harness | T2.4 | — | ⬜ |
@@ -247,6 +247,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A domain state machine for Candidate → Validated → Active → Superseded / Expired / Erased, plus Rejected, with transitions only through domain methods.
   - An expiry job for `expires_at`.
 - **Accept:** state-machine unit tests cover every allowed and forbidden transition. The expiry job moves due intents to Expired and writes an audit row for each.
+- **Note:** Core keeps the embedding as `ReadOnlyMemory<float>?` (no Pgvector in Core), converted to `vector(512)` in Infrastructure, so LINQ `CosineDistance` doesn't apply: similar-fact search is raw SQL `ORDER BY embedding <=> @q` (see the integration test). Beyond §4.5, `memory_fact` has `source` (extraction / behaviour / explicit), `created_at`, `updated_at` and a partial index for the expiry scan; `fact_audit` has `guest_id` and cascades with its fact. Rejected is reachable from Candidate and Validated; Erase works from Active, Superseded and Expired and clears text, value and embedding. EF materializes the `uuid[]` primitive collection as `List<Guid>`, so `FactAudit`'s backing field is a list. The expiry job (`Memory:Expiry`, `FactExpiryService`) does **not** publish `MemoryChanged` yet: follow-up in T2.4.
 
 ### T2.4: Extraction pipeline and write cycle
 - **Read:** architecture document §4.3, diagram 11, llm-cost-analysis §3 and §7.
@@ -257,6 +258,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Embed the candidates, search similar active facts, decide by rules first, and use the `Consolidation` role only for ambiguous cases.
   - **One transaction** for the fact changes, `fact_audit` (actor = model + prompt version) and the `MemoryChanged` outbox message.
   - Handle `BudgetExceededException` by retrying later, without dropping the batch.
+  - Follow-up from T2.3: the fact expiry job (`FactExpiryService`) should publish `MemoryChanged` per guest through the outbox in its batch transaction (add a `MemoryChangeSource.Expiry` member at the end), so T3.1's profile drops expired intents promptly.
 - **Accept:**
   - Tests with a scripted fake `IChatClient` cover ADD, UPDATE (old fact superseded, `valid_to` set), DELETE, no change, the sensitive filter, a prompt-injection text that produces no instructions as facts, and a rollback that leaves no partial writes.
 
