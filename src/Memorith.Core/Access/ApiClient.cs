@@ -1,0 +1,93 @@
+using Memorith.Core.Tenancy;
+
+namespace Memorith.Core.Access;
+
+/// <summary>
+/// A machine caller of the public API (a site head, an assistant, a Personalize Connection). It belongs to
+/// exactly one tenant, and every request made with its key runs for that tenant: the tenant is never taken
+/// from the request. Only the SHA-256 hash of the key is stored (<see cref="ApiKeys"/>).
+/// </summary>
+public sealed class ApiClient : ITenantOwned
+{
+    public ApiClient(Guid id, Guid tenantId, string name, byte[] keyHash, string keyPrefix, IEnumerable<string> scopes, DateTimeOffset createdAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(keyHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyPrefix);
+        ArgumentNullException.ThrowIfNull(scopes);
+        if (keyHash.Length != ApiKeys.HashLength)
+        {
+            throw new ArgumentException($"The key hash must be {ApiKeys.HashLength} bytes (SHA-256).", nameof(keyHash));
+        }
+
+        var scopeList = scopes.Distinct(StringComparer.Ordinal).ToArray();
+        foreach (var scope in scopeList)
+        {
+            if (!ApiScopes.IsKnown(scope))
+            {
+                throw new ArgumentException($"Unknown scope '{scope}'. Known scopes: {string.Join(", ", ApiScopes.All)}.", nameof(scopes));
+            }
+        }
+
+        Id = id;
+        TenantId = tenantId;
+        Name = name;
+        KeyHash = keyHash;
+        KeyPrefix = keyPrefix;
+        Scopes = scopeList;
+        CreatedAt = createdAt;
+    }
+
+    // For EF Core materialization.
+    private ApiClient()
+    {
+        Name = KeyPrefix = string.Empty;
+        KeyHash = [];
+        Scopes = [];
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
+
+    /// <summary>Human-readable name, e.g. <c>storefront-head</c>.</summary>
+    public string Name { get; private set; }
+
+    /// <summary>SHA-256 of the key (<see cref="ApiKeys.Hash"/>). The key itself is shown once, at creation.</summary>
+    public byte[] KeyHash { get; private set; }
+
+    /// <summary>The first characters of the key, kept so staff can tell keys apart. Not secret, not used for lookup.</summary>
+    public string KeyPrefix { get; private set; }
+
+    /// <summary>What the key may do (<see cref="ApiScopes"/>).</summary>
+    public IReadOnlyList<string> Scopes { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>Set when the key was revoked; a revoked key authenticates nothing.</summary>
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    public bool IsActive => RevokedAt is null;
+
+    public bool HasScope(string scope) => Scopes.Contains(scope, StringComparer.Ordinal);
+
+    public void Revoke(DateTimeOffset at) => RevokedAt ??= at;
+}
+
+/// <summary>The permissions an <see cref="ApiClient"/> can hold.</summary>
+public static class ApiScopes
+{
+    /// <summary><c>POST /v1/events</c>.</summary>
+    public const string EventsWrite = "events:write";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite];
+
+    public static bool IsKnown(string scope) => All.Contains(scope, StringComparer.Ordinal);
+}
+
+/// <summary>Finds API clients by key, across tenants (the tenant is what the key resolves to).</summary>
+public interface IApiClientStore
+{
+    /// <summary>The active (not revoked) client whose key hashes to <paramref name="keyHash"/>, or null.</summary>
+    Task<ApiClient?> FindActiveByKeyHashAsync(byte[] keyHash, CancellationToken cancellationToken = default);
+}

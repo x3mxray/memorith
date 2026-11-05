@@ -207,7 +207,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T2.1 | Events API, API keys, consent gate | T0.5 | D | ⬜ |
+| T2.1 | Events API, API keys, consent gate | T0.5 | D | ✅ |
 | T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ⬜ |
 | T2.3 | Fact model, audit, lifecycle | T0.4 | D | ⬜ |
 | T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
@@ -228,11 +228,12 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Integration tests: a duplicate `eventId` returns 202 but creates no new row.
   - An event without consent is dropped and counted in a metric.
   - A wrong key returns 401; a key from another tenant can't write.
+- **Note:** the API resolves or creates the guest at intake (after the consent gate), since `signal.guest_id` is a foreign key. Aspire's retrying execution strategy forbids a plain user transaction around `IMessagePublisher` + `ISignalWriter`, so intake runs each attempt in its own DI scope inside `CreateExecutionStrategy().ExecuteAsync` (architecture §6.3); later code that publishes outside handlers must do the same. Dev keys: `Memorith.Workers create-api-key`.
 
 ### T2.2: Ingestion Worker: aggregates, sessions, batching
 - **Read:** architecture document §3, §4.2, §4.4.
 - **Do:**
-  - Resolve or create the guest and its `identity_link`.
+  - Resolve or create the guest and its `identity_link`. (The event's primary reference is already resolved at intake by `IGuestResolver`, because `signal.guest_id` is a foreign key; this task adds the further identities, such as `emailSha256` on IDENTITY, and merges.)
   - Behaviour aggregates with exponential decay (configurable half-life per dimension).
   - Session detection (inactivity gap, configurable): publish `SessionStarted` on the first signal of a session.
   - Text signals go into a per-guest batch window, closed at session end, after *N* signals or after *T* minutes, which publishes `ExtractionBatchReady`.
