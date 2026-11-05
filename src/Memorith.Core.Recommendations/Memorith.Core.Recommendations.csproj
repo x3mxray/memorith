@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Records document only the parameters that need it (like CS1591, missing docs are not an error). -->
+    <NoWarn>$(NoWarn);CS1573</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
   </ItemGroup>

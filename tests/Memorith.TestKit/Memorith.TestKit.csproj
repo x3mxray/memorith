@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Memorith.Core\Memorith.Core.csproj" />
+    <ProjectReference Include="..\..\src\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
   </ItemGroup>
 
 </Project>

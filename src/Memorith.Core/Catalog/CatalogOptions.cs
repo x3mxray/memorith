@@ -23,6 +23,12 @@ public sealed class CatalogOptions
 
     /// <summary>Which fields make up a product's embedding text (<see cref="ProductEmbeddingText"/>).</summary>
     public CatalogEmbeddingOptions Embedding { get; set; } = new();
+
+    /// <summary>
+    /// Attributes (by source name, case-insensitive) that facts, profile filters and the admin playground may refer
+    /// to, e.g. <c>olfactoryFamily</c> for "prefers Ambery fragrances" (ADR-0014). Read by the recommendation engine.
+    /// </summary>
+    public List<string> FilterableAttributes { get; } = [];
 }
 
 /// <summary>The <c>Catalog:Embedding</c> section.</summary>

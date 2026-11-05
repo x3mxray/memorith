@@ -205,6 +205,17 @@ Sequence: [12-recommendation-build-sequence.html](../diagrams/12-recommendation-
 5. **Optional LLM rerank** for slots that opt in (e.g. `pdp` only), using the `Rerank` role on the top ~30. The result is cached by the hash of profile plus candidates.
 6. Lists are written to the **session cache** for each slot (`home`, `pdp`, `cart`), with a **sliding TTL** (default 30 min, configurable up to 24 h).
 
+#### The engine (`Memorith.Core.Recommendations`, T3.2)
+Steps 1–5 are one library, with no ASP.NET, EF, Wolverine, configuration or LLM dependency (enforced by the architecture tests). `RecommendationEngine.RecommendAsync(RecommendationRequest)` takes the tenant, slot, limit, optional context SKU, the guest's `GuestProfile` (null for a guest without one) and optional settings/rerank overrides for the playground.
+
+- **Candidates:** `ICandidateProvider` implementations (one `CandidateSource` each: `Vector`, `CoPurchase`, `Category`, `Popular`) run in parallel, each with its own limit (`Candidates`: 120 / 40 / 40 / 20 by default). A provider that throws is reported in `ProviderFailures` and the run continues with the others (degraded mode). `CandidateMerger` dedupes by SKU, ORs the sources and keeps each signal's maximum. Products reach the engine as `ProductSnapshot` (promoted fields plus scalar attributes as strings).
+- **Hard filters**, in order, first reason wins: visibility (other tenant, `removed_at`, `HiddenSkus`, `HiddenCategories`), inactive, out of stock (`null` = available), the context product itself, already bought (unless a category is in `ConsumableCategories`), budget on the effective price (sale price, else price; unknown price or a different currency passes), exclusions (brand, category, SKU, or a **filterable** attribute), size (only when both the product and the guest have applicable sizes). Each filtered-out item carries a `FilterReasonCode` and a detail string.
+- **Scoring:** `total = Σ weight × signal`; signals are vector similarity (provider value, or cosine of the embeddings, clamped to 0..1), affinity (`1 − Π(1 − score)` over matching profile affinities), co-purchase weight (0..1 as stored by T3.3), recency (`2^(−age / RecencyHalfLife)` of the product's publish time), popularity (divided by the largest among the eligible candidates; a cold-start signal added to the blend) and boosts (sum of matching `Boosts` rules, clamped to −1..1). Each item carries the full breakdown. Ties break by SKU.
+- **Explanations:** the factor with the highest contribution picks a template key (`reason.brand`, `reason.preference`, `reason.bought_together`, ...) with arguments; `Text` is rendered from the built-in English template or the tenant's override (`Explanations`), so front ends can localize by key.
+- **Rerank hook:** `IRecommendationReranker`, called only when the slot (or the request) enables it and an implementation is registered, with the top `Rerank.TopN` items. Null or an exception keeps the engine order; the outcome (status, model, tokens, cost) is in the result.
+- **Result:** ranked items (rank, engine rank, product, sources, breakdown, explanation), filtered-out items with reasons, candidate and eligible counts, provider failures, rerank outcome, per-stage timings and the settings used. Benchmark: see `tests/Memorith.Recommendations.Benchmarks`.
+- **Configuration** (`Recommendations` section, bound by hosts): `Defaults` → `Slots[slot]` → `Tenants[tenantId].Defaults` → `Tenants[tenantId].Slots[slot]`; scalars override when set, lists when non-empty. `FilterableAttributes` falls back to `Catalog:FilterableAttributes`. T3.6 decides how `Rerank:Enabled` relates to `Ai:Roles:Rerank:EnabledSlots`.
+
 ### 5.3 Read (on request)
 1. L1 in-memory → L2 (Postgres `cache_entry` or Valkey).
 2. On a miss, the list is computed inline with the same engine, steps 1–4 above (≈ 20–60 ms, no LLM).
@@ -318,7 +329,7 @@ Example field map for the first client feed (a flat JSON array: Sitecore OrderCl
 }
 ```
 
-How the map is applied (`CatalogFieldMapper` in `Memorith.Core.Catalog`; `Embedding` is read by the sync, below; `FilterableAttributes` by a later task):
+How the map is applied (`CatalogFieldMapper` in `Memorith.Core.Catalog`; `Embedding` is read by the sync, below; `FilterableAttributes` by the recommendation engine, §5.2):
 
 - **`FieldMap`:** each value is a top-level field name or a dotted path into nested objects (`pricing.amount`, optionally `$.pricing.amount`). A key set to `null` or `""` is not mapped; a key left out keeps its default, which is the camelCase name (`sku`, `name`, ..., `image`, `isActive`, `inStock`). Field names match case-insensitively; attributes keep the source's spelling. A nested path leaves its parent object in `attributes`.
 - **Coercion:** numbers may arrive as strings (invariant culture), booleans as `true`/`false`/`yes`/`no`/`1`/`0`, and the id as a string or a number. A value that can't be coerced (for example `"price": "eighty"`), a negative price, or a missing id fails the record with a message naming the field. Every error of the record is reported, and the batch goes on.
@@ -552,7 +563,8 @@ tests/
   Memorith.Connectors.Catalog.Json.Tests/  JSON catalog source on the synthetic samples/catalog fixture (+ local-only client feed check)
   Memorith.IntegrationTests/       Testcontainers (Postgres; Valkey for the optional L2)
   Memorith.Admin.Tests/            bUnit component tests, dry-run guarantee tests
-  Memorith.TestKit/                fakes (IChatClient, IEmbeddingGenerator, clock) and test data builders
+  Memorith.TestKit/                fakes (IChatClient, IEmbeddingGenerator, clock, in-memory candidate providers) and test data builders
+  Memorith.Recommendations.Benchmarks/  BenchmarkDotNet runs of the engine without I/O (manual, not in CI)
   Memorith.Evaluation/             golden sets: extraction quality, offline recommendation metrics
 deploy/
   helm/  compose/

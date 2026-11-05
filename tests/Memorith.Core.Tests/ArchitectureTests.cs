@@ -16,6 +16,42 @@ public class ArchitectureTests
         "JasperFx",
     ];
 
+    // The recommendation engine is pure logic shared by the API, the workers and the admin panel: on top of Core's
+    // rules, no ASP.NET, no pgvector, no configuration binding, and no LLM access (the rerank hook is an interface;
+    // its implementation lives in the infrastructure layer).
+    private static readonly string[] ForbiddenRecommendationDependencies =
+    [
+        .. ForbiddenDependencies,
+        "Pgvector",
+        "Microsoft.AspNetCore",
+        "Microsoft.Extensions.AI",
+        "Microsoft.Extensions.Configuration",
+        "Microsoft.Extensions.Caching",
+    ];
+
+    [Fact]
+    public void Recommendation_types_do_not_depend_on_infrastructure_hosting_or_ai()
+    {
+        var result = Types.InAssembly(Memorith.Core.Recommendations.RecommendationsAssembly.Assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(ForbiddenRecommendationDependencies)
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(
+            $"Offending types: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void Recommendation_assembly_references_only_core_and_the_framework()
+    {
+        var referenced = Memorith.Core.Recommendations.RecommendationsAssembly.Assembly.GetReferencedAssemblies()
+            .Select(a => a.Name ?? string.Empty)
+            .Where(name => !name.StartsWith("System", StringComparison.Ordinal) && name != "netstandard" && name != "mscorlib")
+            .ToList();
+
+        referenced.ShouldBe(["Memorith.Core"]);
+    }
+
     [Fact]
     public void Core_types_do_not_depend_on_infrastructure_ef_core_or_provider_sdks()
     {
