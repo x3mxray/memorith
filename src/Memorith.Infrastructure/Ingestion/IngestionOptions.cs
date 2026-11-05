@@ -109,11 +109,44 @@ public sealed class SignalWeights
     };
 }
 
-/// <summary>The <c>Extraction</c> section, as far as ingestion needs it.</summary>
+/// <summary>
+/// The <c>Extraction</c> section: the extraction mode (read by ingestion) and the Extraction Worker role's settings
+/// (architecture §4.3).
+/// </summary>
 public sealed class ExtractionOptions
 {
     public const string SectionName = "Extraction";
 
     /// <summary><c>Eager</c> (default) or <c>OnReturn</c> (architecture §4.4).</summary>
     public ExtractionMode Mode { get; set; } = ExtractionMode.Eager;
+
+    /// <summary>Whether this Workers process runs the Extraction role (the <c>ExtractionBatchReady</c> handler).</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Candidates below this confidence are dropped before the write cycle.</summary>
+    public double MinConfidence { get; set; } = 0.6;
+
+    /// <summary>At most this many candidates per batch go to the write cycle (the rest are dropped, highest confidence kept).</summary>
+    public int MaxCandidatesPerBatch { get; set; } = 20;
+
+    /// <summary>Each signal's text is cut to this many characters before it goes into the prompt.</summary>
+    public int MaxTextChars { get; set; } = 4000;
+
+    /// <summary>The guest's active facts listed in the prompt (most recent first), so the model reuses their keys.</summary>
+    public int MaxContextFacts { get; set; } = 30;
+
+    /// <summary>Similar active facts looked up per candidate.</summary>
+    public int SimilarFacts { get; set; } = 5;
+
+    /// <summary>At or above this cosine similarity a candidate is a duplicate of an active fact (no change).</summary>
+    public double DuplicateSimilarity { get; set; } = 0.95;
+
+    /// <summary>At or above this similarity (below <see cref="DuplicateSimilarity"/>) the <c>Consolidation</c> role decides.</summary>
+    public double AmbiguousSimilarity { get; set; } = 0.80;
+
+    /// <summary>
+    /// When the tenant's daily AI budget is used up, the batch is retried after this delay, again and again until
+    /// the budget allows it (Wolverine scheduled retry); the batch and its signals stay pending meanwhile.
+    /// </summary>
+    public TimeSpan BudgetRetryDelay { get; set; } = TimeSpan.FromMinutes(15);
 }

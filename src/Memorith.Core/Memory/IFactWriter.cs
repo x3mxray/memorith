@@ -19,7 +19,10 @@ public enum FactWriteOutcome
     /// <summary>A new active fact was stored.</summary>
     Added,
 
-    /// <summary>An equal active fact (same type, subject, predicate and value) already exists; nothing was written.</summary>
+    /// <summary>
+    /// An equal active fact (same subject, predicate and value) already exists; no new fact was stored (the
+    /// existing one is reinforced when the new confidence is higher).
+    /// </summary>
     Unchanged,
 
     /// <summary>The fact was moved to <see cref="FactStatus.Erased"/>.</summary>
@@ -45,14 +48,16 @@ public sealed record FactWriteResult(FactWriteOutcome Outcome, MemoryFact? Fact)
 /// never interleaves with another write for the same guest.
 /// </summary>
 /// <remarks>
-/// T2.5 implements the explicit path (Memory API). The extraction write cycle (T2.4) is meant to reuse this
-/// service, or to replace the explicit-add decision with its own ADD / UPDATE / DELETE / no-change rules.
+/// Explicit adds go through the same ADD / UPDATE / DELETE / no-change rules (<see cref="FactDecisionRules"/>) as
+/// the extraction write cycle, under the same guest lock.
 /// </remarks>
 public interface IFactWriter
 {
     /// <summary>
     /// Adds an explicit fact (<see cref="FactSource.Explicit"/>), embedded through the <c>Embedding</c> role.
-    /// An equal active fact makes this a no-op (<see cref="FactWriteOutcome.Unchanged"/>).
+    /// An equal active fact makes this a no-op (<see cref="FactWriteOutcome.Unchanged"/>); a new value of a
+    /// single-valued attribute (<c>is</c>) supersedes the old fact; an opposite statement (<c>prefers</c> vs
+    /// <c>avoids</c> the same value) erases it. Both return <see cref="FactWriteOutcome.Added"/> with the new fact.
     /// </summary>
     Task<FactWriteResult> AddExplicitAsync(Guid tenantId, Guid guestId, ExplicitFact fact, string actor, CancellationToken cancellationToken = default);
 

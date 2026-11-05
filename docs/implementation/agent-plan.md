@@ -212,7 +212,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T2.1 | Events API, API keys, consent gate | T0.5 | D | ✅ |
 | T2.2 | Ingestion Worker: aggregates, sessions, batching | T2.1 | — | ✅ |
 | T2.3 | Fact model, audit, lifecycle | T0.4 | D | ✅ |
-| T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ⬜ |
+| T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ✅ |
 | T2.5 | Memory API endpoints | T2.3 | — | ✅ |
 | T2.6 | Extraction evaluation harness | T2.4 | — | ⬜ |
 | T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
@@ -266,6 +266,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Follow-up from T2.3: the fact expiry job (`FactExpiryService`) should publish `MemoryChanged` per guest through the outbox in its batch transaction (add a `MemoryChangeSource.Expiry` member at the end), so T3.1's profile drops expired intents promptly.
 - **Accept:**
   - Tests with a scripted fake `IChatClient` cover ADD, UPDATE (old fact superseded, `valid_to` set), DELETE, no change, the sensitive filter, a prompt-injection text that produces no instructions as facts, and a rollback that leaves no partial writes.
+- **Note:** ✅ Handler `ExtractionBatchReadyExtraction` + `ExtractionProcessor` (Infrastructure/Extraction), rules in Core (`FactDecisionRules`, `FactCandidate`, `PromptInjectionGuard`, `ExtractionPreFilter`), the transactional part in `FactWriteCycle`, which `FactWriter.AddExplicitAsync` now uses too (explicit facts get UPDATE/DELETE; values compare case-insensitively, keys are normalized to snake_case). Prompts `extraction.v1.md` / `consolidation.v1.md` are embedded resources (`PromptLibrary`). No migration was needed. Budget: Wolverine `ScheduleRetryIndefinitely(Extraction:BudgetRetryDelay)` works on the partitioned durable local queues (tested with a 1 s delay). Expiry publishes `MemoryChanged(Expiry)` per guest. Surprises: Wolverine opens the handler's transaction before the handler body, so the model calls run inside an idle transaction (no locks; risk #11); a batch whose guest was merged before extraction is left `pending` (T4.5 should release it to the target); the real gpt-5-nano smoke run accepted the strict schema but produced near-duplicates and copied the prompt's example wording (risk #5, for T2.6). Rejected candidates are dropped, not stored as `rejected` rows.
 
 ### T2.5: Memory API endpoints
 - **Do:**
@@ -466,6 +467,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Set `merged_into` on the anonymous guest.
 - **Accept:** integration tests cover merge with conflicting facts, a repeated merge (idempotent), and the release of pending batches.
 - **Note from T2.2:** the basic merge already exists (`IngestionProcessor.HandleIdentityLinkedAsync`/`MergeAsync`): `merged_into`, links, signals, summed aggregates, `guest_activity`, batches (moved, closed or released) and `MemoryChanged(Merge)`. What's left here is the fact consolidation (hook comment in `MergeAsync`), the profile rebuild, and deciding about the source's `consent` rows.
+- **Note from T2.4:** consolidate facts with `FactWriteCycle` (it takes the guest lock and applies `FactDecisionRules`). An `ExtractionBatchReady` whose guest was merged away before extraction leaves its signals `pending` (outcome `guest_merged`); the merge already moves `ready` batches to the target but doesn't republish them, so re-publish `ExtractionBatchReady` for moved `ready` batches with pending signals.
 
 ### T4.6: CDP batch export backfill
 - **Do:** a job that reads the CDP batch export (check the format in its docs), maps it to signals with `source=cdp_export` and ingests them through the normal pipeline. It can be resumed.

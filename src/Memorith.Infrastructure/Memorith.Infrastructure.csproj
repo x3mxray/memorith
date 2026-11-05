@@ -37,6 +37,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Versioned prompts (extraction.v1.md, ...), loaded by name through PromptLibrary. -->
+    <EmbeddedResource Include="Ai\Prompts\*.md" LogicalName="Memorith.Prompts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Memorith.Infrastructure.Tests" />
     <InternalsVisibleTo Include="Memorith.IntegrationTests" />
   </ItemGroup>
