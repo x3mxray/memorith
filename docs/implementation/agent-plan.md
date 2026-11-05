@@ -150,7 +150,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 |---|---|---|---|---|
 | T1.1 | Canonical Product + JSON catalog source | T0.4 | C | ✅ |
 | T1.2 | Sitecore Content Hub content source | T1.1 | — | ⬜ |
-| T1.3 | Catalog Sync Worker + product embeddings | T1.1, T0.5, T0.7 | — | ⬜ |
+| T1.3 | Catalog Sync Worker + product embeddings | T1.1, T0.5, T0.7 | — | ✅ |
 | T1.4 | Internal product search + relevance check | T1.3 | — | ⬜ |
 
 ### T1.1: Canonical Product + JSON catalog source
@@ -195,6 +195,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Accept:**
   - A second sync with no changes makes **zero** embedding calls (asserted with the fake generator).
   - Changing one product re-embeds only that product.
+- **Note:** `CatalogSync` (Infrastructure) does upsert → missing-product policy (`Catalog:Sync:MissingProducts`, default `Keep`; `Deactivate` sets `removed_at`) → embed, one tenant at a time behind a Postgres advisory lock; on demand it's `Memorith.Workers sync-catalog --tenant <name>`. Surprises: Wolverine's application assembly was Memorith.Infrastructure (where `AddWolverine` runs), so no Workers handler was ever discovered; `Program.cs` now includes the Workers assembly explicitly. Aspire's retrying execution strategy holds the `DbContext` that created it, so that context must stay alive until `ExecuteAsync` returns (EventIntake's request-scoped context does); tests that register persistence with a plain connection string get a non-retrying strategy and never see this, so the sync tests use the host-builder `AddMemorithPersistence()`.
 
 ### T1.4: Internal product search + relevance check
 - **Do:**

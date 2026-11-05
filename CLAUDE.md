@@ -40,7 +40,10 @@ dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano 
 dotnet ef migrations add <Name> --project src/Memorith.Infrastructure   # design-time factory; no startup project needed
 dotnet run --project src/Memorith.Workers -- migrate        # apply EF migrations and exit (needs ConnectionStrings__memorith); Wolverine creates its own `wolverine` schema at startup
 dotnet run --project src/Memorith.Workers -- create-api-key --tenant <name> --name <client> [--scope events:write|memory:read|memory:write]...  # dev API key, printed once (default: all scopes)
+dotnet run --project src/Memorith.Workers -- sync-catalog --tenant <name>   # one catalog sync now (Catalog section; default feed ../../samples/catalog, relative to src/Memorith.Workers), print counts, exit
 ```
+
+The scheduled catalog sync is the CatalogSync worker role: `Catalog__Sync__Enabled=true` and `Catalog__Sync__Tenant=<name>` on the Workers (interval `Catalog:Sync:Interval`, default 1 h). Without an OpenAI key the sync still stores products and leaves them un-embedded for the next run.
 
 Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" ...`), never in `appsettings*.json`. `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
 

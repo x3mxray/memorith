@@ -114,12 +114,19 @@ public sealed class Product : ITenantOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// When a full catalog sync last found the product missing from its source and deactivated it
+    /// (<c>Catalog:Sync:MissingProducts = Deactivate</c>); null while the source still has it.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; private set; }
+
     /// <summary>Recommendable as far as we know: not inactive and not out of stock (unknown counts as yes).</summary>
     public bool IsAvailable => IsActive != false && InStock != false;
 
     /// <summary>
     /// Applies a newer version of the same product. Returns false, and changes nothing, when the content hash
-    /// is unchanged.
+    /// is unchanged and the product is not removed. A removed product that comes back is restored with the
+    /// source's values, even when they are unchanged.
     /// </summary>
     public bool Apply(string source, ProductData data, DateTimeOffset now)
     {
@@ -130,15 +137,34 @@ public sealed class Product : ITenantOwned
             throw new InvalidOperationException($"Cannot apply product '{data.Sku}' to product '{Sku}'.");
         }
 
-        if (string.Equals(data.ContentHash, ContentHash, StringComparison.Ordinal))
+        if (RemovedAt is null && string.Equals(data.ContentHash, ContentHash, StringComparison.Ordinal))
         {
             return false;
         }
 
+        RemovedAt = null;
         Source = source;
         ContentHash = data.ContentHash;
         Attributes = data.Attributes;
         CopyFrom(data);
+        UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>
+    /// Marks the product as gone from its source: inactive (so never recommended) with <see cref="RemovedAt"/>
+    /// set. The row and its embedding are kept, so facts and history that refer to it stay valid. Returns false
+    /// when it is already removed.
+    /// </summary>
+    public bool MarkRemoved(DateTimeOffset now)
+    {
+        if (RemovedAt is not null)
+        {
+            return false;
+        }
+
+        RemovedAt = now;
+        IsActive = false;
         UpdatedAt = now;
         return true;
     }

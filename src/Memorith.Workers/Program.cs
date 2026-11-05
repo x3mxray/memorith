@@ -26,15 +26,30 @@ if (args is [CreateApiKeyCommand.Name, ..])
     return await CreateApiKeyCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
 }
 
+// `Memorith.Workers sync-catalog --tenant <name>`: one full catalog sync now (on-demand CatalogSync), then exit.
+// Publish-only messaging: the command delivers its CatalogChanged messages but never joins the worker cluster.
+if (args is [SyncCatalogCommand.Name, ..])
+{
+    builder.AddMemorithMessaging(MessagingRole.PublishOnly);
+    CatalogSyncRole.Add(builder, scheduled: false);
+    return await SyncCatalogCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
+}
+
 // Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
 // creates or updates its own "wolverine" schema when the worker host starts.
-builder.AddMemorithMessaging(MessagingRole.Processor);
+// AddWolverine runs inside Memorith.Infrastructure, so Wolverine takes that as the application assembly;
+// the Workers' own handlers (e.g. CatalogChangedHandler) are found only because this assembly is included.
+builder.AddMemorithMessaging(MessagingRole.Processor, opts => opts.Discovery.IncludeAssembly(typeof(CatalogSyncRole).Assembly));
 
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
 
-// Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered
-// here by configuration in later tasks.
+// Worker roles (Ingestion, Extraction, Recommendation, CdpSync, CatalogSync) are registered here by
+// configuration. CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
+if (CatalogSyncRole.IsEnabled(builder.Configuration))
+{
+    CatalogSyncRole.Add(builder, scheduled: true);
+}
 
 var host = builder.Build();
 await host.RunAsync().ConfigureAwait(false);

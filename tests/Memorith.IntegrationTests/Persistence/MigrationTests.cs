@@ -82,6 +82,28 @@ public class MigrationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Product_embedding_has_a_512_dimension_vector_with_an_hnsw_cosine_index()
+    {
+        await using var services = await postgres.CreateMigratedServicesAsync();
+        await using var scope = PostgresFixture.CreateScope(services, tenantId: null);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+
+        var type = await db.Database
+            .SqlQuery<string>($"""
+                SELECT format_type(atttypid, atttypmod) AS "Value" FROM pg_attribute
+                WHERE attrelid = 'product_embedding'::regclass AND attname = 'embedding'
+                """)
+            .SingleAsync(Ct);
+        type.ShouldBe("vector(512)");
+
+        var index = await db.Database
+            .SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename = 'product_embedding' AND indexname = 'ix_product_embedding_embedding'")
+            .SingleAsync(Ct);
+        index.ShouldContain("USING hnsw");
+        index.ShouldContain("vector_cosine_ops");
+    }
+
+    [Fact]
     public async Task Running_the_migrator_again_is_a_no_op()
     {
         await using var services = await postgres.CreateMigratedServicesAsync();

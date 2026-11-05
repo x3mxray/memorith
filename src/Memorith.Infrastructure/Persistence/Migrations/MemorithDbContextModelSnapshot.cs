@@ -137,6 +137,10 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("price");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
                     b.Property<decimal?>("SalePrice")
                         .HasColumnType("numeric")
                         .HasColumnName("sale_price");
@@ -178,6 +182,60 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_product_tenant_id_sku");
 
                     b.ToTable("product", (string)null);
+                });
+
+            modelBuilder.Entity("Memorith.Core.Catalog.ProductEmbedding", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Dims")
+                        .HasColumnType("integer")
+                        .HasColumnName("dims");
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(512)")
+                        .HasColumnName("embedding");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TextHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text_hash");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ProductId")
+                        .HasName("pk_product_embedding");
+
+                    b.HasIndex("Embedding")
+                        .HasDatabaseName("ix_product_embedding_embedding");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_product_embedding_tenant_id");
+
+                    b.ToTable("product_embedding", (string)null);
                 });
 
             modelBuilder.Entity("Memorith.Core.Guests.Consent", b =>
@@ -670,6 +728,23 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_product_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Core.Catalog.ProductEmbedding", b =>
+                {
+                    b.HasOne("Memorith.Core.Catalog.Product", null)
+                        .WithOne()
+                        .HasForeignKey("Memorith.Core.Catalog.ProductEmbedding", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_embedding_product_product_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_embedding_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Core.Guests.Consent", b =>

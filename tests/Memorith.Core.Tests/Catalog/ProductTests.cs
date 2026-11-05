@@ -56,6 +56,36 @@ public class ProductTests
         Should.Throw<InvalidOperationException>(() => product.Apply("json", Data("h2") with { Sku = "B" }, Now));
     }
 
+    [Fact]
+    public void A_removed_product_is_inactive_and_comes_back_when_the_source_has_it_again_even_unchanged()
+    {
+        var product = new Product(Guid.NewGuid(), Guid.NewGuid(), "json", Data(isActive: true), Now);
+
+        product.MarkRemoved(Now.AddHours(1)).ShouldBeTrue();
+        product.MarkRemoved(Now.AddHours(2)).ShouldBeFalse();
+        product.RemovedAt.ShouldBe(Now.AddHours(1));
+        product.IsActive.ShouldBe(false);
+        product.IsAvailable.ShouldBeFalse();
+
+        product.Apply("json", Data(isActive: true), Now.AddHours(3)).ShouldBeTrue();
+        product.RemovedAt.ShouldBeNull();
+        product.IsActive.ShouldBe(true);
+        product.Apply("json", Data(isActive: true), Now.AddHours(4)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_product_embedding_is_current_only_for_the_same_model_and_text_hash()
+    {
+        var vector = new float[ProductEmbedding.EmbeddingDimensions];
+        var embedding = new ProductEmbedding(Guid.NewGuid(), Guid.NewGuid(), "m1", vector, "t1", Now);
+
+        embedding.Dims.ShouldBe(512);
+        embedding.IsCurrent("m1", "t1").ShouldBeTrue();
+        embedding.IsCurrent("m2", "t1").ShouldBeFalse();
+        embedding.IsCurrent("m1", "t2").ShouldBeFalse();
+        Should.Throw<ArgumentException>(() => embedding.Update("m1", new float[3], "t1", Now));
+    }
+
     [Theory]
     [InlineData(null, null, true)]
     [InlineData(true, null, true)]
