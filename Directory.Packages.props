@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Central package management: every package version lives here.
+    Licenses must be permissive (ADR-0008). Do not add MassTransit v9+, MediatR v13+,
+    AutoMapper v15+, FluentAssertions v8+ or any SSPL / BSL / AGPL / commercial package.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+  </ItemGroup>
+</Project>

@@ -36,7 +36,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | B3 | Consent source (which CMP; where consent is recorded) | Taking T2.1 to production (development can use a stub) | Client |
 | B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
 | B5 | Sitecore OrderCloud sandbox marketplace and API client | T4.7, T6.1–T6.2 | Client |
-| B6 | CI platform (Azure DevOps or GitHub) and container registry | T0.8 | Team |
+| B6 | ~~CI platform (Azure DevOps or GitHub) and container registry~~ **Resolved: GitHub Actions + ghcr.io** (the repository is on GitHub) | — | Team |
 | B7 | ~~License for Memorith itself~~ **Resolved: MIT** (`LICENSE` added) | — | Client |
 | B8 | Sitecore Marketplace developer access | T7.1–T7.2 | Client |
 
@@ -46,14 +46,14 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T0.1 | Repository bootstrap | — | — | ⬜ |
+| T0.1 | Repository bootstrap | — | — | ✅ |
 | T0.2 | Solution and project skeletons | T0.1 | — | ⬜ |
 | T0.3 | Aspire AppHost and ServiceDefaults | T0.2 | A | ⬜ |
 | T0.4 | Persistence base and migrations | T0.2 | A | ⬜ |
 | T0.5 | Messaging (Wolverine) | T0.4 | B | ⬜ |
 | T0.6 | HybridCache with Postgres L2 and optional Valkey | T0.4 | B | ⬜ |
 | T0.7 | AI abstraction by role | T0.2 | A | ⬜ |
-| T0.8 | CI pipeline and license scan | T0.2 | A | 🚫 B6 |
+| T0.8 | CI pipeline and license scan | T0.2 | A | ⬜ |
 
 ### T0.1: Repository bootstrap
 - **Read:** CLAUDE.md, ADR-0001, ADR-0008.
@@ -63,6 +63,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - `Directory.Packages.props` (central package management).
   - Developer `README.md` at the root (`LICENSE` already exists: MIT).
 - **Accept:** `dotnet --version` matches `global.json`; the repository has its first commit.
+- **Note:** also added `.gitattributes` (LF by default) to stop CRLF warnings. IDE0005 (unused usings) only runs at build time with `GenerateDocumentationFile=true`, so that is on and CS1591 (missing XML docs) is suppressed.
 
 ### T0.2: Solution and project skeletons
 - **Read:** architecture document §15.
