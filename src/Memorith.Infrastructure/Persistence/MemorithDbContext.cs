@@ -1,4 +1,5 @@
 using System.Reflection;
+using Memorith.Core.Catalog;
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
@@ -39,6 +40,8 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
     public DbSet<MemoryFact> MemoryFacts => Set<MemoryFact>();
 
     public DbSet<FactAudit> FactAudits => Set<FactAudit>();
+
+    public DbSet<Product> Products => Set<Product>();
 
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and

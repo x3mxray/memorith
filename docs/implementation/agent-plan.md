@@ -148,7 +148,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T1.1 | Canonical Product + JSON catalog source | T0.4 | C | ⬜ |
+| T1.1 | Canonical Product + JSON catalog source | T0.4 | C | ✅ |
 | T1.2 | Sitecore Content Hub content source | T1.1 | — | ⬜ |
 | T1.3 | Catalog Sync Worker + product embeddings | T1.1, T0.5, T0.7 | — | ⬜ |
 | T1.4 | Internal product search + relevance check | T1.3 | — | ⬜ |
@@ -176,6 +176,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Malformed records are reported and skipped without failing the batch.
   - A second field map (for example `"Id": "productId"`) works with no code change.
   - A local-only check (skipped when the file is absent) maps all 220 products in `data/examples/OrderCloud_products.json` with zero errors.
+- **Note:** the mapper produces a tenant-free `ProductData`; `new Product(...)` / `Product.Apply(...)` (returns false when the hash is unchanged) tie it to a tenant, ready for T1.3's upsert. The field map is app configuration for now, not per tenant. `JsonSerializer.DeserializeAsyncEnumerable` buffers, so a syntax error late in a small file swallowed earlier good records; the array reader is an incremental `Utf8JsonReader` parser instead. Connector tests live in the new `tests/Memorith.Connectors.Catalog.Json.Tests`; the local check runs with `MEMORITH_SAMPLE_CATALOG` set (220/220 mapped, 0 errors).
 
 ### T1.2: Sitecore Content Hub content source
 - **Do:**

@@ -4,4 +4,9 @@
     <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Configuration binding and DI registration for the Catalog section. -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
 </Project>
