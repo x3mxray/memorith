@@ -32,7 +32,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | ID | Needed | Blocks | Owner |
 |---|---|---|---|
 | B1 | ~~Sample product JSON~~ **Resolved:** `data/examples/OrderCloud_products.json` (220 products, flat array, Content Hub fields pre-merged). `data/` is git-ignored client data; tests use synthetic fixtures | — | Client |
-| B2 | OpenAI API key for development (already available; put it in user-secrets) | T0.7 acceptance, T1.3, T2.6 | Client |
+| B2 | ~~OpenAI API key for development~~ **Resolved:** in AppHost user-secrets (forwarded to every service). `ping` verified on 2026-11-05: gpt-5-nano with 0 reasoning tokens, and `text-embedding-3-small` at 512 dims. Evaluation runs need the key in its own user-secrets or as `Ai__Providers__openai__ApiKey` | — | Client |
 | B3 | Consent source (which CMP; where consent is recorded) | Taking T2.1 to production (development can use a stub) | Client |
 | B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
 | B5 | Sitecore OrderCloud sandbox marketplace and API client | T4.7, T6.1–T6.2 | Client |
