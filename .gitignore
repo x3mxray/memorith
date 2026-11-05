@@ -57,3 +57,7 @@ docs/diagrams/**/visual-check/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Claude Code local state ---
+.claude/worktrees/
+.claude/settings.local.json
