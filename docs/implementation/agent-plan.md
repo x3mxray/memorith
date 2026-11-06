@@ -214,7 +214,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T2.3 | Fact model, audit, lifecycle | T0.4 | D | ✅ |
 | T2.4 | Extraction pipeline and write cycle | T2.2, T2.3, T0.7 | — | ✅ |
 | T2.5 | Memory API endpoints | T2.3 | — | ✅ |
-| T2.6 | Extraction evaluation harness | T2.4 | — | ⬜ |
+| T2.6 | Extraction evaluation harness | T2.4 | — | ✅ |
 | T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
 
 ### T2.1: Events API, API keys, consent gate
@@ -282,6 +282,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - About 100 cases drafted from realistic shopper conversations.
   - Command `evaluation extraction --model <id>`, which reports precision, recall, tokens and $ per 1,000 guests.
 - **Accept:** a report for gpt-5-nano and gpt-5-mini is saved in `docs/evaluation/extraction-<date>.md`, with the model choice recorded in ADR-0004's notes.
+- **Note:** ✅ 102 golden cases ([README](../../tests/Memorith.Evaluation/golden/extraction/README.md)), `extraction` command running the production path in memory (`ExtractionCaseRunner`; scoring unit-tested in `Memorith.Evaluation.Tests`), report [extraction-2026-11-06.md](../evaluation/extraction-2026-11-06.md). nano fails recall (0.59–0.68), so `Extraction` defaults to **gpt-5-mini** with the new default prompt **`extraction.v2`** (P 0.84, R 0.90–0.94, no sensitive/injection leak); about $0.33 spent. Open: gift-recipient tastes stored under plain subjects (needs a schema field, `extraction.v3`), and keyword-guard gaps (`surgery`, `injury`, `migraine`, `hearing aid`, `maternity`).
 
 ### T2.7: Admin guest explorer v0 (read-only, development only)
 - **Do:**

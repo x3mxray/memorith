@@ -269,7 +269,8 @@ public sealed partial class ExtractionProcessor(
         return accepted;
     }
 
-    private string? Check(ExtractedFact fact, Dictionary<int, ShopperText> bySource, DateTimeOffset now, out FactCandidate? candidate)
+    /// <summary>One candidate through the guards: the rejection reason (telemetry tag), or null with the candidate.</summary>
+    internal string? Check(ExtractedFact fact, Dictionary<int, ShopperText> bySource, DateTimeOffset now, out FactCandidate? candidate)
     {
         candidate = null;
         if (!bySource.TryGetValue(fact.Source, out var source)

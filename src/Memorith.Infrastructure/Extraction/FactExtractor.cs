@@ -27,7 +27,7 @@ public sealed record ExtractedFact(
     [property: JsonPropertyName("expires_at")] string? ExpiresAt,
     [property: JsonPropertyName("retracts")] bool Retracts);
 
-/// <summary>The Extraction model's answer and the audit actor (<c>{model}/extraction.v1</c>).</summary>
+/// <summary>The Extraction model's answer and the audit actor (<c>{model}/{prompt version}</c>, e.g. <c>gpt-5-mini/extraction.v2</c>).</summary>
 public sealed record ExtractionOutput(IReadOnlyList<ExtractedFact> Facts, string Actor);
 
 /// <summary>The Extraction model returned something that is not the requested JSON.</summary>
@@ -91,11 +91,16 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
         }
         """).RootElement.Clone();
 
-    /// <summary>Asks the Extraction model for candidate facts in <paramref name="texts"/>.</summary>
+    /// <summary>
+    /// Asks the Extraction model for candidate facts in <paramref name="texts"/>. The last parameter, the prompt
+    /// version, is null in production (<see cref="PromptLibrary.Extraction"/>); the evaluation harness passes other
+    /// versions to compare them on the golden set.
+    /// </summary>
     /// <exception cref="BudgetExceededException">The tenant's daily AI budget is used up.</exception>
     /// <exception cref="ExtractionOutputException">The model's answer is not the requested JSON.</exception>
     public async Task<ExtractionOutput> ExtractAsync(
-        Guid tenantId, IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, CancellationToken cancellationToken)
+        Guid tenantId, IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, CancellationToken cancellationToken,
+        string? promptVersion = null)
     {
         ArgumentNullException.ThrowIfNull(texts);
         ArgumentNullException.ThrowIfNull(knownFacts);
@@ -103,12 +108,13 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
         activity?.SetTag("memorith.tenant_id", tenantId);
         activity?.SetTag("memorith.extraction.texts", texts.Count);
 
-        var actor = FactActors.Model(roles.Describe(AiRole.Extraction).Model, PromptLibrary.Extraction);
+        var prompt = promptVersion ?? PromptLibrary.Extraction;
+        var actor = FactActors.Model(roles.Describe(AiRole.Extraction).Model, prompt);
         ChatResponse response;
         using (AiCallContext.Begin(tenantId.ToString("D", CultureInfo.InvariantCulture)))
         {
             response = await roles.GetChatClient(AiRole.Extraction)
-                .GetResponseAsync(BuildMessages(texts, knownFacts, now), BuildOptions(), cancellationToken)
+                .GetResponseAsync(BuildMessages(texts, knownFacts, now, prompt), BuildOptions(), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -118,7 +124,8 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
     }
 
     /// <summary>The request messages: the fixed prompt first, then the varying part.</summary>
-    internal static List<ChatMessage> BuildMessages(IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now)
+    internal static List<ChatMessage> BuildMessages(
+        IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, string promptVersion = PromptLibrary.Extraction)
     {
         var user = new StringBuilder();
         user.Append("Today: ").Append(now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append("\n\n");
@@ -145,7 +152,7 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
 
         return
         [
-            new ChatMessage(ChatRole.System, PromptLibrary.Get(PromptLibrary.Extraction)),
+            new ChatMessage(ChatRole.System, PromptLibrary.Get(promptVersion)),
             new ChatMessage(ChatRole.User, user.ToString()),
         ];
     }

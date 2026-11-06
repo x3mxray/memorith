@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Draft for review**. The lazy recommendation strategy from §6 is adopted in [ADR-0011](adr/0011-lazy-session-recommendations.md) |
-| Date | 2026-11-05 |
+| Date | 2026-11-05; measured extraction numbers added 2026-11-06 (T2.6, §3 and §4) |
 | Prices | Indicative list prices per 1M tokens, collected Nov 2026 from public pricing aggregators. **Check them against the providers' official pricing pages before committing to a budget.** |
 
 This document estimates what Memorith will cost in LLM fees and in recommendation storage. It compares candidate models and explains why the recommendation strategy in [solution-architecture.md](architecture/solution-architecture.md) changed from eager snapshots to lazy, session-scoped lists.
@@ -71,6 +71,22 @@ Embeddings:
 - A guest profile of about 300 tokens costs about **$0.000006**.
 - Re-embedding a full catalog of 100k products at about 300 tokens each costs about **$0.60**.
 
+### Measured (T2.6, 2026-11-06)
+
+The extraction golden set (102 cases, [extraction-2026-11-06.md](evaluation/extraction-2026-11-06.md)) measured real calls through the production path, at the same indicative prices. Golden batches hold 1–2 texts, so they are smaller than the 3,000 / 300 assumed above.
+
+| | Estimate (above) | gpt-5-nano, measured | gpt-5-mini, measured |
+|---|---|---|---|
+| Input tokens per batch | 3,000 (1,500 cached) | 1,713 (1,364 cached) | 1,711 (1,468 cached) |
+| Output tokens per batch | 300 | 107 (0 reasoning) | 131 (0 reasoning) |
+| Cost per batch (extraction + consolidation + embedding) | $0.00020 / $0.00101 | **$0.000067** | **$0.00036** |
+| Consolidation calls | 15–30 % of batches | 0–1 % | 0–2 % |
+| Extraction call latency p50 / p95 | — | 1.8 s / 3.3 s | 2.3 s / 3.7 s |
+
+- The `extraction.v2` prompt prefix is about 1,450 tokens and was billed at the cached rate for 75–86 % of all input, against the 50 % assumed.
+- Output is the expensive part on gpt-5-mini (output costs 8× input) and came in at less than half the estimate. Production batches of up to 10 texts will produce more output; at the full 3,000 / 300 batch, gpt-5-mini still costs the estimated $0.00102.
+- gpt-5-nano failed the golden set's recall bar, so `Extraction` runs **gpt-5-mini** (ADR-0004 notes).
+
 ---
 
 ## 4. Monthly scenarios: fact extraction
@@ -84,6 +100,16 @@ Embeddings:
 | L | 3M | 1.2M | **~$280** | ~$1,390 | ~$620 | ~$6,200 |
 
 **Conclusion:** at 3M guests, extraction with cheap models costs **hundreds of dollars a month**, not thousands. The model choice matters about 5×; the batching design matters more. Self-hosting doesn't pay off below roughly 10× scenario L, except for data residency.
+
+**Measured (T2.6):** per 1,000 monthly active guests (400 batches a month), gpt-5-mini costs **$0.14** at the measured golden-batch size and **$0.41** at the full 3,000 / 300 batch above; gpt-5-nano costs $0.027. For the chosen model, gpt-5-mini:
+
+| Scenario | Estimate above | Measured batch size | Full-size batch |
+|---|---|---|---|
+| S (40k batches) | ~$46 | ~$14 | ~$41 |
+| M (400k batches) | ~$465 | ~$144 | ~$410 |
+| L (1.2M batches) | ~$1,390 | ~$430 | ~$1,230 |
+
+Plan with the full-size column until production batch sizes are measured.
 
 ---
 
@@ -132,7 +158,7 @@ Recorded as [ADR-0011](adr/0011-lazy-session-recommendations.md), which supersed
 |---|---|---|
 | Cache memory | ~24 GB of Valkey RAM | ~0.5 GB, held in Postgres by default, so Valkey isn't needed |
 | Rerank LLM | ~$3,700 per catalog event, plus rebuilds on every memory change | $0 by default; with `pdp` rerank on 6M sessions/month and gpt-5-nano ≈ $1,900/month, and less after caching |
-| Extraction LLM (gpt-5-nano) | ~$280 / month | ~$280, or **~$85–170** with lazy extraction |
+| Extraction LLM (gpt-5-nano; gpt-5-mini since T2.6, see §4) | ~$280 / month | ~$280, or **~$85–170** with lazy extraction (gpt-5-mini: ~$430–1,230, or ~$130–740 with lazy extraction) |
 | Recommendations p95 | < 100 ms (cache) | < 100 ms when warm; ~60–100 ms on a cold miss |
 
 ---
@@ -150,7 +176,7 @@ Recorded as [ADR-0011](adr/0011-lazy-session-recommendations.md), which supersed
 ---
 
 ## 8. Recommendation
-- **Extraction:** start with **gpt-5-nano**, and fall back to **gpt-5-mini** only if nano misses the golden-set quality bar (P2 exit criterion). Run Haiku 5.5 and Gemini Flash-Lite through the same golden set; changing models is a configuration change.
+- **Extraction:** start with **gpt-5-nano**, and fall back to **gpt-5-mini** only if nano misses the golden-set quality bar (P2 exit criterion). Run Haiku 5.5 and Gemini Flash-Lite through the same golden set; changing models is a configuration change. **2026-11-06 (T2.6):** nano missed the recall bar (0.59–0.68), so `Extraction` runs gpt-5-mini with prompt `extraction.v2`.
 - **Embeddings:** text-embedding-3-small at 512 dimensions.
 - **Recommendations:** **lazy, session-scoped** (adopted), with template explanations and per-slot opt-in LLM rerank.
 - **Cache:** Postgres as L2 by default; switch to Valkey only when the thresholds in [solution-architecture.md §10](architecture/solution-architecture.md#when-to-turn-on-valkey) are reached.

@@ -17,6 +17,7 @@
     <Project Path="tests/Memorith.Connectors.Catalog.Json.Tests/Memorith.Connectors.Catalog.Json.Tests.csproj" />
     <Project Path="tests/Memorith.Core.Tests/Memorith.Core.Tests.csproj" />
     <Project Path="tests/Memorith.Evaluation/Memorith.Evaluation.csproj" />
+    <Project Path="tests/Memorith.Evaluation.Tests/Memorith.Evaluation.Tests.csproj" />
     <Project Path="tests/Memorith.Infrastructure.Tests/Memorith.Infrastructure.Tests.csproj" />
     <Project Path="tests/Memorith.IntegrationTests/Memorith.IntegrationTests.csproj" />
     <Project Path="tests/Memorith.Recommendations.Benchmarks/Memorith.Recommendations.Benchmarks.csproj" />

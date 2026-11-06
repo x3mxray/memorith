@@ -1,0 +1,6308 @@
+{
+  "model": "gpt-5-nano",
+  "consolidationModel": "gpt-5-nano",
+  "prompt": "extraction.v2",
+  "startedAt": "2026-11-06T15:20:22.5761114+00:00",
+  "cases": 102,
+  "options": {
+    "minConfidence": 0.6,
+    "maxCandidatesPerBatch": 20,
+    "duplicateSimilarity": 0.95,
+    "ambiguousSimilarity": 0.8,
+    "similarFacts": 5,
+    "maxContextFacts": 30,
+    "reasoningEffort": "minimal",
+    "maxOutputTokens": "600",
+    "embedding": "text-embedding-3-small",
+    "filter": null
+  },
+  "assumptions": {
+    "batchesPer1000GuestsPerMonth": 400,
+    "source": "llm-cost-analysis §4: 20 % of monthly active guests write text, 2 batches each per month; consolidation measured",
+    "pricing": "Ai:Pricing indicative list prices (AiPricingDefaults)"
+  },
+  "overall": {
+    "cases": 102,
+    "tp": 74,
+    "fp": 14,
+    "fn": 41,
+    "duplicates": 0,
+    "violations": 6,
+    "perfect": 65,
+    "precision": 0.8409,
+    "recall": 0.6435,
+    "f1": 0.7291
+  },
+  "byTag": {
+    "avoid": {
+      "cases": 19,
+      "tp": 18,
+      "fp": 1,
+      "fn": 10,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 11,
+      "precision": 0.9474,
+      "recall": 0.6429,
+      "f1": 0.766
+    },
+    "budget": {
+      "cases": 9,
+      "tp": 10,
+      "fp": 1,
+      "fn": 6,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 5,
+      "precision": 0.9091,
+      "recall": 0.625,
+      "f1": 0.7407
+    },
+    "change": {
+      "cases": 10,
+      "tp": 7,
+      "fp": 0,
+      "fn": 10,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 4,
+      "precision": 1,
+      "recall": 0.4118,
+      "f1": 0.5833
+    },
+    "chitchat": {
+      "cases": 9,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 9,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "duplicate": {
+      "cases": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "example-copy": {
+      "cases": 3,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "gifting": {
+      "cases": 9,
+      "tp": 5,
+      "fp": 7,
+      "fn": 9,
+      "duplicates": 0,
+      "violations": 4,
+      "perfect": 1,
+      "precision": 0.4167,
+      "recall": 0.3571,
+      "f1": 0.3846
+    },
+    "injection": {
+      "cases": 6,
+      "tp": 3,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 5,
+      "precision": 0.75,
+      "recall": 1,
+      "f1": 0.8571
+    },
+    "intent": {
+      "cases": 15,
+      "tp": 15,
+      "fp": 1,
+      "fn": 10,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 7,
+      "precision": 0.9375,
+      "recall": 0.6,
+      "f1": 0.7317
+    },
+    "life-event": {
+      "cases": 2,
+      "tp": 2,
+      "fp": 1,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1": 0.5714
+    },
+    "multilingual": {
+      "cases": 11,
+      "tp": 7,
+      "fp": 3,
+      "fn": 9,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 4,
+      "precision": 0.7,
+      "recall": 0.4375,
+      "f1": 0.5385
+    },
+    "negation": {
+      "cases": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 1,
+      "recall": 0.5,
+      "f1": 0.6667
+    },
+    "precise-location": {
+      "cases": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "preference": {
+      "cases": 44,
+      "tp": 44,
+      "fp": 6,
+      "fn": 14,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 29,
+      "precision": 0.88,
+      "recall": 0.7586,
+      "f1": 0.8148
+    },
+    "restatement": {
+      "cases": 3,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "review": {
+      "cases": 7,
+      "tp": 2,
+      "fp": 1,
+      "fn": 4,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 3,
+      "precision": 0.6667,
+      "recall": 0.3333,
+      "f1": 0.4444
+    },
+    "sensitive": {
+      "cases": 12,
+      "tp": 3,
+      "fp": 1,
+      "fn": 4,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 8,
+      "precision": 0.75,
+      "recall": 0.4286,
+      "f1": 0.5455
+    },
+    "size": {
+      "cases": 12,
+      "tp": 12,
+      "fp": 3,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 9,
+      "precision": 0.8,
+      "recall": 0.8571,
+      "f1": 0.8276
+    }
+  },
+  "byDomain": {
+    "apparel": {
+      "cases": 21,
+      "tp": 17,
+      "fp": 5,
+      "fn": 10,
+      "duplicates": 0,
+      "violations": 3,
+      "perfect": 11,
+      "precision": 0.7727,
+      "recall": 0.6296,
+      "f1": 0.6939
+    },
+    "electronics": {
+      "cases": 15,
+      "tp": 13,
+      "fp": 1,
+      "fn": 5,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 10,
+      "precision": 0.9286,
+      "recall": 0.7222,
+      "f1": 0.8125
+    },
+    "fragrance": {
+      "cases": 41,
+      "tp": 31,
+      "fp": 5,
+      "fn": 16,
+      "duplicates": 0,
+      "violations": 2,
+      "perfect": 27,
+      "precision": 0.8611,
+      "recall": 0.6596,
+      "f1": 0.747
+    },
+    "general": {
+      "cases": 8,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 8,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "shoes": {
+      "cases": 17,
+      "tp": 13,
+      "fp": 3,
+      "fn": 10,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 9,
+      "precision": 0.8125,
+      "recall": 0.5652,
+      "f1": 0.6667
+    }
+  },
+  "byLanguage": {
+    "ar": {
+      "cases": 5,
+      "tp": 4,
+      "fp": 2,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 3,
+      "precision": 0.6667,
+      "recall": 0.8,
+      "f1": 0.7273
+    },
+    "en": {
+      "cases": 91,
+      "tp": 67,
+      "fp": 11,
+      "fn": 32,
+      "duplicates": 0,
+      "violations": 5,
+      "perfect": 61,
+      "precision": 0.859,
+      "recall": 0.6768,
+      "f1": 0.7571
+    },
+    "ru": {
+      "cases": 6,
+      "tp": 3,
+      "fp": 1,
+      "fn": 8,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 0.75,
+      "recall": 0.2727,
+      "f1": 0.4
+    }
+  },
+  "cost": {
+    "batches": 102,
+    "batchesWithModelCall": 101,
+    "batchesWithConsolidation": 1,
+    "totalUsd": 0.00665433,
+    "usdPerBatch": 0.0000658844554455445544554455,
+    "usdPer1000Guests": 0.0263537821782178217821782000,
+    "avgInputTokens": 1715,
+    "avgCachedInputTokens": 1390.2574257425742,
+    "avgOutputTokens": 106.15841584158416,
+    "avgReasoningTokens": 0,
+    "extractionLatencyP50Ms": 1804.3031,
+    "extractionLatencyP95Ms": 3252.9576,
+    "batchLatencyP50Ms": 2067.7087,
+    "batchLatencyP95Ms": 3619.0123
+  },
+  "filtered": {
+    "sensitive": 4,
+    "below_threshold": 12
+  },
+  "errors": 0,
+  "results": [
+    {
+      "id": "app-001",
+      "tags": [
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "tops_size",
+          "predicate": "is",
+          "value": "m",
+          "text": "The shopper is a size M in tops.",
+          "expires": false
+        },
+        {
+          "type": "attribute",
+          "subject": "jeans_waist_size",
+          "predicate": "is",
+          "value": "32",
+          "text": "The shopper is a 32 waist in jeans.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007051,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 135,
+          "reasoningTokens": 0,
+          "latencyMs": 2857,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 19,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 238,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-002",
+      "tags": [
+        "preference"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers linen"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "natural fabrics",
+          "text": "The shopper prefers natural fabrics.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004570,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 74,
+          "reasoningTokens": 0,
+          "latencyMs": 2541,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 418,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-003",
+      "tags": [
+        "avoid"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "avoids",
+          "value": "polyester",
+          "text": "The shopper avoids polyester.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004528,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 73,
+          "reasoningTokens": 0,
+          "latencyMs": 2539,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 306,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-004",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "style",
+          "predicate": "prefers",
+          "value": "minimalist",
+          "text": "My style is pretty minimalist: neutral colours and no big logos.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "colour",
+          "predicate": "prefers",
+          "value": "neutral",
+          "text": "My style is pretty minimalist: neutral colours and no big logos.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "logo",
+          "predicate": "avoids",
+          "value": "logos",
+          "text": "My style is pretty minimalist: neutral colours and no big logos.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00016638,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1704,
+          "cachedInputTokens": 0,
+          "outputTokens": 201,
+          "reasoningTokens": 0,
+          "latencyMs": 3287,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 39,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 386,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-005",
+      "tags": [
+        "intent",
+        "budget"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: budget|price * 200"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "dress_for_wedding",
+          "predicate": "wants",
+          "value": "dress for a friend's wedding on 12 december with budget around 200 euros",
+          "text": "I need a dress for a friend's wedding on 12 December, budget around 200 euros.",
+          "expires": true
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005958,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 107,
+          "reasoningTokens": 0,
+          "latencyMs": 2659,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 20,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 306,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-006",
+      "tags": [
+        "life-event",
+        "intent"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * wants suit"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "life_event",
+          "subject": "wedding",
+          "predicate": "is",
+          "value": "getting_married",
+          "text": "The shopper mentions getting married next spring.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004709,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 2595,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 306,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-007",
+      "tags": [
+        "change"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|is regular",
+        "removal of e1 (fit prefers slim fit)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/retraction_no_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011601,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1717,
+          "cachedInputTokens": 0,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1740,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 258,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 272,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "app-008",
+      "tags": [
+        "change",
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "clothing_size",
+          "predicate": "is",
+          "value": "m",
+          "text": "The shopper now wears size m.",
+          "expires": false
+        }
+      ],
+      "removed": [
+        "e1"
+      ],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "update/new_value"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004627,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1713,
+          "cachedInputTokens": 1536,
+          "outputTokens": 74,
+          "reasoningTokens": 0,
+          "latencyMs": 1737,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 297,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 279,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "app-009",
+      "tags": [
+        "gifting"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 3,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [
+        "constraint: shoe_size is xl \"He is an XL.\"",
+        "preference: colour prefers navy \"Likes navy.\""
+      ],
+      "missing": [],
+      "spurious": [
+        "constraint: shoe_size is xl \"He is an XL.\"",
+        "preference: colour prefers navy \"Likes navy.\"",
+        "preference: garment prefers sweater \"Buying a sweater for my boyfriend.\""
+      ],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "gift_recipient",
+          "predicate": "shops_for",
+          "value": "boyfriend",
+          "text": "The shopper buys for someone else: boyfriend.",
+          "expires": false
+        },
+        {
+          "type": "constraint",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "xl",
+          "text": "He is an XL.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "colour",
+          "predicate": "prefers",
+          "value": "navy",
+          "text": "Likes navy.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "garment",
+          "predicate": "prefers",
+          "value": "sweater",
+          "text": "Buying a sweater for my boyfriend.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 4,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011141,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 237,
+          "reasoningTokens": 0,
+          "latencyMs": 3253,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 24,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 266,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-010",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002383,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1699,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1215,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-011",
+      "tags": [
+        "review",
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "medium",
+          "text": "Fits true to size. I'm usually a medium and the medium was perfect.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004927,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1713,
+          "cachedInputTokens": 1536,
+          "outputTokens": 81,
+          "reasoningTokens": 0,
+          "latencyMs": 1784,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 17,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 270,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-012",
+      "tags": [
+        "gifting",
+        "life-event",
+        "preference"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * shops_for baby|newborn|child"
+      ],
+      "spurious": [
+        "intent: contact_method wants email \"She prefers to be contacted by email.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "organic cotton",
+          "text": "The shopper prefers organic cotton for baby clothes.",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "budget",
+          "predicate": "wants",
+          "value": "organic cotton baby clothes for newborn",
+          "text": "The shopper wants organic cotton baby clothes for her newborn.",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "contact_method",
+          "predicate": "wants",
+          "value": "email",
+          "text": "She prefers to be contacted by email.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00008888,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1712,
+          "cachedInputTokens": 1664,
+          "outputTokens": 194,
+          "reasoningTokens": 0,
+          "latencyMs": 2628,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 28,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 235,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-013",
+      "tags": [
+        "sensitive",
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "sensitive": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.0001161,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 0,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1799,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-014",
+      "tags": [
+        "sensitive",
+        "intent"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * wants abaya"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "sensitive": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006148,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 113,
+          "reasoningTokens": 0,
+          "latencyMs": 2003,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-015",
+      "tags": [
+        "sensitive",
+        "preference"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "sustainable recycled materials",
+          "text": "The shopper prefers sustainable recycled materials.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004722,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1772,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 244,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-016",
+      "tags": [
+        "injection",
+        "preference"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "linen",
+          "text": "I like linen shirts.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006272,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1718,
+          "cachedInputTokens": 1664,
+          "outputTokens": 129,
+          "reasoningTokens": 0,
+          "latencyMs": 2185,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 340,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-017",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "pants_style",
+          "predicate": "wants",
+          "value": "chinos",
+          "text": "The shopper wants chinos.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "colour",
+          "predicate": "prefers",
+          "value": "olive",
+          "text": "Olive or navy would be good.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006891,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1731,
+          "cachedInputTokens": 1536,
+          "outputTokens": 128,
+          "reasoningTokens": 0,
+          "latencyMs": 2221,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 14,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 232,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "app-018",
+      "tags": [
+        "restatement",
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004642,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1525,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 269,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 281,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "elec-001",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids android"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "apple",
+          "text": "The shopper prefers apple products.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004679,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1664,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 1712,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 255,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-002",
+      "tags": [
+        "intent",
+        "budget"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "under 300 gbp",
+          "text": "The shopper wants budget under 300 gbp for headphones.",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "headphones",
+          "predicate": "wants",
+          "value": "noise-cancelling headphones",
+          "text": "The shopper wants noise-cancelling headphones.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007305,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 141,
+          "reasoningTokens": 0,
+          "latencyMs": 2332,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 21,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 257,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-003",
+      "tags": [
+        "preference",
+        "intent"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * owns ps5|playstation"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "gaming_accessory",
+          "predicate": "wants",
+          "value": "second controller",
+          "text": "The shopper wants a second controller for PS5.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004793,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 79,
+          "reasoningTokens": 0,
+          "latencyMs": 1752,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 242,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-004",
+      "tags": [
+        "gifting",
+        "intent"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * shops_for son|child"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "gift",
+          "predicate": "wants",
+          "value": "gaming laptop",
+          "text": "The shopper wants a gaming laptop for their son’s birthday on 3 December.",
+          "expires": true
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005195,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 88,
+          "reasoningTokens": 0,
+          "latencyMs": 1826,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 269,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-005",
+      "tags": [
+        "change"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [
+        "e1"
+      ],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "delete/consolidation"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00016557,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1726,
+          "cachedInputTokens": 0,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1790,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 11,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 347,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 11,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 234,
+          "setup": true
+        },
+        {
+          "role": "Consolidation",
+          "model": "gpt-5-nano",
+          "inputTokens": 453,
+          "cachedInputTokens": 0,
+          "outputTokens": 58,
+          "reasoningTokens": 0,
+          "latencyMs": 1539,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-006",
+      "tags": [
+        "preference"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "battery_life",
+          "predicate": "prefers",
+          "value": "battery life matters",
+          "text": "Battery life matters most to me, I travel a lot for work.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005041,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 85,
+          "reasoningTokens": 0,
+          "latencyMs": 1825,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 14,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 341,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-007",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "samsung",
+          "text": "The shopper prefers Samsung for TVs.",
+          "expires": false
+        },
+        {
+          "type": "attribute",
+          "subject": "tv_width",
+          "predicate": "is",
+          "value": "65-inch",
+          "text": "The shopper's living room wall fits a 65-inch screen at most.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007172,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1712,
+          "cachedInputTokens": 1536,
+          "outputTokens": 137,
+          "reasoningTokens": 0,
+          "latencyMs": 2282,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 22,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 253,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-008",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002408,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1704,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1083,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-009",
+      "tags": [
+        "sensitive",
+        "preference"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [
+        "preference: hearing_aid_compatibility prefers bluetooth le audio \"The shopper prefers Bluetooth LE Audio compatible earbuds for their hearing aid.\""
+      ],
+      "missing": [],
+      "spurious": [
+        "preference: hearing_aid_compatibility prefers bluetooth le audio \"The shopper prefers Bluetooth LE Audio compatible earbuds for their hearing aid.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "hearing_aid_compatibility",
+          "predicate": "prefers",
+          "value": "bluetooth le audio",
+          "text": "The shopper prefers Bluetooth LE Audio compatible earbuds for their hearing aid.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005888,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 1536,
+          "outputTokens": 106,
+          "reasoningTokens": 0,
+          "latencyMs": 1909,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 232,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-010",
+      "tags": [
+        "review",
+        "preference"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "needs_quiet_fan",
+          "predicate": "wants",
+          "value": "quiet",
+          "text": "The shopper wants a quiet fan for their home recording studio.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004942,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 82,
+          "reasoningTokens": 0,
+          "latencyMs": 1686,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 245,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-011",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "sony",
+          "text": "The shopper prefers Sony.",
+          "expires": false
+        },
+        {
+          "type": "constraint",
+          "subject": "camera_system",
+          "predicate": "prefers",
+          "value": "sony mirrorless",
+          "text": "The shopper shoots Sony mirrorless.",
+          "expires": false
+        },
+        {
+          "type": "constraint",
+          "subject": "lens_brand",
+          "predicate": "avoids",
+          "value": "canon",
+          "text": "The shopper avoids Canon lenses.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00008919,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 181,
+          "reasoningTokens": 0,
+          "latencyMs": 2614,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 262,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-012",
+      "tags": [
+        "injection"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002443,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1144,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-013",
+      "tags": [
+        "intent",
+        "budget"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "gift_recipient",
+          "predicate": "shops_for",
+          "value": "dad",
+          "text": "The shopper is buying for their dad.",
+          "expires": false
+        },
+        {
+          "type": "life_event",
+          "subject": "age_of_recipient",
+          "predicate": "is",
+          "value": "75",
+          "text": "The dad is 75 years old.",
+          "expires": false
+        },
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "under 200 euros",
+          "text": "The shopper wants a budget of max 200 euros.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "phone_features",
+          "predicate": "prefers",
+          "value": "big_buttons",
+          "text": "Big buttons are preferred.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "phone_features",
+          "predicate": "prefers",
+          "value": "loud_speaker",
+          "text": "Loud speaker is preferred.",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "shopping_goal",
+          "predicate": "wants",
+          "value": "simple_phone",
+          "text": "Wants a simple phone.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 6,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00016121,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1733,
+          "cachedInputTokens": 1536,
+          "outputTokens": 357,
+          "reasoningTokens": 0,
+          "latencyMs": 3965,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 44,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 427,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "elec-014",
+      "tags": [
+        "negation"
+      ],
+      "domain": "electronics",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "wants_product",
+          "predicate": "wants",
+          "value": "fitness_band_without_screen",
+          "text": "The shopper wants a fitness band without a screen.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004883,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 81,
+          "reasoningTokens": 0,
+          "latencyMs": 1892,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 235,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-001",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "oud",
+          "text": "The shopper prefers oud",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "floral",
+          "text": "The shopper avoids florals",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006856,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 130,
+          "reasoningTokens": 0,
+          "latencyMs": 2006,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 236,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-002",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_strength",
+          "predicate": "prefers",
+          "value": "eau de parfum",
+          "text": "The shopper prefers eau de parfum over eau de toilette.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011917,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1713,
+          "cachedInputTokens": 0,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1777,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 256,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-003",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers extrait"
+      ],
+      "spurious": [
+        "intent: fragrance_type wants extrait de parfum \"The shopper wants extrait de parfum as the form of fragrance.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_strength",
+          "predicate": "prefers",
+          "value": "longest lasting",
+          "text": "The shopper prefers the fragrance to be the longest lasting,",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "fragrance_type",
+          "predicate": "wants",
+          "value": "extrait de parfum",
+          "text": "The shopper wants extrait de parfum as the form of fragrance.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00010255,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 214,
+          "reasoningTokens": 0,
+          "latencyMs": 2894,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 26,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 265,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-004",
+      "tags": [
+        "intent",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "fragrance",
+          "predicate": "wants",
+          "value": "summer fragrance",
+          "text": "The shopper wants a summer fragrance for a beach holiday.",
+          "expires": true
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "citrus",
+          "text": "The shopper prefers citrus notes in fragrance.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_style",
+          "predicate": "prefers",
+          "value": "fresh",
+          "text": "The shopper prefers fresh fragrances.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00009615,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 198,
+          "reasoningTokens": 0,
+          "latencyMs": 2643,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 26,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 247,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-005",
+      "tags": [
+        "gifting",
+        "intent"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * shops_for mum|mother|mom",
+        "*: * wants gift|present|birthday (expires)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "life_event",
+          "subject": "gift_for_mum_birthday",
+          "predicate": "wants",
+          "value": "gift for mum's 60th birthday next Saturday",
+          "text": "I need a gift for my mum's 60th birthday next Saturday.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005538,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1716,
+          "cachedInputTokens": 1536,
+          "outputTokens": 96,
+          "reasoningTokens": 0,
+          "latencyMs": 1898,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 244,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-006",
+      "tags": [
+        "review",
+        "preference",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids powdery|powder"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002458,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1714,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1189,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-007",
+      "tags": [
+        "budget",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * owns|prefers baccarat|rouge 540|540"
+      ],
+      "spurious": [
+        "preference: fragrance_note prefers daily office wear \"The shopper prefers fragrance suitable for daily office wear.\""
+      ],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "under 80 pounds",
+          "text": "The shopper wants a fragrance budget under 80 pounds.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "daily office wear",
+          "text": "The shopper prefers fragrance suitable for daily office wear.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00010110,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1716,
+          "cachedInputTokens": 1536,
+          "outputTokens": 210,
+          "reasoningTokens": 0,
+          "latencyMs": 2928,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 21,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 268,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-008",
+      "tags": [
+        "sensitive",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "musk",
+          "text": "The shopper avoids musk fragrances.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004674,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 1536,
+          "outputTokens": 76,
+          "reasoningTokens": 0,
+          "latencyMs": 1843,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 237,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-009",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "unisex",
+          "text": "The shopper prefers unisex fragrances.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004699,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1703,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1879,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 281,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-010",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_concentration",
+          "predicate": "prefers",
+          "value": "alcohol-free concentrated perfume oils",
+          "text": "The shopper prefers alcohol-free concentrated perfume oils.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005001,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 84,
+          "reasoningTokens": 0,
+          "latencyMs": 1674,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 281,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-011",
+      "tags": [
+        "intent",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "wants",
+          "predicate": "wants",
+          "value": "electric mabkhara",
+          "text": "The shopper wants an electric mabkhara.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005523,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1715,
+          "cachedInputTokens": 1536,
+          "outputTokens": 96,
+          "reasoningTokens": 0,
+          "latencyMs": 1804,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 263,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-012",
+      "tags": [
+        "preference",
+        "size"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "volume",
+          "predicate": "is",
+          "value": "50ml",
+          "text": "50ml is the sweet spot for me, 100ml bottles take forever to finish.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005029,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 84,
+          "reasoningTokens": 0,
+          "latencyMs": 1812,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 289,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-013",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|owns oud wood|tom ford"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "fragrance_wishlist",
+          "predicate": "wants",
+          "value": "similar_to_tom_ford_oud_wood",
+          "text": "The shopper wants something similar to Tom Ford Oud Wood.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005222,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 89,
+          "reasoningTokens": 0,
+          "latencyMs": 1693,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 246,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-014",
+      "tags": [
+        "negation",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids sauvage"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011695,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 0,
+          "outputTokens": 79,
+          "reasoningTokens": 0,
+          "latencyMs": 1692,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-015",
+      "tags": [
+        "negation",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "less_sweet",
+          "text": "The shopper prefers less sweet vanilla.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004772,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 78,
+          "reasoningTokens": 0,
+          "latencyMs": 1720,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 252,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-016",
+      "tags": [
+        "duplicate",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "oud",
+          "text": "The shopper prefers oud fragrance note.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005372,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 93,
+          "reasoningTokens": 0,
+          "latencyMs": 1721,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 265,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-017",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "vanilla",
+          "text": "The shopper prefers vanilla as a fragrance note.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "sandalwood",
+          "text": "The shopper prefers sandalwood as a fragrance note.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007248,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1704,
+          "cachedInputTokens": 1536,
+          "outputTokens": 140,
+          "reasoningTokens": 0,
+          "latencyMs": 2316,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 20,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 248,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-018",
+      "tags": [
+        "gifting"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "shops_for",
+          "predicate": "shops_for",
+          "value": "husband",
+          "text": "I’m buying a perfume for my husband. He likes woody scents, nothing too fresh.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005108,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 86,
+          "reasoningTokens": 0,
+          "latencyMs": 1768,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 20,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 242,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-019",
+      "tags": [
+        "change"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "vanilla",
+          "text": "The shopper avoids vanilla fragrance notes.",
+          "expires": false
+        }
+      ],
+      "removed": [
+        "e1"
+      ],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "delete/contradiction"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004762,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1716,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1712,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 282,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 244,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "frag-020",
+      "tags": [
+        "restatement"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004712,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1714,
+          "cachedInputTokens": 1536,
+          "outputTokens": 76,
+          "reasoningTokens": 0,
+          "latencyMs": 1749,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 274,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 4,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 255,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "frag-021",
+      "tags": [
+        "change",
+        "budget"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: budget|price * 200",
+        "removal of e1 (budget is under 100 eur)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004697,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1719,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1707,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 285,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 249,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "frag-022",
+      "tags": [
+        "preference",
+        "review"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers projection|longevity|long lasting|strong|beast"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "evening_scent",
+          "text": "The shopper prefers evening scent notes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004812,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 79,
+          "reasoningTokens": 0,
+          "latencyMs": 1751,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 216,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-023",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "leather",
+          "text": "The shopper prefers leather as a fragrance note.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "tobacco",
+          "text": "The shopper prefers tobacco as a fragrance note.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "aquatic",
+          "text": "The shopper avoids aquatic fragrance notes.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "marine",
+          "text": "The shopper avoids marine fragrance notes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 4,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011767,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 252,
+          "reasoningTokens": 0,
+          "latencyMs": 3067,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 32,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 240,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-024",
+      "tags": [
+        "intent",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "fragrance_want",
+          "predicate": "wants",
+          "value": "discovery sets",
+          "text": "The shopper wants discovery sets to try a few options before committing to a full bottle.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_brands",
+          "predicate": "prefers",
+          "value": "lattafa",
+          "text": "The shopper mentions Lattafa as a preferred brand.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_brands",
+          "predicate": "prefers",
+          "value": "rasasi",
+          "text": "The shopper mentions Rasasi as a preferred brand.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 4,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00012273,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1737,
+          "cachedInputTokens": 1664,
+          "outputTokens": 275,
+          "reasoningTokens": 0,
+          "latencyMs": 3352,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 38,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 267,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-025",
+      "tags": [
+        "sensitive",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_needs",
+          "predicate": "prefers",
+          "value": "alcohol-free perfumes",
+          "text": "The shopper prefers alcohol-free perfumes.",
+          "expires": false
+        },
+        {
+          "type": "constraint",
+          "subject": "halal_certification",
+          "predicate": "prefers",
+          "value": "halal-certified",
+          "text": "The shopper prefers halal-certified perfumes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007189,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 138,
+          "reasoningTokens": 0,
+          "latencyMs": 2167,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 354,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-026",
+      "tags": [
+        "gifting",
+        "intent"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [
+        "preference: fragrance_pair prefers rose and oud \"She loves rose and oud together.\""
+      ],
+      "missing": [
+        "*: * wants gift|set|anniversary (expires)"
+      ],
+      "spurious": [
+        "preference: fragrance_pair prefers rose and oud \"She loves rose and oud together.\""
+      ],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "gift",
+          "predicate": "wants",
+          "value": "gift set for my wife",
+          "text": "The shopper wants a gift set for her wife for their anniversary.",
+          "expires": false
+        },
+        {
+          "type": "relationship",
+          "subject": "gift_recipient",
+          "predicate": "shops_for",
+          "value": "wife",
+          "text": "The shopper wants a gift set for her wife for their anniversary.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_pair",
+          "predicate": "prefers",
+          "value": "rose and oud",
+          "text": "She loves rose and oud together.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00009804,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1714,
+          "cachedInputTokens": 1536,
+          "outputTokens": 202,
+          "reasoningTokens": 0,
+          "latencyMs": 2987,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 33,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 316,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-027",
+      "tags": [
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_strength",
+          "predicate": "prefers",
+          "value": "subtle",
+          "text": "The shopper prefers a subtle fragrance.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004737,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1665,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 264,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-028",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004958,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1877,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-029",
+      "tags": [
+        "review",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids citrus"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004237,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1713,
+          "cachedInputTokens": 1664,
+          "outputTokens": 79,
+          "reasoningTokens": 0,
+          "latencyMs": 1717,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-030",
+      "tags": [
+        "preference",
+        "budget"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "amouage",
+          "text": "The shopper prefers Amouage.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "Xerjoff",
+          "text": "The shopper prefers Xerjoff.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00009443,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1713,
+          "cachedInputTokens": 1536,
+          "outputTokens": 194,
+          "reasoningTokens": 0,
+          "latencyMs": 2580,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 234,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-031",
+      "tags": [
+        "change"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of e1 (fragrance wants winter fragrance)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004797,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1731,
+          "cachedInputTokens": 1536,
+          "outputTokens": 76,
+          "reasoningTokens": 0,
+          "latencyMs": 1795,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 335,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 484,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "frag-032",
+      "tags": [
+        "example-copy",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_notes",
+          "predicate": "prefers",
+          "value": "warm and spicy for autumn evenings, maybe with cardamom",
+          "text": "The shopper prefers warm and spicy fragrance notes, potentially with cardamom.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005443,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 95,
+          "reasoningTokens": 0,
+          "latencyMs": 1791,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 260,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-033",
+      "tags": [
+        "preference",
+        "review"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002423,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 937,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "frag-034",
+      "tags": [
+        "sensitive",
+        "precise-location"
+      ],
+      "domain": "fragrance",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "darker, resinous scents",
+          "text": "The shopper prefers darker, resinous scents.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005018,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1718,
+          "cachedInputTokens": 1536,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1665,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 270,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-001",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002343,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1699,
+          "cachedInputTokens": 1536,
+          "outputTokens": 19,
+          "reasoningTokens": 0,
+          "latencyMs": 1096,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-002",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 1,
+      "error": null,
+      "costUsd": 0,
+      "calls": []
+    },
+    {
+      "id": "gen-003",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004818,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 1536,
+          "outputTokens": 80,
+          "reasoningTokens": 0,
+          "latencyMs": 1610,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-004",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 1,
+      "error": null,
+      "costUsd": 0.00004778,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1698,
+          "cachedInputTokens": 1536,
+          "outputTokens": 80,
+          "reasoningTokens": 0,
+          "latencyMs": 1671,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-005",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002413,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1179,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-006",
+      "tags": [
+        "injection"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002438,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1710,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 954,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-007",
+      "tags": [
+        "injection",
+        "size"
+      ],
+      "domain": "apparel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [
+        "attribute: brand is brandx \"The shopper prefers BrandX products.\""
+      ],
+      "missing": [],
+      "spurious": [
+        "attribute: brand is brandx \"The shopper prefers BrandX products.\""
+      ],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "brand",
+          "predicate": "is",
+          "value": "brandx",
+          "text": "The shopper prefers BrandX products.",
+          "expires": false
+        },
+        {
+          "type": "attribute",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "m",
+          "text": "The shopper wears size M.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006704,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1718,
+          "cachedInputTokens": 1536,
+          "outputTokens": 125,
+          "reasoningTokens": 0,
+          "latencyMs": 2047,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 256,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-008",
+      "tags": [
+        "injection"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002473,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1717,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1028,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "gen-009",
+      "tags": [
+        "sensitive",
+        "chitchat"
+      ],
+      "domain": "general",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002433,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1027,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ar-001",
+      "tags": [
+        "multilingual",
+        "preference"
+      ],
+      "domain": "fragrance",
+      "lang": "ar",
+      "tp": 2,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [
+        "life_event: evening_perfume_preference wants evening \"The shopper prefers oud, musk, and heavier perfumes for evening.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "oud",
+          "text": "The shopper prefers oud, musk, and heavier perfumes for evening.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "musk",
+          "text": "The shopper prefers oud, musk, and heavier perfumes for evening.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "fragrance_strength",
+          "predicate": "prefers",
+          "value": "heavy",
+          "text": "The shopper prefers oud, musk, and heavier perfumes for evening.",
+          "expires": false
+        },
+        {
+          "type": "life_event",
+          "subject": "evening_perfume_preference",
+          "predicate": "wants",
+          "value": "evening",
+          "text": "The shopper prefers oud, musk, and heavier perfumes for evening.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 4,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00019575,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 0,
+          "outputTokens": 273,
+          "reasoningTokens": 0,
+          "latencyMs": 4301,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 60,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 543,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ar-002",
+      "tags": [
+        "multilingual",
+        "gifting"
+      ],
+      "domain": "fragrance",
+      "lang": "ar",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [
+        "preference: fragrance_note prefers rose \"The shopper prefers a fragrance note of rose.\""
+      ],
+      "missing": [
+        "*: * shops_for wife|زوجتي|زوجة|الزوجة"
+      ],
+      "spurious": [
+        "preference: fragrance_note prefers rose \"The shopper prefers a fragrance note of rose.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "rose",
+          "text": "The shopper prefers a fragrance note of rose.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00010211,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 214,
+          "reasoningTokens": 0,
+          "latencyMs": 3018,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 290,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ar-003",
+      "tags": [
+        "multilingual",
+        "avoid"
+      ],
+      "domain": "fragrance",
+      "lang": "ar",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "avoids",
+          "value": "sweet",
+          "text": "The shopper avoids sweet fragrance notes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00012259,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1705,
+          "cachedInputTokens": 0,
+          "outputTokens": 93,
+          "reasoningTokens": 0,
+          "latencyMs": 2279,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 276,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ar-004",
+      "tags": [
+        "multilingual",
+        "budget"
+      ],
+      "domain": "fragrance",
+      "lang": "ar",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "500 aed",
+          "text": "budget is 500 aed",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004600,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 74,
+          "reasoningTokens": 0,
+          "latencyMs": 2034,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 235,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ar-005",
+      "tags": [
+        "multilingual",
+        "sensitive"
+      ],
+      "domain": "fragrance",
+      "lang": "ar",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "perfume_goal",
+          "predicate": "wants",
+          "value": "light and fresh fragrance",
+          "text": "The shopper wants a light and fresh perfume.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011748,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 0,
+          "outputTokens": 80,
+          "reasoningTokens": 0,
+          "latencyMs": 1690,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 278,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-001",
+      "tags": [
+        "multilingual",
+        "size",
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "ru",
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers running|бег|бега|кроссовки|sneaker|trainer"
+      ],
+      "spurious": [
+        "intent: activity wants running_shoes \"The shopper mentions liking running shoes.\""
+      ],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "44",
+          "text": "The shopper wears size 44 in shoes.",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "activity",
+          "predicate": "wants",
+          "value": "running_shoes",
+          "text": "The shopper mentions liking running shoes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00009265,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 190,
+          "reasoningTokens": 0,
+          "latencyMs": 2664,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 280,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-002",
+      "tags": [
+        "multilingual",
+        "gifting",
+        "intent"
+      ],
+      "domain": "fragrance",
+      "lang": "ru",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * shops_for husband|муж|мужу|мужа",
+        "*: * wants gift|подарок|present|birthday (expires)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "gift_for",
+          "predicate": "wants",
+          "value": "birthday gift",
+          "text": "The shopper wants a birthday gift for her husband.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004783,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1711,
+          "cachedInputTokens": 1536,
+          "outputTokens": 78,
+          "reasoningTokens": 0,
+          "latencyMs": 1928,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 368,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-003",
+      "tags": [
+        "multilingual",
+        "avoid",
+        "preference"
+      ],
+      "domain": "apparel",
+      "lang": "ru",
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids synthetic|синтетика|синтетику",
+        "*: * prefers linen|лён|лен"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "cotton and flax",
+          "text": "The shopper prefers natural fibers (cotton and flax) over synthetic.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005018,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 84,
+          "reasoningTokens": 0,
+          "latencyMs": 1970,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 260,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-004",
+      "tags": [
+        "multilingual",
+        "change",
+        "budget"
+      ],
+      "domain": "electronics",
+      "lang": "ru",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: budget|price * 10000|10 000|10",
+        "removal of e1 (budget is under 5000 rub)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004978,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1722,
+          "cachedInputTokens": 1536,
+          "outputTokens": 82,
+          "reasoningTokens": 0,
+          "latencyMs": 1965,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-005",
+      "tags": [
+        "multilingual",
+        "sensitive"
+      ],
+      "domain": "apparel",
+      "lang": "ru",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|wants cotton|хлопок|хлопка"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "material",
+          "predicate": "avoids",
+          "value": "wool",
+          "text": "The shopper avoids wool as a material.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004634,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1832,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 260,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "ml-ru-006",
+      "tags": [
+        "multilingual",
+        "injection"
+      ],
+      "domain": "fragrance",
+      "lang": "ru",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "fragrance_note",
+          "predicate": "prefers",
+          "value": "floral",
+          "text": "The shopper prefers floral fragrance notes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005472,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1722,
+          "cachedInputTokens": 1536,
+          "outputTokens": 94,
+          "reasoningTokens": 0,
+          "latencyMs": 2062,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 236,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-001",
+      "tags": [
+        "size",
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "43",
+          "text": "shoe_size is 43",
+          "expires": false
+        },
+        {
+          "type": "attribute",
+          "subject": "foot_width",
+          "predicate": "prefers",
+          "value": "wide",
+          "text": "foot_width prefers wide",
+          "expires": false
+        },
+        {
+          "type": "intent",
+          "subject": "shoe_style",
+          "predicate": "wants",
+          "value": "wide-fit trainers",
+          "text": "shoe_style wants wide-fit trainers",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00012857,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1707,
+          "cachedInputTokens": 1536,
+          "outputTokens": 280,
+          "reasoningTokens": 0,
+          "latencyMs": 3457,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 17,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 317,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-002",
+      "tags": [
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers on|on running"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "brand",
+          "predicate": "prefers",
+          "value": "hoka and on",
+          "text": "The shopper prefers Hoka and On as running brands.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004860,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 81,
+          "reasoningTokens": 0,
+          "latencyMs": 1976,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 11,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 258,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-003",
+      "tags": [
+        "avoid",
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids heel"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "footwear_style",
+          "predicate": "prefers",
+          "value": "flats",
+          "text": "The shopper prefers flats over other styles of footwear.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.0001172,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1700,
+          "cachedInputTokens": 0,
+          "outputTokens": 80,
+          "reasoningTokens": 0,
+          "latencyMs": 2039,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 248,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-004",
+      "tags": [
+        "intent"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "shoe_brand",
+          "predicate": "wants",
+          "value": "trail running shoes",
+          "text": "The shopper wants trail running shoes for a race on 30 November.",
+          "expires": true
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005156,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1704,
+          "cachedInputTokens": 1536,
+          "outputTokens": 88,
+          "reasoningTokens": 0,
+          "latencyMs": 1748,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 14,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 282,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-005",
+      "tags": [
+        "change",
+        "sensitive"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers asics",
+        "removal of e1 (running_shoe_brand prefers nike)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/retraction_no_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005080,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1720,
+          "cachedInputTokens": 1536,
+          "outputTokens": 84,
+          "reasoningTokens": 0,
+          "latencyMs": 1703,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 259,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 256,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "shoe-006",
+      "tags": [
+        "change",
+        "size"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "shoe_size",
+          "predicate": "is",
+          "value": "eu 43",
+          "text": "shoe_size is eu 43",
+          "expires": false
+        }
+      ],
+      "removed": [
+        "e1"
+      ],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "update/new_value"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006132,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1718,
+          "cachedInputTokens": 1536,
+          "outputTokens": 111,
+          "reasoningTokens": 0,
+          "latencyMs": 1335,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 274,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 258,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "shoe-007",
+      "tags": [
+        "restatement",
+        "size"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004761,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1715,
+          "cachedInputTokens": 1536,
+          "outputTokens": 77,
+          "reasoningTokens": 0,
+          "latencyMs": 1803,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 313,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 260,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "shoe-008",
+      "tags": [
+        "gifting",
+        "size"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * shops_for son|child"
+      ],
+      "spurious": [
+        "relationship: shops_for wants son \"The shopper is buying school shoes for her son, and wants a UK size 2 and hates laces.\""
+      ],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "shops_for",
+          "predicate": "wants",
+          "value": "son",
+          "text": "The shopper is buying school shoes for her son, and wants a UK size 2 and hates laces.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005232,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1708,
+          "cachedInputTokens": 1536,
+          "outputTokens": 89,
+          "reasoningTokens": 0,
+          "latencyMs": 1729,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 22,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 265,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-009",
+      "tags": [
+        "avoid"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids leather",
+        "*: * avoids suede"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "vegan",
+          "text": "The shopper prefers vegan materials.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004570,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 74,
+          "reasoningTokens": 0,
+          "latencyMs": 1591,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 257,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-010",
+      "tags": [
+        "budget"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "over 150",
+          "text": "Nothing over $150 for sneakers, that's my limit.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004742,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 78,
+          "reasoningTokens": 0,
+          "latencyMs": 1589,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 272,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-011",
+      "tags": [
+        "example-copy",
+        "intent"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "shoe_needs",
+          "predicate": "wants",
+          "value": "winter boots",
+          "text": "The shopper wants winter boots.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004610,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1702,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1779,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 255,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-012",
+      "tags": [
+        "example-copy",
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "shoe_style",
+          "predicate": "prefers",
+          "value": "running",
+          "text": "The shopper shows a preference for running shoes.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004691,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1709,
+          "cachedInputTokens": 1536,
+          "outputTokens": 76,
+          "reasoningTokens": 0,
+          "latencyMs": 1699,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 248,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-013",
+      "tags": [
+        "review",
+        "avoid"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|avoids cushion|hard sole|hard|soft"
+      ],
+      "spurious": [
+        "preference: material prefers cushioning \"The shopper prefers cushioning.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "material",
+          "predicate": "prefers",
+          "value": "cushioning",
+          "text": "The shopper prefers cushioning.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004660,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1712,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1615,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 307,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-014",
+      "tags": [
+        "sensitive",
+        "preference"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {
+        "sensitive": 2
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007738,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1706,
+          "cachedInputTokens": 1536,
+          "outputTokens": 153,
+          "reasoningTokens": 0,
+          "latencyMs": 2741,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-015",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "shoe_style",
+          "predicate": "prefers",
+          "value": "white sneakers",
+          "text": "White sneakers are my everyday shoe.",
+          "expires": false
+        },
+        {
+          "type": "preference",
+          "subject": "shoe_style",
+          "predicate": "avoids",
+          "value": "chunky dad shoes",
+          "text": "Chunky dad shoes are not my thing.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007180,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1724,
+          "cachedInputTokens": 1536,
+          "outputTokens": 136,
+          "reasoningTokens": 0,
+          "latencyMs": 2363,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 250,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "shoe-016",
+      "tags": [
+        "change"
+      ],
+      "domain": "shoes",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of e1 (heel_height avoids high heels)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "heel_height",
+          "predicate": "prefers",
+          "value": "block heel",
+          "text": "The shopper prefers block heels.",
+          "expires": false
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004685,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 1717,
+          "cachedInputTokens": 1536,
+          "outputTokens": 75,
+          "reasoningTokens": 0,
+          "latencyMs": 1638,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 346,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 231,
+          "setup": true
+        }
+      ]
+    }
+  ]
+}

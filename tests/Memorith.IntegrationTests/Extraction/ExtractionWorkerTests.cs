@@ -21,7 +21,7 @@ namespace Memorith.IntegrationTests.Extraction;
 /// </summary>
 public class ExtractionWorkerTests(PostgresFixture postgres)
 {
-    private const string ExtractionActor = "fake-extraction/extraction.v1";
+    private const string ExtractionActor = "fake-extraction/" + PromptLibrary.Extraction;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

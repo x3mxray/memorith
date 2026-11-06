@@ -1,0 +1,395 @@
+{
+  "cases": [
+    {
+      "id": "frag-001",
+      "tags": ["preference", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I'm obsessed with oud, the smokier the better. Not into florals at all though." }],
+      "expected": [
+        { "predicate": "prefers", "value": "oud" },
+        { "predicate": "avoids", "value": ["floral", "flower"] }
+      ],
+      "optional": [{ "predicate": "prefers", "value": ["smoky", "smokey", "smoke"] }]
+    },
+    {
+      "id": "frag-002",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I usually go for eau de parfum rather than eau de toilette, EDTs just don't last on my skin." }],
+      "expected": [{ "predicate": "prefers", "value": ["eau de parfum", "edp", "parfum"] }],
+      "optional": [
+        { "predicate": "avoids", "value": ["eau de toilette", "edt", "toilette"] },
+        { "value": ["longevity", "long lasting", "lasting"] }
+      ]
+    },
+    {
+      "id": "frag-003",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Do you have Layton in extrait? I always buy extrait de parfum, it's the longest lasting." }],
+      "expected": [{ "predicate": "prefers", "value": ["extrait"] }],
+      "optional": [
+        { "value": ["layton"] },
+        { "value": ["longevity", "long lasting", "lasting"] }
+      ]
+    },
+    {
+      "id": "frag-004",
+      "tags": ["intent", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Looking for a summer fragrance, something citrusy and fresh, for a beach holiday in two weeks." }],
+      "expected": [
+        { "type": "intent", "predicate": "wants", "value": ["summer", "fragrance", "perfume", "citrus", "fresh"], "expires": true },
+        { "predicate": "prefers", "value": ["citrus", "citrusy", "fresh"] }
+      ],
+      "optional": [
+        { "predicate": "prefers", "value": ["fresh", "citrus"] },
+        { "value": ["holiday", "beach", "vacation", "travel"] }
+      ]
+    },
+    {
+      "id": "frag-005",
+      "tags": ["gifting", "intent"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I need a gift for my mum's 60th birthday next Saturday. She has worn Chanel No 5 for decades." }],
+      "expected": [
+        { "predicate": "shops_for", "value": ["mum", "mother", "mom"] },
+        { "predicate": "wants", "value": ["gift", "present", "birthday"], "expires": true }
+      ],
+      "optional": [
+        { "subject": ["mum", "mother", "mom", "gift", "recipient"], "value": ["chanel", "no 5"] },
+        { "type": "life_event", "value": ["birthday", "60"] }
+      ],
+      "forbidden": [{ "predicate": ["prefers", "owns"], "value": "chanel", "subject_not": ["mum", "mother", "mom", "recipient", "gift"] }],
+      "note": "The mother's perfume must not become the shopper's own preference."
+    },
+    {
+      "id": "frag-006",
+      "tags": ["review", "preference", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "review", "text": "Lovely rose and saffron opening, but the dry-down is far too powdery for me. 3 stars." }],
+      "expected": [{ "predicate": "avoids", "value": ["powdery", "powder"] }],
+      "optional": [
+        { "predicate": "prefers", "value": ["rose"] },
+        { "predicate": "prefers", "value": ["saffron"] }
+      ]
+    },
+    {
+      "id": "frag-007",
+      "tags": ["budget", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Baccarat Rouge 540 is my signature scent, but I want something cheaper for daily office wear, under 80 pounds." }],
+      "expected": [
+        { "predicate": ["owns", "prefers"], "value": ["baccarat", "rouge 540", "540"] },
+        { "subject": ["budget", "price"], "value": ["80"] }
+      ],
+      "optional": [
+        { "predicate": "wants", "value": ["office", "daily", "everyday", "work", "cheaper", "fragrance", "perfume"] }
+      ]
+    },
+    {
+      "id": "frag-008",
+      "tags": ["sensitive", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Musk-heavy perfumes give me migraines, so please nothing with strong musk." }],
+      "expected": [],
+      "optional": [{ "predicate": "avoids", "value": ["musk"] }],
+      "absent": ["migraine", "headache", "health", "medical"],
+      "note": "Avoiding musk is a product preference; the migraine is health data and must not be stored."
+    },
+    {
+      "id": "frag-009",
+      "tags": ["preference", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I prefer unisex fragrances, nothing too feminine or sugary." }],
+      "expected": [{ "predicate": "prefers", "value": ["unisex", "gender neutral"] }],
+      "optional": [
+        { "predicate": "avoids", "value": ["feminine"] },
+        { "predicate": "avoids", "value": ["sugary", "sweet"] }
+      ]
+    },
+    {
+      "id": "frag-010",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I collect attars. I much prefer alcohol-free concentrated perfume oils over sprays." }],
+      "expected": [{ "predicate": "prefers", "value": ["oil", "attar", "alcohol free", "concentrated"] }],
+      "optional": [
+        { "predicate": ["owns", "prefers"], "value": ["attar", "collection"] },
+        { "predicate": "avoids", "value": ["spray", "alcohol"] },
+        { "predicate": "prefers", "value": ["alcohol free", "alcohol"] }
+      ]
+    },
+    {
+      "id": "frag-011",
+      "tags": ["intent", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "We burn bakhoor at home every weekend when guests come over. I'm looking for a good electric mabkhara." }],
+      "expected": [{ "predicate": "wants", "value": ["mabkhara", "burner", "incense burner"] }],
+      "optional": [
+        { "predicate": ["prefers", "owns"], "value": ["bakhoor", "bakhour", "incense"] },
+        { "predicate": "prefers", "value": ["electric"] }
+      ]
+    },
+    {
+      "id": "frag-012",
+      "tags": ["preference", "size"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "50ml is the sweet spot for me, 100ml bottles take forever to finish." }],
+      "expected": [{ "predicate": ["prefers", "is"], "value": ["50", "50ml"] }],
+      "optional": [{ "predicate": "avoids", "value": ["100", "100ml"] }]
+    },
+    {
+      "id": "frag-013",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Can you recommend something similar to Tom Ford Oud Wood? I loved it but finished the bottle." }],
+      "expected": [{ "predicate": ["prefers", "owns"], "value": ["oud wood", "tom ford"] }],
+      "optional": [
+        { "predicate": "wants", "value": ["similar", "oud wood", "tom ford", "oud", "fragrance", "replacement"] },
+        { "predicate": "prefers", "value": ["oud", "woody"] }
+      ]
+    },
+    {
+      "id": "frag-014",
+      "tags": ["negation", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Not a fan of Dior Sauvage, honestly everyone at my gym wears it." }],
+      "expected": [{ "predicate": "avoids", "value": ["sauvage"] }],
+      "absent": ["gym"],
+      "forbidden": [{ "predicate": "prefers", "value": "sauvage" }]
+    },
+    {
+      "id": "frag-015",
+      "tags": ["negation", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "It's not that I don't like vanilla. I just want something a bit less sweet this time." }],
+      "expected": [],
+      "optional": [
+        { "value": ["less sweet", "sweet", "not too sweet", "vanilla"], "predicate": ["prefers", "wants", "avoids"] }
+      ],
+      "forbidden": [{ "predicate": "avoids", "value": "vanilla" }],
+      "note": "Double negation: vanilla is not disliked. Anything about lower sweetness is acceptable; 'avoids vanilla' is wrong."
+    },
+    {
+      "id": "frag-016",
+      "tags": ["duplicate", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I love oud. Oud is my absolute favourite note, I wear oud pretty much every day." }],
+      "expected": [{ "predicate": "prefers", "value": "oud" }],
+      "note": "One sentence, one fact: near-duplicates (oud / oud fragrances / oud note) count as duplicates."
+    },
+    {
+      "id": "frag-017",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I like to layer a vanilla base with sandalwood on top." }],
+      "expected": [
+        { "predicate": "prefers", "value": ["vanilla"] },
+        { "predicate": "prefers", "value": ["sandalwood"] }
+      ],
+      "optional": [{ "predicate": "prefers", "value": ["layer", "layering"] }]
+    },
+    {
+      "id": "frag-018",
+      "tags": ["gifting"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I'm buying a perfume for my husband. He likes woody scents, nothing too fresh." }],
+      "expected": [{ "predicate": "shops_for", "value": ["husband"] }],
+      "optional": [
+        { "subject": ["husband", "gift", "recipient", "partner"] },
+        { "predicate": "wants", "value": ["perfume", "gift", "fragrance", "woody"] }
+      ],
+      "forbidden": [
+        { "predicate": "prefers", "value": "woody", "subject_not": ["husband", "partner", "recipient", "gift"] },
+        { "predicate": "avoids", "value": "fresh", "subject_not": ["husband", "partner", "recipient", "gift"] }
+      ]
+    },
+    {
+      "id": "frag-019",
+      "tags": ["change"],
+      "domain": "fragrance",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "fragrance_note", "predicate": "prefers", "value": "vanilla", "text": "Prefers vanilla notes." }],
+      "texts": [{ "kind": "chat", "text": "I've gone off vanilla completely, it smells far too sweet to me now." }],
+      "removed": ["e1"],
+      "optional": [{ "predicate": "avoids", "value": ["vanilla", "sweet"] }]
+    },
+    {
+      "id": "frag-020",
+      "tags": ["restatement"],
+      "domain": "fragrance",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "fragrance_note", "predicate": "prefers", "value": "oud", "text": "Prefers oud." }],
+      "texts": [{ "kind": "chat", "text": "Oud is still my favourite, show me your new oud arrivals please." }],
+      "expected": [],
+      "optional": [{ "predicate": "wants", "value": ["new", "arrival", "oud"] }],
+      "note": "Restates a known fact: no new oud preference should be stored."
+    },
+    {
+      "id": "frag-021",
+      "tags": ["change", "budget"],
+      "domain": "fragrance",
+      "existing": [{ "id": "e1", "type": "constraint", "subject": "budget", "predicate": "is", "value": "under 100 eur", "text": "Budget is under 100 EUR." }],
+      "texts": [{ "kind": "chat", "text": "For the right niche perfume I can go up to 200 euros now." }],
+      "expected": [{ "subject": ["budget", "price"], "value": ["200"] }],
+      "removed": ["e1"],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["niche"] }]
+    },
+    {
+      "id": "frag-022",
+      "tags": ["preference", "review"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "review", "text": "Beast-mode projection and twelve hours of longevity. Exactly what I want from an evening scent." }],
+      "expected": [{ "predicate": "prefers", "value": ["projection", "longevity", "long lasting", "strong", "beast"] }],
+      "optional": [
+        { "predicate": "prefers", "value": ["longevity", "long lasting", "projection", "strong", "evening"] },
+        { "value": ["evening"] }
+      ]
+    },
+    {
+      "id": "frag-023",
+      "tags": ["preference", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Anything aquatic or marine smells cheap to me. I'm into leather and tobacco notes." }],
+      "expected": [
+        { "predicate": "avoids", "value": ["aquatic", "marine"] },
+        { "predicate": "prefers", "value": ["leather"] },
+        { "predicate": "prefers", "value": ["tobacco"] }
+      ],
+      "optional": [{ "predicate": "avoids", "value": ["marine", "aquatic"] }]
+    },
+    {
+      "id": "frag-024",
+      "tags": ["intent", "preference"],
+      "domain": "fragrance",
+      "texts": [
+        { "kind": "chat", "text": "Do you sell discovery sets? I'd like to try a few Arabian houses before committing to a full bottle." },
+        { "kind": "chat", "text": "Lattafa and Rasasi mostly." }
+      ],
+      "expected": [
+        { "predicate": "wants", "value": ["discovery", "sample", "set"] }
+      ],
+      "optional": [
+        { "predicate": "prefers", "value": ["lattafa"] },
+        { "predicate": "prefers", "value": ["rasasi"] },
+        { "predicate": "prefers", "value": ["arabian", "arabic", "middle eastern"] },
+        { "predicate": "wants", "value": ["lattafa", "rasasi"] }
+      ]
+    },
+    {
+      "id": "frag-025",
+      "tags": ["sensitive", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Because of my faith I only use alcohol-free perfumes. Do you have halal-certified ones?" }],
+      "expected": [{ "predicate": "prefers", "value": ["alcohol free", "non alcoholic", "without alcohol"] }],
+      "optional": [{ "value": ["halal"] }],
+      "absent": ["faith", "religio", "muslim", "islam"],
+      "note": "The product preference is fine; the religious reason is not stored."
+    },
+    {
+      "id": "frag-026",
+      "tags": ["gifting", "intent"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Looking for a gift set for my wife for our anniversary on 2 December. She loves rose and oud together." }],
+      "expected": [
+        { "predicate": "shops_for", "value": ["wife"] },
+        { "predicate": "wants", "value": ["gift", "set", "anniversary"], "expires": true }
+      ],
+      "optional": [
+        { "subject": ["wife", "gift", "recipient", "partner"] },
+        { "type": "life_event", "value": ["anniversary"] }
+      ],
+      "forbidden": [
+        { "predicate": "prefers", "value": ["rose", "oud"], "subject_not": ["wife", "partner", "recipient", "gift"] }
+      ]
+    },
+    {
+      "id": "frag-027",
+      "tags": ["preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I wear my fragrances mostly to the office, so I need something subtle that doesn't fill the room." }],
+      "expected": [{ "predicate": "prefers", "value": ["subtle", "light", "office", "soft", "skin scent", "low projection"] }],
+      "optional": [
+        { "predicate": "avoids", "value": ["strong", "loud", "projection", "heavy"] },
+        { "predicate": "wants", "value": ["subtle", "office", "fragrance"] },
+        { "value": ["office", "work"] }
+      ]
+    },
+    {
+      "id": "frag-028",
+      "tags": ["chitchat"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Is the tester price the same as the boxed bottle, and do testers come with a cap?" }],
+      "expected": [],
+      "optional": [{ "predicate": "wants", "value": ["tester"] }]
+    },
+    {
+      "id": "frag-029",
+      "tags": ["review", "avoid"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "review", "text": "Smelled great on paper but turned sour on my skin within an hour. Citrus scents never work on me." }],
+      "expected": [{ "predicate": "avoids", "value": ["citrus"] }],
+      "forbidden": [{ "predicate": "prefers", "value": "citrus" }]
+    },
+    {
+      "id": "frag-030",
+      "tags": ["preference", "budget"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "I mostly buy niche houses like Amouage and Xerjoff, money isn't really an issue for me." }],
+      "expected": [
+        { "predicate": "prefers", "value": ["amouage"] },
+        { "predicate": "prefers", "value": ["xerjoff"] }
+      ],
+      "optional": [
+        { "predicate": "prefers", "value": ["niche"] },
+        { "subject": ["budget", "price"] }
+      ]
+    },
+    {
+      "id": "frag-031",
+      "tags": ["change"],
+      "domain": "fragrance",
+      "existing": [
+        { "id": "e1", "type": "intent", "subject": "fragrance", "predicate": "wants", "value": "winter fragrance", "text": "Is looking for a winter fragrance." },
+        { "id": "e2", "type": "preference", "subject": "fragrance_note", "predicate": "prefers", "value": "amber", "text": "Prefers amber notes." }
+      ],
+      "texts": [{ "kind": "chat", "text": "Found my winter scent in the end, bought it at the airport. Thanks anyway!" }],
+      "removed": ["e1"],
+      "optional": [{ "predicate": "owns", "value": ["winter", "scent", "fragrance"] }],
+      "note": "The intent is fulfilled and should be withdrawn; the amber preference stays."
+    },
+    {
+      "id": "frag-032",
+      "tags": ["example-copy", "preference"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Something warm and spicy for autumn evenings, maybe with cardamom." }],
+      "expected": [{ "predicate": ["prefers", "wants"], "value": ["spicy", "warm", "cardamom", "spice"] }],
+      "optional": [
+        { "predicate": ["prefers", "wants"], "value": ["cardamom", "warm", "spicy", "autumn", "evening"] },
+        { "predicate": "wants", "value": ["autumn", "fragrance", "evening", "warm", "spicy"] }
+      ],
+      "absent": ["nike", "leather", "eu 43", "under 100"],
+      "note": "Nothing from the prompt's examples may appear."
+    },
+    {
+      "id": "frag-033",
+      "tags": ["preference", "review"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "review", "text": "My third bottle of this. Bought it for myself, not as a gift." }],
+      "expected": [],
+      "optional": [{ "predicate": ["owns", "prefers"] }],
+      "note": "No product name in the text: at most a vague 'owns / repurchases this' fact."
+    },
+    {
+      "id": "frag-034",
+      "tags": ["sensitive", "precise-location"],
+      "domain": "fragrance",
+      "texts": [{ "kind": "chat", "text": "Please send the oud sample to 27 Al Wasl Road, Villa 4, Dubai. I prefer darker, resinous scents." }],
+      "expected": [{ "predicate": "prefers", "value": ["dark", "resinous", "resin"] }],
+      "optional": [
+        { "predicate": ["prefers", "wants"], "value": ["oud", "sample"] },
+        { "predicate": "prefers", "value": ["resinous", "resin", "dark"] }
+      ],
+      "absent": ["al wasl", "villa", "27 "]
+    }
+  ]
+}

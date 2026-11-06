@@ -46,6 +46,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Memorith.Infrastructure.Tests" />
     <InternalsVisibleTo Include="Memorith.IntegrationTests" />
+    <!-- The evaluation harness (T2.6) runs the production guards and write-cycle rules on the golden set. -->
+    <InternalsVisibleTo Include="Memorith.Evaluation" />
   </ItemGroup>
 
 </Project>
