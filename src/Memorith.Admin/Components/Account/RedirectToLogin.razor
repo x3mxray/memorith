@@ -1,0 +1,9 @@
+@inject NavigationManager Navigation
+
+@code {
+    // Interactive navigation to a protected page without a session (static requests are redirected by the cookie handler).
+    protected override void OnInitialized() =>
+        Navigation.NavigateTo(
+            $"{AdminIdentityExtensions.LoginPath}?ReturnUrl={Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri))}",
+            forceLoad: true);
+}

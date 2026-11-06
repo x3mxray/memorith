@@ -20,6 +20,12 @@
     <!-- MIT. OpenAPI document generation for minimal APIs (AddOpenApi / MapOpenApi). -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
   </ItemGroup>
+  <ItemGroup Label="Admin">
+    <!-- MIT. ASP.NET Core Identity on EF Core: admin accounts in the admin_identity schema (ADR-0013). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
+    <!-- MIT. Optional company sign-in (Admin:Sso:Enabled); brings Microsoft.IdentityModel.* (MIT). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.14" />
+  </ItemGroup>
   <ItemGroup Label="Caching">
     <!-- MIT. HybridCache (L1 in memory + any IDistributedCache as L2), ADR-0006. -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />

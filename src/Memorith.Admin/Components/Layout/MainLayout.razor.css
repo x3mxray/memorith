@@ -18,3 +18,48 @@
         right: 0.75rem;
         top: 0.5rem;
     }
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid #ddd;
+    font-family: system-ui, sans-serif;
+}
+
+.topbar .brand {
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+}
+
+.topbar nav {
+    display: flex;
+    gap: 1rem;
+    flex: 1;
+}
+
+.topbar .session {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.topbar .session form {
+    margin: 0;
+}
+
+.topbar .link {
+    background: none;
+    border: none;
+    color: #0b5cad;
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+}
+
+main {
+    padding: 1rem 1.25rem;
+    font-family: system-ui, sans-serif;
+}

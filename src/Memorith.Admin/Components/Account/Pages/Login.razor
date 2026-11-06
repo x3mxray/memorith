@@ -1,0 +1,114 @@
+@page "/account/login"
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@inject SignInManager<AdminUser> SignInManager
+@inject NavigationManager Navigation
+@inject IOptions<AdminSsoOptions> Sso
+
+<PageTitle>Sign in · Memorith Admin</PageTitle>
+
+<section class="account">
+    <h1>Sign in</h1>
+
+    @if (_message is not null)
+    {
+        <p role="alert" class="alert">@_message</p>
+    }
+
+    <EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label>
+            User name
+            <InputText @bind-Value="Input.UserName" autocomplete="username" autofocus />
+        </label>
+        <label>
+            Password
+            <InputText type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+        </label>
+        <button type="submit">Sign in</button>
+    </EditForm>
+
+    @if (Sso.Value.Enabled)
+    {
+        <form method="post" action="@AccountEndpoints.ExternalLoginPath" class="sso">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@LocalUrl.OrHome(ReturnUrl)" />
+            <button type="submit">@Sso.Value.DisplayName</button>
+        </form>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "login", Name = "Input")]
+    private InputModel? Form { get; set; }
+
+    private InputModel Input => Form ??= new();
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            // Start clean: drop a half-finished company sign-in.
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        _message = Error switch
+        {
+            "no-role" => "Your company account has no Memorith role. Ask an administrator for access.",
+            "name-taken" => "A local account already uses your company user name. Ask an administrator.",
+            "locked" => "This account is locked.",
+            "external-failed" => "Company sign-in failed. Try again.",
+            _ => null,
+        };
+    }
+
+    private async Task SignInAsync()
+    {
+        var result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, isPersistent: false, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl));
+        }
+        else if (result.RequiresTwoFactor)
+        {
+            Navigation.NavigateTo($"/account/login-2fa?ReturnUrl={Uri.EscapeDataString(LocalUrl.OrHome(ReturnUrl))}");
+        }
+        else if (result.IsLockedOut)
+        {
+            _message = "This account is locked after too many failed attempts. Try again later.";
+        }
+        else if (result.IsNotAllowed)
+        {
+            _message = "This account is not allowed to sign in.";
+        }
+        else
+        {
+            _message = "Invalid user name or password.";
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

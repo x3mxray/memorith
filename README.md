@@ -74,10 +74,27 @@ What starts, in order:
 | `migrator` | `Memorith.Workers migrate`: applies the EF Core migrations, then exits. Everything below waits for it to finish with exit code 0 |
 | `api` | `Memorith.Api` on http://localhost:5125 (https://localhost:7204) |
 | `workers` | `Memorith.Workers` in normal mode |
-| `admin` | `Memorith.Admin` on http://localhost:5285 (https://localhost:7037) |
+| `admin-migrator` | `Memorith.Admin migrate`: applies the admin identity migrations (schema `admin_identity`) after `migrator`, optionally creates the first admin (below), then exits. `admin` waits for it |
+| `admin` | `Memorith.Admin` on http://localhost:5285 (https://localhost:7037); every page needs a staff sign-in |
 | `valkey` | Only with `UseValkey=true` (see below), data in the volume `memorith-valkey-data` |
 
 Every service exposes `/health/live` (the process is up) and `/health/ready` (all checks, database included). The Postgres password is generated on the first run and kept in the AppHost user-secrets (`Parameters:postgres-password`), so it stays valid for the data volume. If you delete those user-secrets, also delete the volume: `docker volume rm memorith-postgres-data`.
+
+**Signing in to Admin.** The easiest way to get a first account is to give the AppHost a password; `admin-migrator` then creates the user `admin` (role Admin) once, if it doesn't exist, and never changes its password afterwards:
+
+```bash
+dotnet user-secrets set "Parameters:admin-password" "<at least 12 chars, upper, lower, digit>" --project src/Memorith.AppHost
+dotnet user-secrets set "Parameters:admin-user" "alice" --project src/Memorith.AppHost    # optional, default "admin"
+```
+
+Then open the `admin` URL from the dashboard and sign in. Two-factor sign-in with an authenticator app can be turned on from your user name in the top bar. Other accounts (or one without the AppHost) come from `seed-admin`, pointed at the database (copy `ConnectionStrings__memorith` from the `admin` resource's environment in the dashboard):
+
+```bash
+export ConnectionStrings__memorith="Host=127.0.0.1;Port=<port>;Username=postgres;Password=<password>;Database=memorith"
+dotnet run --project src/Memorith.Admin -- seed-admin --user bob --role Editor                 # prompts twice for the password
+printf '%s\n' "$PASSWORD" | dotnet run --project src/Memorith.Admin -- seed-admin --user ci --role Viewer --password-stdin
+MEMORITH_ADMIN_PASSWORD="$PASSWORD" dotnet run --project src/Memorith.Admin -- seed-admin --user dpo --role PrivacyOfficer
+```
 
 ### Switches
 

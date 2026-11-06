@@ -1,18 +1,36 @@
+using Memorith.Admin.Commands;
 using Memorith.Admin.Components;
+using Memorith.Admin.Identity;
 using Memorith.Infrastructure.Caching;
 using Memorith.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+
+// Staff accounts, sign-in, roles and policies (ADR-0013). The store is the admin_identity schema, which only this
+// process references.
+builder.AddMemorithAdminIdentity();
+
+// `Memorith.Admin migrate`: apply the admin identity migrations (and the optional first admin), then exit.
+// The AppHost runs it as `admin-migrator` after `Memorith.Workers migrate`.
+if (args is [MigrateCommand.Name, ..])
+{
+    return await MigrateCommand.RunAsync(builder.Build(), CommandConsole.System).ConfigureAwait(false);
+}
+
+// `Memorith.Admin seed-admin --user <name> [--role <role>]... [--password-stdin]`: create a staff account, then exit.
+if (args is [SeedAdminCommand.Name, ..])
+{
+    return await SeedAdminCommand.RunAsync(builder.Build(), args, CommandConsole.System).ConfigureAwait(false);
+}
+
 builder.AddMemorithCaching();
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -25,11 +43,17 @@ app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
     branch => branch.UseHttpsRedirection());
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
+// Everything requires a signed-in staff member (fallback policy) except what is marked anonymous here and the
+// login, two-factor, access-denied, error and not-found pages.
 app.MapDefaultEndpoints();
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
+app.MapAccountEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.Run();
+await app.RunAsync().ConfigureAwait(false);
+return 0;

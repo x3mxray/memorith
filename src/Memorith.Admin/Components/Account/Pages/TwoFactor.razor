@@ -1,0 +1,149 @@
+@page "/account/two-factor"
+@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<AdminUser> UserManager
+@inject SignInManager<AdminUser> SignInManager
+
+<PageTitle>Two-factor sign-in · Memorith Admin</PageTitle>
+
+<section class="account">
+    <h1>Two-factor sign-in</h1>
+
+    @if (_message is not null)
+    {
+        <p role="alert" class="alert">@_message</p>
+    }
+
+    @if (_recoveryCodes is not null)
+    {
+        <p>Two-factor sign-in is on. Store these recovery codes somewhere safe; each works once and they are not shown again.</p>
+        <ul class="codes">
+            @foreach (var recoveryCode in _recoveryCodes)
+            {
+                <li><code>@recoveryCode</code></li>
+            }
+        </ul>
+    }
+    else if (_enabled)
+    {
+        <p>Two-factor sign-in with an authenticator app is <strong>on</strong>. Recovery codes left: @_recoveryCodesLeft.</p>
+        <form method="post" @onsubmit="DisableAsync" @formname="disable-2fa">
+            <AntiforgeryToken />
+            <button type="submit">Turn off two-factor sign-in</button>
+        </form>
+    }
+    else
+    {
+        <p>Two-factor sign-in is <strong>off</strong>. To turn it on, add this key to an authenticator app (TOTP, 6 digits, 30 seconds), then enter the code it shows.</p>
+        <p>Key: <code class="key">@FormatKey(_sharedKey)</code></p>
+        <p class="hint">Setup URI: <code>@_authenticatorUri</code></p>
+        <EditForm Model="Input" method="post" OnValidSubmit="EnableAsync" FormName="enable-2fa">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <label>
+                Code
+                <InputText @bind-Value="Input.Code" autocomplete="one-time-code" />
+            </label>
+            <button type="submit">Turn on</button>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private const string Issuer = "Memorith Admin";
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "enable-2fa", Name = "Input")]
+    private InputModel? Form { get; set; }
+
+    private InputModel Input => Form ??= new();
+
+    private AdminUser _user = default!;
+    private bool _enabled;
+    private int _recoveryCodesLeft;
+    private string? _sharedKey;
+    private string? _authenticatorUri;
+    private string? _message;
+    private IReadOnlyList<string>? _recoveryCodes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await UserManager.GetUserAsync(HttpContext.User)
+            ?? throw new InvalidOperationException("The signed-in user no longer exists.");
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _enabled = await UserManager.GetTwoFactorEnabledAsync(_user);
+        if (_enabled)
+        {
+            _recoveryCodesLeft = await UserManager.CountRecoveryCodesAsync(_user);
+            return;
+        }
+
+        _sharedKey = await UserManager.GetAuthenticatorKeyAsync(_user);
+        if (string.IsNullOrEmpty(_sharedKey))
+        {
+            await UserManager.ResetAuthenticatorKeyAsync(_user);
+            // The reset changes the security stamp; refresh the cookie so this session stays valid.
+            await SignInManager.RefreshSignInAsync(_user);
+            _sharedKey = await UserManager.GetAuthenticatorKeyAsync(_user);
+        }
+
+        var label = Uri.EscapeDataString($"{Issuer}:{_user.UserName}");
+        _authenticatorUri = $"otpauth://totp/{label}?secret={_sharedKey}&issuer={Uri.EscapeDataString(Issuer)}&digits=6";
+    }
+
+    private async Task EnableAsync()
+    {
+        var code = Input.Code.Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
+        var valid = await UserManager.VerifyTwoFactorTokenAsync(_user, UserManager.Options.Tokens.AuthenticatorTokenProvider, code);
+        if (!valid)
+        {
+            _message = "The code is not valid. Check the key and your device clock, then try again.";
+            return;
+        }
+
+        await UserManager.SetTwoFactorEnabledAsync(_user, true);
+        _recoveryCodes = (await UserManager.GenerateNewTwoFactorRecoveryCodesAsync(_user, 10))?.ToList() ?? [];
+        await SignInManager.RefreshSignInAsync(_user);
+        _enabled = true;
+    }
+
+    private async Task DisableAsync()
+    {
+        await UserManager.SetTwoFactorEnabledAsync(_user, false);
+        await UserManager.ResetAuthenticatorKeyAsync(_user);
+        await SignInManager.RefreshSignInAsync(_user);
+        _message = "Two-factor sign-in is off. The old authenticator key no longer works.";
+        _sharedKey = null;
+        await LoadAsync();
+    }
+
+    private static string FormatKey(string? key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            return string.Empty;
+        }
+
+        var text = new StringBuilder();
+        for (var i = 0; i < key.Length; i += 4)
+        {
+            text.Append(key.AsSpan(i, Math.Min(4, key.Length - i))).Append(' ');
+        }
+
+        return text.ToString().TrimEnd().ToLowerInvariant();
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [StringLength(7, MinimumLength = 6)]
+        public string Code { get; set; } = string.Empty;
+    }
+}

@@ -472,6 +472,8 @@ This is enforced by running the engine with a read-only unit of work and a no-op
 | `PrivacyOfficer` | Erasure and data export (subject access requests) |
 | `Admin` | Admin users, tenants, settings |
 
+Roles don't imply each other, except that every staff role can view guests with PII masked; a person can hold several roles. In code they are the authorization policies `CanView` (any staff role), `CanEdit` (Editor), `CanErase` (PrivacyOfficer) and `CanAdminister` (Admin) in `Memorith.Admin.Identity.AdminPolicies`. `CanView` is also the **fallback policy**: every page and endpoint requires a signed-in staff role unless it is explicitly anonymous (login, two-factor sign-in, access denied, error pages, health probes, static assets).
+
 ### 10.4 Admin authentication
 Details are in [ADR-0013](../adr/0013-admin-authentication.md).
 - **Username and password** through ASP.NET Core Identity (built into .NET, MIT):
@@ -485,6 +487,26 @@ Details are in [ADR-0013](../adr/0013-admin-authentication.md).
   - Backups and encryption at rest are the same as for the rest of Memorith.
 - **Optional company sign-in later:** Entra ID, Keycloak or Okta through OpenID Connect, switched on by configuration, with roles mapped from claims.
 - Shoppers never sign in here; the panel is for staff only.
+
+**Implementation (T3b.1):**
+- **Code:** `AdminIdentityDbContext` (`IdentityDbContext`, snake_case tables `users`, `roles`, `user_roles`, …, roles seeded by the migration) lives in `src/Memorith.Admin/Identity` with its migrations in `Identity/Migrations` and its own history table `admin_identity.__ef_migrations_history`. Nothing else references Memorith.Admin, and an architecture test checks that Api, Workers, Infrastructure and Core don't reference it or ASP.NET Core Identity. Connection string: `ConnectionStrings:admin-identity` if set (another login, or another database), otherwise `ConnectionStrings:memorith`.
+- **Migrations:** `Memorith.Admin migrate` applies them and exits. The AppHost runs it as the `admin-migrator` resource after the main `migrator` (`Memorith.Workers migrate`), and `admin` waits for both. A separate resource keeps the workers free of any admin identity reference. `seed-admin` also applies them before creating an account.
+- **Sign-in:** static server-rendered Blazor pages `/account/login`, `/account/login-2fa` (authenticator code or recovery code) and `/account/two-factor` (turn TOTP on with a shared key and an `otpauth://` URI, get 10 recovery codes; turn it off). Sign-out is a `POST /account/logout` with the antiforgery token. Cookie `memorith.admin`: HttpOnly, SameSite=Lax, 8 h sliding. Interactive circuits re-check the security stamp every 30 minutes, so a locked or changed account loses open tabs too.
+- **Policy from configuration** (`Admin:Identity`, bound to ASP.NET Core `IdentityOptions`): by default a password of at least 12 characters with upper case, lower case, a digit and 4 distinct characters, and a 15-minute lockout after 5 failures (`Admin__Identity__Lockout__MaxFailedAccessAttempts`, `Admin__Identity__Password__RequiredLength`, …).
+- **First admin:** `dotnet run --project src/Memorith.Admin -- seed-admin --user <name> [--role <role>]...` (default role Admin). The password is never a command-line argument: it is read from the first stdin line with `--password-stdin`, then from `MEMORITH_ADMIN_PASSWORD`, then from a masked prompt when a terminal is attached. An existing user is left unchanged (exit 0), so scripts can repeat it. Exit codes: 0 created or already there, 1 failed (e.g. policy), 2 usage. Locally, the AppHost parameter `admin-password` (user-secrets; user `admin-user`, default `admin`) makes `admin-migrator` create the account once.
+- **SSO** (`Admin:Sso`): `Enabled`, `Authority`, `ClientId`, `ClientSecret` (secret store only), `DisplayName`, `Scopes`, `RoleClaimType` (default `roles`), `UserNameClaimType` (default `preferred_username`), `RoleMappings` (external value → Memorith role; values that already are role names map directly), `RequireHttpsMetadata`. Authorization code flow with PKCE, through Identity's external-login cookie. The first sign-in creates a local account linked to the external login (never to an existing local account with the same name). On every sign-in the account's roles are replaced by the mapped roles, and a user with no mapped role is refused. Local accounts keep working for break-glass access.
+
+**Database roles** (Memorith migration `AddDatabaseRoles`, admin migration `AddAdminIdentityGrants`). Both are `NOLOGIN` group roles, created if missing (roles are cluster-wide, so the guard also tolerates a concurrent migration of another database on the same server):
+
+| Role | Gets |
+|---|---|
+| `memorith_app` (API, workers) | `SELECT/INSERT/UPDATE/DELETE` on all tables in `public`, sequences, and default privileges for future tables. Nothing in `admin_identity` (a test proves `SELECT` fails with `42501`) |
+| `memorith_admin` (Admin) | `SELECT` on all of `public` (and future tables); `INSERT, UPDATE` on `memory_fact`, `INSERT` on `fact_audit`, full access to `cache_entry`; full DML on `admin_identity` |
+
+Later tasks add their own grants in the migration that creates the table (e.g. `INSERT` on `admin_access_log` in T3b.2; the Wolverine outbox tables when Admin starts publishing in T3b.3).
+
+How production uses them: the migrators run as the database owner (the role that creates the tables, so the default privileges apply to it). Each service connects with its own login that is a member of one group role, for example `CREATE ROLE memorith_api LOGIN PASSWORD '…' IN ROLE memorith_app;` for Api and Workers, and `CREATE ROLE memorith_admin_web LOGIN PASSWORD '…' IN ROLE memorith_admin;` for Admin. Wolverine creates its `wolverine` schema when the workers start, so the first start needs a login that may create schemas, or the schema must be provisioned by the owner. Locally and in tests everything connects as the container's superuser.
+
 
 ### 10.5 Future: Sitecore Marketplace app
 A small Next.js app built with the Sitecore Marketplace SDK will show a guest's facts inside the SitecoreAI portal. It calls a new read-only `GET /admin/v1/guests/{guestRef}` endpoint, protected by app credentials and scoped per tenant. Every call is written to `admin_access_log`.

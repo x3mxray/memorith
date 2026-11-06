@@ -288,6 +288,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A minimal `Memorith.Admin` page that searches a guest by ref and lists active facts with their provenance.
   - Available only when `ASPNETCORE_ENVIRONMENT=Development` (authentication comes in T3b.1).
 - **Accept:** the bUnit test renders facts; the page returns 404 outside Development.
+- **Note from T3b.1:** authentication now exists, and every Admin page requires a signed-in staff role (fallback policy). Keep that for this page too (no `[AllowAnonymous]`); sign in locally with an account from `seed-admin` or the AppHost `admin-password` parameter.
 
 ---
 
@@ -366,7 +367,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T3b.1 | Admin authentication and roles | T0.4 | F | ⬜ |
+| T3b.1 | Admin authentication and roles | T0.4 | F | ✅ |
 | T3b.2 | Access log and PII masking | T3b.1 | — | ⬜ |
 | T3b.3 | Guest explorer (complete) | T3b.2, T2.7 | G | ⬜ |
 | T3b.4 | Recommendation playground | T3b.2, T3.5 | G | ⬜ |
@@ -384,6 +385,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Accept:**
   - Tests: lockout after N failures; a Viewer can't reach Editor pages.
   - An integration test proves `memorith_app` can't `SELECT` from `admin_identity.*`.
+- **Done:** identity lives only in `src/Memorith.Admin/Identity` (architecture test: Api, Workers, Infrastructure and Core don't reference it); its migrations run through `Memorith.Admin migrate`, the AppHost's `admin-migrator` resource (after `migrator`; optional first admin from the `admin-password` parameter). Policies `CanView` (any staff role, also the fallback policy), `CanEdit`, `CanErase`, `CanAdminister`; roles don't imply each other. DB roles are `NOLOGIN` groups from the Memorith migration `AddDatabaseRoles` plus the admin migration `AddAdminIdentityGrants`. Surprise: a minimal-API POST with no form parameters doesn't enforce antiforgery even with the metadata, so `/account/logout` validates the token itself; and `ServiceDefaults` health endpoints now `AllowAnonymous()`, or the fallback policy would hide them from probes.
 
 ### T3b.2: Access log and PII masking
 - **Do:**
@@ -391,6 +393,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A masking helper applied according to role.
   - A Blazor base component that logs every load of a guest's data.
 - **Accept:** opening a guest page as a Viewer writes a log row and shows masked identifiers.
+- **Note from T3b.1:** grant `INSERT` (only) on `admin_access_log` to `memorith_admin` in the same migration. Use `AdminPolicies` and `AdminRoles` from `Memorith.Admin.Identity`; unmasked view = `CanEdit`. Every page already requires a staff role (fallback policy), so mark only deliberately public pages `[AllowAnonymous]`. When T3b.3 writes facts through the outbox, `memorith_admin` also needs `INSERT` on the Wolverine outbox tables (created at worker startup, so grant them where that schema is provisioned).
 
 ### T3b.3: Guest explorer (complete)
 - **Read:** architecture document §10.1.

@@ -1,6 +1,29 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<header class="topbar">
+    <a class="brand" href="/">Memorith Admin</a>
+    <AuthorizeView>
+        <Authorized>
+            <nav>
+                <a href="/">Home</a>
+                <AuthorizeView Policy="@AdminPolicies.CanAdminister" Context="admin">
+                    <a href="/admin/users">Users</a>
+                </AuthorizeView>
+            </nav>
+            <div class="session">
+                <a href="/account/two-factor" title="Two-factor sign-in">@context.User.Identity?.Name</a>
+                <form method="post" action="/account/logout">
+                    <AntiforgeryToken />
+                    <button type="submit" class="link">Sign out</button>
+                </form>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</header>
+
+<main>
+    @Body
+</main>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
