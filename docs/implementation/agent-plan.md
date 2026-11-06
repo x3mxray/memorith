@@ -313,8 +313,8 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T3.1 | Guest profile builder | T2.4, T1.3 | E | ✅ |
 | T3.2 | Recommendation engine library | T1.3 | E | ✅ |
 | T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ✅ |
-| T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ⬜ |
-| T3.5 | Recommendations endpoint | T3.2, T0.6 | — | ⬜ |
+| T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ✅ |
+| T3.5 | Recommendations endpoint | T3.2, T0.6 | — | ✅ |
 | T3.6 | Optional per-slot LLM rerank | T3.4, T3.5 | — | ⬜ |
 | T3.7 | Offline evaluation and latency test | T3.5 | — | ⬜ |
 
@@ -354,6 +354,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A `SessionStarted` handler in the Recommendation role: load the profile, run the engine for each configured slot, and write to HybridCache with a sliding TTL.
   - Skip the work if a fresh entry already exists.
 - **Accept:** integration tests: after `SessionStarted` the cache has an entry for each slot; a second `SessionStarted` within the TTL doesn't recompute.
+- **Done:** ✅ `SessionStartedWarmUp` → `SessionWarmUp` (Infrastructure/Recommendations, `Recommendation:WarmUp:Enabled`, slots from `Recommendation:Session:Slots`) over the shared `RecommendationSessionCache`; entries `t:{tenant}:reco:{guestId:N}:{slot}:{profileHash}` hold SKUs + scores + explanation key/args only. Surprise: HybridCache has no sliding expiry (it writes L2 with an absolute expiry, so `PostgresDistributedCache`'s sliding support is never reached); the sliding TTL is a rewrite on a hit older than `RefreshAfter` (5 min), which works for every L2, plus a `MaxAge` (24 h) cap. The engine runs its providers in parallel, so each DB provider uses its own DI scope (a `DbContext` is not thread-safe).
 
 ### T3.5: Recommendations endpoint
 - **Do:**
@@ -362,6 +363,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Falls back to `popular_items` when there is no profile, and while the database is degraded.
   - Response contract documented in OpenAPI and shared with the Personalize sample (T4.4).
 - **Accept:** integration tests cover hit, miss, no-profile and out-of-stock removal. The endpoint never calls an `IChatClient` (asserted).
+- **Done:** ✅ `RecommendationReader` (Infrastructure) + `RecommendationsEndpoints` (scope `recommendations:read`, granted by `create-api-key` by default, rate limit `RateLimiting:Recommendations`); `source` = cache / computed / popular, plus `degraded`. An unknown guestRef gets popular items (200), not 404, and is never created. Context neighbours are blended at response time, so the cached slot list stays reusable across pages. Measured in the integration test (Debug, in-process host, Testcontainers Postgres on Docker Desktop, 200 products): cold miss p50 50 ms / p95 61 ms, hit p50 25 ms / p95 35 ms. Inline runs never rerank (`Rerank = false`), whatever the slot says.
 
 ### T3.6: Optional per-slot LLM rerank
 - **Do:**
@@ -369,6 +371,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Cached by the hash of profile plus candidates.
   - Falls back to engine order on timeout or budget exhaustion.
 - **Accept:** with rerank disabled there are zero chat calls; with it enabled, the second identical request is served from the cache.
+- **Note from T3.4/T3.5:** the hook is wired: `AddMemorithRecommendations` builds the engine with any registered `IRecommendationReranker`, so registering one in the Workers (not the API) is enough. Warm-up passes `Rerank = null` (slot setting `Recommendations:...:Rerank:Enabled` decides); the read path's inline miss passes `Rerank = false` because CLAUDE.md forbids an LLM call on the read path. If inline-miss rerank is still wanted, that needs a new ADR first. A reranked list is stored with `Reranked = true` and the read path keeps its order (unless a `context` blend reorders it).
 
 ### T3.7: Offline evaluation and latency test
 - **Do:**
@@ -427,6 +430,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Side-by-side comparison of two configurations.
   - LLM calls use the `Playground` role tag.
 - **Accept:** a **dry-run guarantee test** runs the playground on a real guest and asserts that row counts in every shopper table, the cache and the outbox are unchanged, and that exactly one `admin_access_log` row was added.
+- **Note from T3.4/T3.5:** call `IRecommendationEngine` directly (it writes nothing), not `RecommendationSessionCache` or `RecommendationReader` (they write the session cache and popular-list cache). The DB providers (`AddMemorithRecommendations`) are read-only and open their own scopes; `IProductSnapshotLoader` and `IGuestProfileStore` are the read helpers.
 
 ### T3b.5: Extraction playground and personas
 - **Do:**

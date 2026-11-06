@@ -6,7 +6,8 @@ namespace Memorith.Infrastructure.Caching;
 /// Cache key convention. The cache is shared by all tenants and is not covered by the tenant query
 /// filter, so tenant isolation comes from the key: every tenant-scoped key starts with
 /// <c>t:{tenantId}:</c>, followed by an area and the area's own parts, e.g.
-/// <c>t:6f1c…:reco:session:{sessionId}:{slot}</c>. Global (cross-tenant) keys start with <c>g:</c>.
+/// <c>t:6f1c…:reco:{guestId:N}:{slot}:{profileHash}</c> (the session cache of recommendation lists). Global
+/// (cross-tenant) keys start with <c>g:</c>.
 /// </summary>
 public static class CacheKeys
 {

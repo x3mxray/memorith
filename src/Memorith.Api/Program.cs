@@ -3,11 +3,13 @@ using Memorith.Api.Events;
 using Memorith.Api.Memory;
 using Memorith.Api.OpenApi;
 using Memorith.Api.RateLimiting;
+using Memorith.Api.Recommendations;
 using Memorith.Core.Access;
 using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Intake;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
+using Memorith.Infrastructure.Recommendations;
 using Memorith.ServiceDefaults;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -43,6 +45,9 @@ builder.Services.AddMemorithConsent(builder.Configuration);
 builder.Services.AddMemorithEvents(builder.Configuration);
 builder.Services.AddMemorithMemoryApi(builder.Configuration);
 
+// The read path: the engine (inline compute on a session-cache miss, no LLM), the session cache and the live re-check.
+builder.AddMemorithRecommendations();
+
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -57,6 +62,7 @@ var v1 = app.MapGroup("/v1");
 v1.MapGet("/", () => Results.Ok(new { service = "memorith-api" })).ExcludeFromDescription();
 v1.MapEvents(builder.Configuration);
 v1.MapMemory();
+v1.MapRecommendations();
 
 app.Run();
 

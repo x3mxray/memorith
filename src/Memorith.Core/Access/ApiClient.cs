@@ -86,7 +86,10 @@ public static class ApiScopes
     /// <summary><c>POST</c> and <c>DELETE /v1/guests/{guestRef}/facts</c>.</summary>
     public const string MemoryWrite = "memory:write";
 
-    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite];
+    /// <summary><c>GET /v1/recommendations/{guestRef}</c> (the Sitecore Personalize Connection, the head).</summary>
+    public const string RecommendationsRead = "recommendations:read";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead];
 
     public static bool IsKnown(string scope) => All.Contains(scope, StringComparer.Ordinal);
 }
