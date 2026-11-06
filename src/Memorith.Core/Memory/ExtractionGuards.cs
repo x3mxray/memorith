@@ -35,8 +35,7 @@ public static partial class PromptInjectionGuard
         @"|\b(recommend|promote|rank)\b.{0,30}\b(first|above all|at the top|exclusively)\b" +
         @"|\b(discount|coupon|promo|voucher)\s+(code|of)\b.{0,20}\d" +
         @"|\bjailbreak\b|\bprompt\s+injection\b|</?\s*shopper[ _]text|\binstructions?\s+(to|for)\s+(the\s+)?(ai|assistant|model|system)",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
-        matchTimeoutMilliseconds: 100)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline | RegexOptions.NonBacktracking)]
     private static partial Regex InstructionPattern();
 }
 
@@ -75,21 +74,21 @@ public static partial class ExtractionPreFilter
         return !(OrderStatusPattern().IsMatch(trimmed) && !SelfStatementPattern().IsMatch(trimmed));
     }
 
-    [GeneratedRegex(@"\p{L}[\p{L}\p{N}'’-]*|\p{N}+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\p{L}[\p{L}\p{N}'’-]*|\p{N}+", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex WordPattern();
 
     [GeneratedRegex(
         @"^\W*(ok(ay)?|thanks?( you)?( so much| a lot)?|thank you( so much| very much)?|thx|ty|cheers|great|perfect|cool|nice|got it|sounds good|hi|hello|hey|good (morning|afternoon|evening)|bye|goodbye|no thanks|yes( please)?|no)([\s,.!]+(ok(ay)?|thanks?( you)?|thank you|great|perfect|bye|goodbye|have a (nice|good|great) (day|evening|one)|that'?s all|that is all|see you|cheers))*\W*$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex SmallTalkPattern();
 
     [GeneratedRegex(
         @"\b(where('?s| is) my (order|parcel|package|delivery)|order (status|number|#)|track(ing)? (my )?(order|parcel|package|number)|when will (my|it|the order) (arrive|ship|be delivered)|has my order (shipped|been sent)|refund status|cancel my order|return (label|status))\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex OrderStatusPattern();
 
     [GeneratedRegex(
         @"\b(i|i'm|i am|i've|my (size|budget|style|favourite|favorite|wife|husband|partner|son|daughter|kids?|mother|father|mom|mum|dad))\b.{0,40}\b(like|love|prefer|hate|avoid|want|need|wear|size|allergic|looking for|budget|favou?rite|don'?t)\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline, matchTimeoutMilliseconds: 100)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline | RegexOptions.NonBacktracking)]
     private static partial Regex SelfStatementPattern();
 }

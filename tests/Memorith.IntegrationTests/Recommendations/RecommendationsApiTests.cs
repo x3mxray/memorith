@@ -39,6 +39,7 @@ public sealed class RecommendationsApiFixture(PostgresFixture postgres) : IAsync
 /// <c>GET /v1/recommendations/{guestRef}</c> end to end (T3.5): the real API host on Postgres (session cache L2 in
 /// <c>cache_entry</c>), the TestKit AI fakes (no model is ever called).
 /// </summary>
+[Collection(SerialCollection.Name)]
 public sealed class RecommendationsApiTests(RecommendationsApiFixture fixture) : IClassFixture<RecommendationsApiFixture>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

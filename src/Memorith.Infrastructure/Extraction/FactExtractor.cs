@@ -216,7 +216,7 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
         _ => "text",
     };
 
-    [GeneratedRegex(@"<\s*/?\s*shopper_text[^>]*>?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"<\s*/?\s*shopper_text[^>]*>?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex DelimiterPattern();
 
     private sealed record ExtractionPayload([property: JsonPropertyName("facts")] List<ExtractedFact>? Facts);

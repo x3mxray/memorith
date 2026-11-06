@@ -8,6 +8,7 @@ namespace Memorith.IntegrationTests.AppHost;
 /// <summary>
 /// Starts the whole AppHost (needs Docker) and checks that the services come up healthy.
 /// </summary>
+[Collection(SerialCollection.Name)]
 public class AppHostStartupTests
 {
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);

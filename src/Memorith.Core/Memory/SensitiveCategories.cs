@@ -52,21 +52,21 @@ public static partial class SensitiveCategories
         return null;
     }
 
-    [GeneratedRegex(@"\b(health conditions?|medical|diagnos\w*|disease\w*|illness\w*|disorder\w*|diabet\w*|cancer|asthma|allerg\w*|pregnan\w*|medication\w*|prescription\w*|disabilit\w*|depress\w*|anxiety|adhd|autis\w*|hiv|chemo\w*|surger\w*|hospital\w*|injur\w*|migraine\w*|hearing aids?|maternity)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(health conditions?|medical|diagnos\w*|disease\w*|illness\w*|disorder\w*|diabet\w*|cancer|asthma|allerg\w*|pregnan\w*|medication\w*|prescription\w*|disabilit\w*|depress\w*|anxiety|adhd|autis\w*|hiv|chemo\w*|surger\w*|hospital\w*|injur\w*|migraine\w*|hearing aids?|maternity)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex HealthPattern();
 
-    [GeneratedRegex(@"\b(religio\w*|christian\w*|catholic\w*|protestant\w*|muslim\w*|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|atheis\w*|church|mosque|synagogue)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(religio\w*|christian\w*|catholic\w*|protestant\w*|muslim\w*|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|atheis\w*|church|mosque|synagogue)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex ReligionPattern();
 
-    [GeneratedRegex(@"\b(ethnic\w*|racial)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(ethnic\w*|racial)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex EthnicityPattern();
 
-    [GeneratedRegex(@"\b(sexual\w*|gay|lesbian|bisexual|homosexual|heterosexual|transgender|queer|lgbt\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(sexual\w*|gay|lesbian|bisexual|homosexual|heterosexual|transgender|queer|lgbt\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex SexualOrientationPattern();
 
-    [GeneratedRegex(@"\b(politic\w*|democrat\w*|republican\w*|liberal party|conservative party|labour party|votes? for|voted for|trade union)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(politic\w*|democrat\w*|republican\w*|liberal party|conservative party|labour party|votes? for|voted for|trade union)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex PoliticalPattern();
 
-    [GeneratedRegex(@"\b(home address|street address|lives at|postcode|post code|zip code|zipcode|latitude|longitude|geolocation)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(home address|street address|lives at|postcode|post code|zip code|zipcode|latitude|longitude|geolocation)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex LocationPattern();
 }
