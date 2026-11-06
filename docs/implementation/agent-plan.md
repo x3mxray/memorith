@@ -216,6 +216,8 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T2.5 | Memory API endpoints | T2.3 | — | ✅ |
 | T2.6 | Extraction evaluation harness | T2.4 | — | ✅ |
 | T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
+| T2.8 | `extraction.v3`: who a fact is about (gift recipients) | T2.6 | — | ⬜ |
+| T2.9 | Hold-out golden set (30–50 untouched cases) | T2.6 | — | ⬜ |
 
 ### T2.1: Events API, API keys, consent gate
 - **Read:** architecture document §6.3, §9, §13.
@@ -283,6 +285,17 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Command `evaluation extraction --model <id>`, which reports precision, recall, tokens and $ per 1,000 guests.
 - **Accept:** a report for gpt-5-nano and gpt-5-mini is saved in `docs/evaluation/extraction-<date>.md`, with the model choice recorded in ADR-0004's notes.
 - **Note:** ✅ 102 golden cases ([README](../../tests/Memorith.Evaluation/golden/extraction/README.md)), `extraction` command running the production path in memory (`ExtractionCaseRunner`; scoring unit-tested in `Memorith.Evaluation.Tests`), report [extraction-2026-11-06.md](../evaluation/extraction-2026-11-06.md). nano fails recall (0.59–0.68), so `Extraction` defaults to **gpt-5-mini** with the new default prompt **`extraction.v2`** (P 0.84, R 0.90–0.94, no sensitive/injection leak); about $0.33 spent. Open: gift-recipient tastes stored under plain subjects (needs a schema field, `extraction.v3`), and keyword-guard gaps (`surgery`, `injury`, `migraine`, `hearing aid`, `maternity`).
+
+### T2.8: `extraction.v3`: who a fact is about
+- **Why:** in T2.6, gpt-5-mini with v2 turned a gift recipient's taste ("my wife prefers rose") into the shopper's own fact. This caused most of v2's false positives and all of its violations; two prompt-only attempts did not fix it.
+- **Do:**
+  - Add a field to the extraction schema saying who the fact is about (`self` / `other`, with an optional relation such as `partner` or `child`) in a new `extraction.v3.md`.
+  - Facts about others are either dropped or stored as gifting context (`gifting_for`), not as shopper preferences, so the profile builder (T3.1) never reads them as the shopper's taste.
+- **Accept:** the T2.6 harness shows no gifting violations on mini v3 and precision ≥ 0.85 overall, with recall not lower than v2's.
+
+### T2.9: Hold-out golden set
+- **Do:** write 30–50 new cases that were never used for prompt tuning, in `golden/extraction-holdout/`, and run the chosen configuration on them.
+- **Accept:** the hold-out results are added to the evaluation report. Before the P2 review, the tuned set's numbers are confirmed within run-to-run noise (±0.03), or the gap is explained.
 
 ### T2.7: Admin guest explorer v0 (read-only, development only)
 - **Do:**
