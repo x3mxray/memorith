@@ -9,8 +9,14 @@ namespace Memorith.Infrastructure.Ai;
 /// </summary>
 public static class PromptLibrary
 {
-    /// <summary>The fact extraction prompt (Extraction role).</summary>
-    public const string Extraction = "extraction.v1";
+    /// <summary>
+    /// The fact extraction prompt (Extraction role). v2 since T2.6 (golden-set evaluation,
+    /// docs/evaluation/extraction-2026-11-06.md); <see cref="ExtractionV1"/> is kept for comparison.
+    /// </summary>
+    public const string Extraction = "extraction.v2";
+
+    /// <summary>The first extraction prompt (T2.4), kept so the evaluation can compare versions.</summary>
+    public const string ExtractionV1 = "extraction.v1";
 
     /// <summary>The ambiguous write-cycle decision prompt (Consolidation role).</summary>
     public const string Consolidation = "consolidation.v1";

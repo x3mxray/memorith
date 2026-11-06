@@ -143,7 +143,7 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry)
     /// the neighbours. Without a usable verdict the candidate is added: nothing is lost, and a later cycle can
     /// still merge it.
     /// </summary>
-    private static (FactDecision Decision, string Actor) Resolve(FactDecision ambiguous, ConsolidationVerdict? verdict, string actor)
+    internal static (FactDecision Decision, string Actor) Resolve(FactDecision ambiguous, ConsolidationVerdict? verdict, string actor)
     {
         if (verdict is null)
         {

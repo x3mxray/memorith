@@ -20,6 +20,12 @@
 
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Golden sets (T2.6): read from the output directory. -->
+    <None Update="golden\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Memorith.Evaluation.Tests" />
   </ItemGroup>
 
 </Project>

@@ -18,6 +18,7 @@ public class ExtractionPromptTests
 
     [Theory]
     [InlineData(PromptLibrary.Extraction)]
+    [InlineData(PromptLibrary.ExtractionV1)]
     [InlineData(PromptLibrary.Consolidation)]
     public void Prompts_are_embedded_with_normalized_line_endings(string version)
     {
@@ -98,7 +99,7 @@ public class ExtractionPromptTests
             Guid.CreateVersion7(), [new ShopperText(1, Guid.NewGuid(), SignalKind.Chat, "hello there friend")], [], Now, Ct);
 
         output.Facts.ShouldBeEmpty();
-        output.Actor.ShouldBe("fake-extraction/extraction.v1");
+        output.Actor.ShouldBe("fake-extraction/extraction.v2");
         ai.Chat(AiRole.Extraction).Requests.ShouldHaveSingleItem();
     }
 

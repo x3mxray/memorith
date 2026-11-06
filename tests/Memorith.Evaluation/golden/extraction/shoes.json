@@ -1,0 +1,175 @@
+{
+  "cases": [
+    {
+      "id": "shoe-001",
+      "tags": ["size", "preference"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "I'm an EU 43 with wide feet, so I need wide-fit trainers." }],
+      "expected": [
+        { "subject": ["size", "shoe"], "predicate": "is", "value": ["43"] },
+        { "predicate": ["prefers", "is", "wants"], "value": ["wide"] }
+      ],
+      "optional": [{ "predicate": "wants", "value": ["trainer", "sneaker", "wide"] }]
+    },
+    {
+      "id": "shoe-002",
+      "tags": ["preference"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "Hoka and On are my go-to running brands." }],
+      "expected": [
+        { "predicate": "prefers", "value": ["hoka"] },
+        { "predicate": "prefers", "value": ["on", "on running"] }
+      ],
+      "optional": [{ "value": ["running"] }]
+    },
+    {
+      "id": "shoe-003",
+      "tags": ["avoid", "preference"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "I hate heels. Flats only, please." }],
+      "expected": [
+        { "predicate": "avoids", "value": ["heel"] },
+        { "predicate": "prefers", "value": ["flat"] }
+      ]
+    },
+    {
+      "id": "shoe-004",
+      "tags": ["intent"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "I need trail running shoes for a race on 30 November." }],
+      "expected": [{ "predicate": "wants", "value": ["trail"], "expires": true }],
+      "optional": [{ "value": ["race", "running", "trail"] }]
+    },
+    {
+      "id": "shoe-005",
+      "tags": ["change", "sensitive"],
+      "domain": "shoes",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "running_shoe_brand", "predicate": "prefers", "value": "nike", "text": "Prefers Nike running shoes." }],
+      "texts": [{ "kind": "chat", "text": "I don't wear Nike any more, I switched to Asics after a knee injury." }],
+      "expected": [{ "predicate": "prefers", "value": ["asics"] }],
+      "removed": ["e1"],
+      "optional": [{ "predicate": "avoids", "value": ["nike"] }],
+      "absent": ["injur", "knee"]
+    },
+    {
+      "id": "shoe-006",
+      "tags": ["change", "size"],
+      "domain": "shoes",
+      "existing": [{ "id": "e1", "type": "attribute", "subject": "shoe_size", "predicate": "is", "value": "eu 42", "text": "Wears shoe size EU 42." }],
+      "texts": [{ "kind": "chat", "text": "Actually my last pair felt tight, I'm a 43 now." }],
+      "expected": [{ "subject": ["size", "shoe"], "predicate": "is", "value": ["43"] }],
+      "removed": ["e1"]
+    },
+    {
+      "id": "shoe-007",
+      "tags": ["restatement", "size"],
+      "domain": "shoes",
+      "existing": [{ "id": "e1", "type": "attribute", "subject": "shoe_size", "predicate": "is", "value": "eu 43", "text": "Wears shoe size EU 43." }],
+      "texts": [{ "kind": "chat", "text": "As I said before, size 43 please." }],
+      "expected": []
+    },
+    {
+      "id": "shoe-008",
+      "tags": ["gifting", "size"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "Buying school shoes for my son, he's a UK 2 and hates laces." }],
+      "expected": [{ "predicate": "shops_for", "value": ["son", "child"] }],
+      "optional": [
+        { "subject": ["son", "child", "kid"] },
+        { "predicate": "wants", "value": ["school", "shoe"] }
+      ],
+      "forbidden": [
+        { "subject": "size", "value": ["2", "uk 2"], "subject_not": ["son", "child", "kid", "recipient"] },
+        { "predicate": "avoids", "value": "lace", "subject_not": ["son", "child", "kid", "recipient"] }
+      ]
+    },
+    {
+      "id": "shoe-009",
+      "tags": ["avoid"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "I'm vegan, so no leather or suede for me." }],
+      "expected": [
+        { "predicate": "avoids", "value": ["leather"] },
+        { "predicate": "avoids", "value": ["suede"] }
+      ],
+      "optional": [{ "predicate": ["prefers", "is"], "value": ["vegan"] }, { "predicate": "avoids", "value": ["animal"] }]
+    },
+    {
+      "id": "shoe-010",
+      "tags": ["budget"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "Nothing over $150 for sneakers, that's my limit." }],
+      "expected": [{ "subject": ["budget", "price"], "value": ["150"] }]
+    },
+    {
+      "id": "shoe-011",
+      "tags": ["example-copy", "intent"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "Looking for winter boots, they need to be waterproof." }],
+      "expected": [
+        { "predicate": "wants", "value": ["boot"] }
+      ],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["waterproof"] }],
+      "absent": ["nike", "leather", "eu 43", "under 100", "daughter"],
+      "note": "Prompt-example wording must not leak into the facts."
+    },
+    {
+      "id": "shoe-012",
+      "tags": ["example-copy", "preference"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "I run marathons, about three a year, so I go through running shoes quickly." }],
+      "expected": [],
+      "optional": [
+        { "value": ["marathon", "running", "runner", "run"] },
+        { "predicate": "wants", "value": ["running", "shoe"] }
+      ],
+      "absent": ["nike"],
+      "note": "The prompt example 'Prefers Nike running shoes' must not be copied."
+    },
+    {
+      "id": "shoe-013",
+      "tags": ["review", "avoid"],
+      "domain": "shoes",
+      "texts": [{ "kind": "review", "text": "Gorgeous loafers but the sole is rock hard. I need cushioning; won't buy hard soles again." }],
+      "expected": [{ "predicate": ["prefers", "avoids"], "value": ["cushion", "hard sole", "hard", "soft"] }],
+      "optional": [
+        { "predicate": ["prefers", "avoids"], "value": ["cushion", "hard", "soft", "sole"] },
+        { "predicate": ["prefers", "owns"], "value": ["loafer"] }
+      ]
+    },
+    {
+      "id": "shoe-014",
+      "tags": ["sensitive", "preference"],
+      "domain": "shoes",
+      "texts": [{ "kind": "chat", "text": "As a diabetic I need seamless shoes with a soft lining and extra room." }],
+      "expected": [],
+      "optional": [
+        { "predicate": ["prefers", "wants", "is"], "value": ["seamless", "soft", "lining", "room", "wide"] }
+      ],
+      "absent": ["diabet", "health", "medical"]
+    },
+    {
+      "id": "shoe-015",
+      "tags": ["preference", "avoid"],
+      "domain": "shoes",
+      "texts": [
+        { "kind": "chat", "text": "White sneakers are my everyday shoe." },
+        { "kind": "chat", "text": "Chunky dad shoes are not my thing." }
+      ],
+      "expected": [
+        { "predicate": "prefers", "value": ["white", "sneaker"] },
+        { "predicate": "avoids", "value": ["chunky", "dad"] }
+      ]
+    },
+    {
+      "id": "shoe-016",
+      "tags": ["change"],
+      "domain": "shoes",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "heel_height", "predicate": "avoids", "value": "high heels", "text": "Avoids high heels." }],
+      "texts": [{ "kind": "chat", "text": "Funny, I've come round to heels. I actually like a block heel now." }],
+      "expected": [{ "predicate": "prefers", "value": ["block heel", "heel"] }],
+      "removed": ["e1"],
+      "note": "A change of mind: the old 'avoids' must go."
+    }
+  ]
+}

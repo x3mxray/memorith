@@ -36,7 +36,7 @@ dotnet run --project src/Memorith.AppHost                   # whole stack locall
 dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
 dotnet run --project src/Memorith.Workers -- create-api-key --tenant dev --name head  # API key for POST /v1/events (creates the tenant if new; prints the key once; needs ConnectionStrings__memorith; optional --scope events:write)
 dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction          # one real call through the role resolver: model, tokens, estimated $
-dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
+dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano [--prompt extraction.v1] [--cases "frag-*"] --verbose   # golden-set evaluation (real calls, cents); format in tests/Memorith.Evaluation/golden/extraction/README.md
 dotnet run -c Release --project tests/Memorith.Recommendations.Benchmarks -- --filter "*"   # engine benchmarks (manual, never in CI)
 dotnet ef migrations add <Name> --project src/Memorith.Infrastructure   # design-time factory; no startup project needed
 dotnet run --project src/Memorith.Workers -- migrate        # apply EF migrations and exit (needs ConnectionStrings__memorith); Wolverine creates its own `wolverine` schema at startup
