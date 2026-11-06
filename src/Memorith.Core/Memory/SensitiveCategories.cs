@@ -52,7 +52,7 @@ public static partial class SensitiveCategories
         return null;
     }
 
-    [GeneratedRegex(@"\b(health conditions?|medical|diagnos\w*|disease\w*|illness\w*|disorder\w*|diabet\w*|cancer|asthma|allerg\w*|pregnan\w*|medication\w*|prescription\w*|disabilit\w*|depress\w*|anxiety|adhd|autis\w*|hiv|chemo\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"\b(health conditions?|medical|diagnos\w*|disease\w*|illness\w*|disorder\w*|diabet\w*|cancer|asthma|allerg\w*|pregnan\w*|medication\w*|prescription\w*|disabilit\w*|depress\w*|anxiety|adhd|autis\w*|hiv|chemo\w*|surger\w*|hospital\w*|injur\w*|migraine\w*|hearing aids?|maternity)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex HealthPattern();
 
     [GeneratedRegex(@"\b(religio\w*|christian\w*|catholic\w*|protestant\w*|muslim\w*|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|atheis\w*|church|mosque|synagogue)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
