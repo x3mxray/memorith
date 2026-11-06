@@ -921,6 +921,72 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     b.ToTable("signal_dedupe", (string)null);
                 });
 
+            modelBuilder.Entity("Memorith.Infrastructure.Profiles.GuestProfileEntry", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EmbeddingDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("embedding_due_at");
+
+                    b.Property<string>("EmbeddingModel")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("embedding_model");
+
+                    b.Property<string>("Filters")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("filters");
+
+                    b.Property<HalfVector>("ProfileEmbedding")
+                        .HasColumnType("halfvec(512)")
+                        .HasColumnName("profile_embedding");
+
+                    b.Property<string>("ProfileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("profile_hash");
+
+                    b.Property<string>("ProfileTextHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("profile_text_hash");
+
+                    b.Property<string>("TopAffinities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("top_affinities");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId", "GuestId")
+                        .HasName("pk_guest_profile");
+
+                    b.HasIndex("EmbeddingDueAt")
+                        .HasDatabaseName("ix_guest_profile_embedding_due_at")
+                        .HasFilter("embedding_due_at IS NOT NULL");
+
+                    b.HasIndex("GuestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guest_profile_guest_id");
+
+                    b.ToTable("guest_profile", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Core.Access.ApiClient", b =>
                 {
                     b.HasOne("Memorith.Core.Tenancy.Tenant", null)
@@ -1144,6 +1210,23 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_signal_dedupe_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Infrastructure.Profiles.GuestProfileEntry", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithOne()
+                        .HasForeignKey("Memorith.Infrastructure.Profiles.GuestProfileEntry", "GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guest_profile_guest_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_guest_profile_tenants_tenant_id");
                 });
 #pragma warning restore 612, 618
         }

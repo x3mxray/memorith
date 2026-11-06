@@ -110,6 +110,17 @@ public sealed record GuestErased(
     DateTimeOffset ErasedAt) : IGuestMessage;
 
 /// <summary>
+/// A guest's stored profile has a deferred embedding (the tenant's AI budget was used up when it was built) that is
+/// due to be retried. Producer: the Recommendation Builder's profile embedding timer. Consumer: Recommendation
+/// Builder, which rebuilds the profile in the guest's partition, so the retry stays ordered with
+/// <see cref="MemoryChanged"/>.
+/// </summary>
+public sealed record GuestProfileRefreshDue(
+    Guid TenantId,
+    Guid GuestId,
+    DateTimeOffset DueAt) : IGuestMessage;
+
+/// <summary>
 /// An open extraction batch reached a time-based close trigger (session end or max age). Producer: the
 /// Ingestion Worker's batch timer. Consumer: Ingestion Worker, which re-checks and closes the batch in the
 /// guest's partition, so closing is ordered with the guest's signals.

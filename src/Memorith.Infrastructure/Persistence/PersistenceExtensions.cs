@@ -72,6 +72,8 @@ public static class PersistenceExtensions
         // Read side of the recommendation-data jobs (T3.3), for the engine's providers and the endpoint fallback.
         services.TryAddScoped<ICoPurchaseStore, CoPurchaseStore>();
         services.TryAddScoped<IPopularItemsStore, PopularItemsStore>();
+        // Read side of the profile builder (T3.1), for warm-up, the endpoint and the playground.
+        services.TryAddScoped<Memorith.Core.Recommendations.IGuestProfileStore, Profiles.GuestProfileStore>();
         return services;
     }
 

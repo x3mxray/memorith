@@ -12,8 +12,21 @@ namespace Memorith.TestKit;
 /// </summary>
 public sealed class FakeEmbeddingGenerator(int dimensions = 512, string modelId = "fake-embedding") : IEmbeddingGenerator<string, Embedding<float>>
 {
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Exception> _failures = new();
     private int _callCount;
     private int _valueCount;
+
+    /// <summary>
+    /// Makes the next call throw <paramref name="exception"/> (e.g. a <c>BudgetExceededException</c>) instead of
+    /// returning vectors. Queued: call it several times to fail several calls in a row. A failed call still counts
+    /// in <see cref="CallCount"/> but not in <see cref="ValueCount"/>.
+    /// </summary>
+    public FakeEmbeddingGenerator Throw(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        _failures.Enqueue(exception);
+        return this;
+    }
 
     public int Dimensions { get; } = dimensions > 0 ? dimensions : throw new ArgumentOutOfRangeException(nameof(dimensions));
 
@@ -35,6 +48,11 @@ public sealed class FakeEmbeddingGenerator(int dimensions = 512, string modelId 
 
         var texts = values.ToList();
         Interlocked.Increment(ref _callCount);
+        if (_failures.TryDequeue(out var failure))
+        {
+            return Task.FromException<GeneratedEmbeddings<Embedding<float>>>(failure);
+        }
+
         Interlocked.Add(ref _valueCount, texts.Count);
         LastOptions = options?.Clone();
 

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
+    <!-- GuestProfile (the profile builder's output and IGuestProfileStore's result) and its composer. -->
+    <ProjectReference Include="..\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

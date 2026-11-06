@@ -104,6 +104,27 @@ public class MigrationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Guest_profile_has_a_512_dimension_halfvec_and_a_tenant_guest_primary_key()
+    {
+        await using var services = await postgres.CreateMigratedServicesAsync();
+        await using var scope = PostgresFixture.CreateScope(services, tenantId: null);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+
+        var type = await db.Database
+            .SqlQuery<string>($"""
+                SELECT format_type(atttypid, atttypmod) AS "Value" FROM pg_attribute
+                WHERE attrelid = 'guest_profile'::regclass AND attname = 'profile_embedding'
+                """)
+            .SingleAsync(Ct);
+        type.ShouldBe("halfvec(512)");
+
+        var primaryKey = await db.Database
+            .SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename = 'guest_profile' AND indexname = 'pk_guest_profile'")
+            .SingleAsync(Ct);
+        primaryKey.ShouldContain("(tenant_id, guest_id)");
+    }
+
+    [Fact]
     public async Task Running_the_migrator_again_is_a_no_op()
     {
         await using var services = await postgres.CreateMigratedServicesAsync();

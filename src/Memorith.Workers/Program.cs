@@ -4,6 +4,7 @@ using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
+using Memorith.Infrastructure.Profiles;
 using Memorith.Infrastructure.RecommendationData;
 using Memorith.ServiceDefaults;
 using Memorith.Workers;
@@ -57,13 +58,17 @@ builder.AddMemorithMessaging(MessagingRole.Processor, opts => opts.Discovery.Inc
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
 
-// Worker roles are registered here by configuration (Recommendation and CdpSync come in later tasks).
+// Worker roles are registered here by configuration (session warm-up and CdpSync come in later tasks).
 // Ingestion role (Ingestion:Enabled, default true): SignalReceived / IdentityLinked / ExtractionBatchDue handlers
 // and the extraction batch timer.
 builder.AddMemorithIngestion();
 
 // Extraction role (Extraction:Enabled, default true): ExtractionBatchReady → LLM extraction → write cycle.
 builder.AddMemorithExtraction();
+
+// Recommendation role, profile update (Recommendation:Profile:Enabled, default true): MemoryChanged → guest_profile
+// (facts + aggregates → filters, affinities, embedding only when the profile text changed); deferred-embedding timer.
+builder.AddMemorithGuestProfiles();
 
 // CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
 if (CatalogSyncRole.IsEnabled(builder.Configuration))

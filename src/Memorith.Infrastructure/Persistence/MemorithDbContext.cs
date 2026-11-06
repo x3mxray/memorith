@@ -61,6 +61,8 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
 
     public DbSet<PopularItems> PopularItems => Set<PopularItems>();
 
+    public DbSet<Profiles.GuestProfileEntry> GuestProfiles => Set<Profiles.GuestProfileEntry>();
+
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and
     /// follows the scope's <see cref="ITenantContext"/>. With no tenant set, filtered queries return nothing.

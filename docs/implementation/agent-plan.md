@@ -295,7 +295,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T3.1 | Guest profile builder | T2.4, T1.3 | E | ⬜ |
+| T3.1 | Guest profile builder | T2.4, T1.3 | E | ✅ |
 | T3.2 | Recommendation engine library | T1.3 | E | ✅ |
 | T3.3 | Co-purchase and popular items jobs | T2.2, T1.3 | E | ✅ |
 | T3.4 | Session warm-up handler | T3.1, T3.2, T0.6 | — | ⬜ |
@@ -315,6 +315,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - `Filters.Exclusions`: `(Field, Value, FactId?)`, where the field is `brand`, `category`, `sku` or a **filterable** attribute name (`Catalog:FilterableAttributes`); exclusions on other attributes are ignored. Values match whole, trimmed, case-insensitive.
   - `Filters.Budget` (`Min`/`Max`/`Currency`), `Filters.Sizes` (`Value`, optional `Category`), `Filters.AlreadyBought` (SKUs).
   - `TopAffinities`: `(Field, Value, Score 0..1, Origin Behaviour|Fact, Label?, FactId?)`, with the same fields plus `priceBand` (keys as written by `PriceBands.For`, e.g. `25-50`, `250+`). Scores must be normalized to 0..1 by the builder (decayed aggregates have no fixed scale). `Label` is what the explanation shows for a fact ("Because you prefer {Label}"). Keep about 20.
+- **Done:** ✅ `guest_profile` (migration `AddGuestProfile`, `halfvec(512)` via Pgvector's `HalfVector`, which Pgvector.EntityFrameworkCore 0.3 maps natively), `MemoryChangedProfileUpdate` → `GuestProfileBuilder` (Infrastructure/Profiles, `Recommendation:Profile`), pure composition in `GuestProfileComposer` + `BudgetParser` (Core.Recommendations), read side `IGuestProfileStore` (Core.Recommendations, registered with persistence) for T3.4/T3.5/T3b.4; architecture §5.1 has the rules. Surprises: decayed aggregates normalized at build time made `profile_hash` drift between rebuilds, so behaviour scores are decayed to the guest's latest behaviour instead; negative facts are kept out of the embedded text (embeddings ignore negation), so a new exclusion changes filters without a new embedding; the deferred-embedding retry uses a timer table (`embedding_due_at`) and a new `GuestProfileRefreshDue` message, like the batch timer; `Label` is left null (the product's own spelling of the value reads better than the fact's lower-case value). Infrastructure now references Core.Recommendations. `FakeEmbeddingGenerator.Throw(...)` scripts failures. For T4.5: a merge already publishes `MemoryChanged(Merge)` for the target, so its profile is rebuilt; the merged-away source keeps its stale `guest_profile` until it gets a `MemoryChanged` (the builder then removes it), so the merge should publish one for the source too or delete the row. `GuestErased` handling is not done (the row cascades when the guest row is deleted).
 
 ### T3.2: Recommendation engine library
 - **Read:** architecture document §5.2–5.3, diagram 12.
