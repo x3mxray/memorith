@@ -1,7 +1,12 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Memorith Admin</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Memorith Admin</h1>
 
-Welcome to your new app.
+<AuthorizeView>
+    <p>Signed in as <strong>@context.User.Identity?.Name</strong>.</p>
+    <p>Your roles: @string.Join(", ", AdminRoles.All.Where(context.User.IsInRole))</p>
+</AuthorizeView>
+
+<p>The guest explorer, playgrounds and ops overview arrive in the next admin tasks (T3b.2–T3b.6).</p>

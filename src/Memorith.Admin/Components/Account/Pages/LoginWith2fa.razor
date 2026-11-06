@@ -1,0 +1,83 @@
+@page "/account/login-2fa"
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<AdminUser> SignInManager
+@inject NavigationManager Navigation
+
+<PageTitle>Two-factor sign-in · Memorith Admin</PageTitle>
+
+<section class="account">
+    <h1>Two-factor sign-in</h1>
+    <p>Enter the code from your authenticator app, or one of your recovery codes.</p>
+
+    @if (_message is not null)
+    {
+        <p role="alert" class="alert">@_message</p>
+    }
+
+    <EditForm Model="Input" method="post" OnValidSubmit="VerifyAsync" FormName="login-2fa">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label>
+            Code
+            <InputText @bind-Value="Input.Code" autocomplete="one-time-code" autofocus />
+        </label>
+        <label class="inline">
+            <InputCheckbox @bind-Value="Input.UseRecoveryCode" />
+            This is a recovery code
+        </label>
+        <button type="submit">Sign in</button>
+    </EditForm>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "login-2fa", Name = "Input")]
+    private InputModel? Form { get; set; }
+
+    private InputModel Input => Form ??= new();
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Only reachable after a correct password (the two-factor cookie set by the login page).
+        if (await SignInManager.GetTwoFactorAuthenticationUserAsync() is null)
+        {
+            Navigation.NavigateTo(AdminIdentityExtensions.LoginPath);
+        }
+    }
+
+    private async Task VerifyAsync()
+    {
+        var code = Input.Code.Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
+        var result = Input.UseRecoveryCode
+            ? await SignInManager.TwoFactorRecoveryCodeSignInAsync(code)
+            : await SignInManager.TwoFactorAuthenticatorSignInAsync(code, isPersistent: false, rememberClient: false);
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl));
+        }
+        else if (result.IsLockedOut)
+        {
+            _message = "This account is locked after too many failed attempts. Try again later.";
+        }
+        else
+        {
+            _message = "Invalid code.";
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [StringLength(32, MinimumLength = 6)]
+        public string Code { get; set; } = string.Empty;
+
+        public bool UseRecoveryCode { get; set; }
+    }
+}

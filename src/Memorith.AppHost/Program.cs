@@ -63,10 +63,32 @@ builder.AddProject<Projects.Memorith_Api>("api")
 builder.AddProject<Projects.Memorith_Workers>("workers")
     .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
 
+// Applies the admin identity migrations (schema admin_identity, `Memorith.Admin migrate`), then exits. A separate
+// resource because the workers must not reference the admin identity store; it runs after the main migrator, whose
+// AddDatabaseRoles migration creates the database roles. No launch profile: it serves nothing, and the profile's
+// fixed port would clash with the admin service.
+// Optional first admin for local runs: `dotnet user-secrets set Parameters:admin-password <password> --project src/Memorith.AppHost`
+// (user name: Parameters:admin-user, default "admin"). It is created once, if missing; the password is never changed afterwards.
+var adminMigrator = builder.AddProject<Projects.Memorith_Admin>("admin-migrator", launchProfileName: null)
+    .WithArgs("migrate")
+    .WithReference(database)
+    .WaitFor(database)
+    .WaitForCompletion(migrator);
+
+var adminPasswordValue = builder.Configuration["Parameters:admin-password"];
+if (!string.IsNullOrEmpty(adminPasswordValue))
+{
+    var adminPassword = builder.AddParameter("admin-password", adminPasswordValue, secret: true);
+    adminMigrator
+        .WithEnvironment("Admin__Seed__User", builder.Configuration["Parameters:admin-user"] ?? "admin")
+        .WithEnvironment("MEMORITH_ADMIN_PASSWORD", adminPassword);
+}
+
 builder.AddProject<Projects.Memorith_Admin>("admin")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
-    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey)
+    .WaitForCompletion(adminMigrator);
 
 builder.Build().Run();
 

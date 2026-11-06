@@ -33,7 +33,9 @@ pwsh scripts/license-check.ps1                              # NuGet license scan
 pwsh scripts/license-check.ps1 -Path build/license-fixture/LicenseFixture.csproj  # must fail: proves the scan catches FluentAssertions 8
 dotnet publish src/Memorith.Api -c Release --os linux --arch x64 -t:PublishContainer  # container image to local Docker (also Workers, Admin)
 dotnet run --project src/Memorith.AppHost                   # whole stack locally (Aspire + Docker Desktop), dashboard URL printed
-dotnet run --project src/Memorith.Admin -- seed-admin --user <name>               # create the first admin account
+dotnet run --project src/Memorith.Admin -- seed-admin --user <name> [--role Viewer|Editor|PrivacyOfficer|Admin]...  # staff account (default role Admin; needs ConnectionStrings__memorith); prompts for the password, or reads it from $MEMORITH_ADMIN_PASSWORD or the first stdin line with --password-stdin (never an argument); applies the admin identity migrations first; an existing user is left unchanged (exit 0)
+dotnet run --project src/Memorith.Admin -- migrate         # apply the admin identity migrations (schema admin_identity) and exit; the AppHost runs it as `admin-migrator` after `migrator`
+dotnet ef migrations add <Name> --project src/Memorith.Admin --context AdminIdentityDbContext --output-dir Identity/Migrations   # admin identity migration (its own design-time factory)
 dotnet run --project src/Memorith.Workers -- create-api-key --tenant dev --name head  # API key for POST /v1/events (creates the tenant if new; prints the key once; needs ConnectionStrings__memorith; optional --scope events:write)
 dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction          # one real call through the role resolver: model, tokens, estimated $
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano   # golden-set evaluation
@@ -47,7 +49,7 @@ dotnet run --project src/Memorith.Workers -- sync-catalog --tenant <name>   # on
 
 The scheduled catalog sync is the CatalogSync worker role: `Catalog__Sync__Enabled=true` and `Catalog__Sync__Tenant=<name>` on the Workers (interval `Catalog:Sync:Interval`, default 1 h). Without an OpenAI key the sync still stores products and leaves them un-embedded for the next run.
 
-Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project src/Memorith.AppHost`), never in `appsettings*.json`. The AppHost passes the key to Api, Workers and Admin as a secret parameter (`Ai__Providers__openai__ApiKey`). `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
+Secrets for local runs (for example the OpenAI key) go in user-secrets on the AppHost (`dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project src/Memorith.AppHost`), never in `appsettings*.json`. The AppHost passes the key to Api, Workers and Admin as a secret parameter (`Ai__Providers__openai__ApiKey`). For a first Admin account on a local run, set `dotnet user-secrets set "Parameters:admin-password" <password> --project src/Memorith.AppHost` (user name `Parameters:admin-user`, default `admin`): `admin-migrator` creates it once if missing, then sign in at the `admin` resource's URL. `Memorith.Evaluation` has its own user-secrets store: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`).
 
 ## Architecture in one screen
 
@@ -79,7 +81,7 @@ Secrets for local runs (for example the OpenAI key) go in user-secrets on the Ap
 - **Admin playground runs are dry runs.** They write nothing except `admin_access_log`: no facts, no profile, no cache, no messages, no CDP sync. Tests enforce this.
 - **gpt-5-family models run with minimal reasoning effort and a `MaxOutputTokens` cap.** Reasoning tokens are billed as output.
 - **Licenses: permissive only** (ADR-0008). Do **not** add MassTransit v9+, MediatR v13+, AutoMapper v15+, FluentAssertions v8+, Redis 7.4+, or any SSPL / BSL / AGPL / commercial package. Use built-in DI and handlers, hand-written mapping or Mapster, and xUnit + Shouldly. CI fails on a disallowed license (`scripts/license-check.ps1`). A package without SPDX license metadata needs a reviewed entry in `packageOverrides` in `build/license-allowlist.json`, with a reason.
-- **Admin identity** lives in the `admin_identity` schema of the same Postgres, with its own `DbContext` and DB role. API and worker code must not reference it.
+- **Admin identity** lives in the `admin_identity` schema of the same Postgres, with its own `DbContext` and DB role. API and worker code must not reference it (it sits in `src/Memorith.Admin/Identity`; an architecture test checks Api, Workers, Infrastructure and Core). Every Admin page requires a signed-in staff role (fallback policy); gate actions with `AdminPolicies` (`CanView`, `CanEdit`, `CanErase`, `CanAdminister`), and mark only login-type pages `[AllowAnonymous]`. A migration that adds a table Admin must write to also grants it to `memorith_admin` (default grant is `SELECT` only).
 
 ## Conventions
 

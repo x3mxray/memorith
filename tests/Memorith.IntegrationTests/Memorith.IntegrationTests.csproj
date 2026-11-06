@@ -11,12 +11,16 @@
     <ProjectReference Include="..\..\src\Memorith.Infrastructure\Memorith.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Memorith.AppHost\Memorith.AppHost.csproj" />
     <ProjectReference Include="..\..\src\Memorith.Api\Memorith.Api.csproj" />
+    <ProjectReference Include="..\..\src\Memorith.Admin\Memorith.Admin.csproj" />
+    <!-- Only for the architecture test that Workers does not reference the admin identity store. -->
+    <ProjectReference Include="..\..\src\Memorith.Workers\Memorith.Workers.csproj" />
     <ProjectReference Include="..\Memorith.TestKit\Memorith.TestKit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="Testcontainers.PostgreSql" />

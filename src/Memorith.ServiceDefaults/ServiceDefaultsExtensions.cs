@@ -119,7 +119,8 @@ public static class ServiceDefaultsExtensions
     /// <summary>
     /// Maps <c>/health/live</c> (checks tagged <c>live</c>) and <c>/health/ready</c> (all checks).
     /// Both are mapped in every environment because container orchestrators probe them;
-    /// they report status only, never check details.
+    /// they report status only, never check details. They allow anonymous access, so a fallback
+    /// authorization policy (Memorith Admin) never hides them from the probes.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
@@ -128,8 +129,8 @@ public static class ServiceDefaultsExtensions
         app.MapHealthChecks(LivenessPath, new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(LiveTag),
-        });
-        app.MapHealthChecks(ReadinessPath);
+        }).AllowAnonymous();
+        app.MapHealthChecks(ReadinessPath).AllowAnonymous();
 
         return app;
     }

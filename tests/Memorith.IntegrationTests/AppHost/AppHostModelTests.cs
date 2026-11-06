@@ -51,6 +51,37 @@ public class AppHostModelTests
     }
 
     [Fact]
+    public async Task Admin_waits_for_its_own_migrator_which_runs_after_the_main_migrator()
+    {
+        var builder = await CreateBuilderAsync();
+        var migrator = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "migrator");
+        var adminMigrator = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "admin-migrator");
+        var admin = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "admin");
+
+        (await ArgumentsOf(adminMigrator)).ShouldContain("migrate");
+        adminMigrator.Annotations.OfType<WaitAnnotation>()
+            .ShouldContain(w => w.Resource == migrator && w.WaitType == WaitType.WaitForCompletion);
+        admin.Annotations.OfType<WaitAnnotation>()
+            .ShouldContain(w => w.Resource == adminMigrator && w.WaitType == WaitType.WaitForCompletion);
+
+        var env = await EnvironmentOf(adminMigrator);
+        env.ShouldContainKey("ConnectionStrings__memorith");
+        env.ShouldNotContainKey("MEMORITH_ADMIN_PASSWORD");
+    }
+
+    [Fact]
+    public async Task Admin_password_parameter_seeds_the_first_admin_through_the_admin_migrator()
+    {
+        var builder = await CreateBuilderAsync("--Parameters:admin-password=Local-Admin-Pass-1", "--Parameters:admin-user=root");
+        var adminMigrator = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "admin-migrator");
+
+        var env = await EnvironmentOf(adminMigrator);
+
+        env["Admin__Seed__User"].ShouldBe("root");
+        env["MEMORITH_ADMIN_PASSWORD"].ShouldBe("Local-Admin-Pass-1");
+    }
+
+    [Fact]
     public async Task UseValkey_adds_valkey_and_references_it_from_every_service()
     {
         var builder = await CreateBuilderAsync("--Parameters:UseValkey=true", "--Parameters:Broker=rabbitmq");
