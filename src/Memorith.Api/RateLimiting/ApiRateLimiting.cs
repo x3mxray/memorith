@@ -26,30 +26,46 @@ public static class ApiRateLimiting
     /// <summary>The policy on <c>POST /v1/events</c>.</summary>
     public const string EventsPolicy = "events";
 
+    /// <summary>The policy on <c>GET /v1/recommendations/{guestRef}</c> (<c>RateLimiting:Recommendations</c>).</summary>
+    public const string RecommendationsPolicy = "recommendations";
+
     public static IServiceCollection AddMemorithRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var events = configuration.GetSection($"{SectionName}:Events").Get<TokenBucketSettings>() ?? new TokenBucketSettings();
-        if (events.TokenLimit < 1 || events.TokensPerPeriod < 1 || events.ReplenishmentPeriod <= TimeSpan.Zero)
-        {
-            throw new InvalidOperationException($"{SectionName}:Events needs TokenLimit, TokensPerPeriod and ReplenishmentPeriod above zero.");
-        }
+        var events = Read(configuration, "Events", new TokenBucketSettings());
+        // One call per page view per placement (Personalize decisions, head): a higher default than events.
+        var recommendations = Read(configuration, "Recommendations", new TokenBucketSettings { TokenLimit = 1000, TokensPerPeriod = 500 });
 
         return services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(EventsPolicy, context =>
-                RateLimitPartition.GetTokenBucketLimiter(
-                    // Runs after authentication: callers are limited per API client.
-                    context.User.FindFirstValue(ApiKeyDefaults.ClientClaim) ?? "anonymous",
-                    _ => new TokenBucketRateLimiterOptions
-                    {
-                        TokenLimit = events.TokenLimit,
-                        TokensPerPeriod = events.TokensPerPeriod,
-                        ReplenishmentPeriod = events.ReplenishmentPeriod,
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
+            options.AddPolicy(EventsPolicy, context => PerClient(context, events));
+            options.AddPolicy(RecommendationsPolicy, context => PerClient(context, recommendations));
         });
     }
+
+    private static TokenBucketSettings Read(IConfiguration configuration, string name, TokenBucketSettings defaults)
+    {
+        var section = configuration.GetSection($"{SectionName}:{name}");
+        section.Bind(defaults);
+        if (defaults.TokenLimit < 1 || defaults.TokensPerPeriod < 1 || defaults.ReplenishmentPeriod <= TimeSpan.Zero)
+        {
+            throw new InvalidOperationException($"{SectionName}:{name} needs TokenLimit, TokensPerPeriod and ReplenishmentPeriod above zero.");
+        }
+
+        return defaults;
+    }
+
+    // Runs after authentication: callers are limited per API client.
+    private static RateLimitPartition<string> PerClient(HttpContext context, TokenBucketSettings settings) =>
+        RateLimitPartition.GetTokenBucketLimiter(
+            context.User.FindFirstValue(ApiKeyDefaults.ClientClaim) ?? "anonymous",
+            _ => new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = settings.TokenLimit,
+                TokensPerPeriod = settings.TokensPerPeriod,
+                ReplenishmentPeriod = settings.ReplenishmentPeriod,
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
 }
