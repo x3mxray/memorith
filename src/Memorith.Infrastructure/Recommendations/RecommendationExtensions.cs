@@ -1,5 +1,7 @@
 using Memorith.Core.Catalog;
 using Memorith.Core.Recommendations;
+using Memorith.Core.Verticals;
+using Memorith.Infrastructure.Verticals;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -51,10 +53,11 @@ public static class RecommendationExtensions
         // (a second Bind would append to its lists).
         var catalog = new CatalogOptions();
         catalog.FilterableAttributes.AddRange(configuration.GetSection("Catalog:FilterableAttributes").Get<string[]>() ?? []);
+        services.AddMemorithVerticals();
         services.TryAddSingleton<IRecommendationSettingsProvider>(sp =>
         {
             var monitor = sp.GetRequiredService<IOptionsMonitor<RecommendationOptions>>();
-            return new OptionsRecommendationSettingsProvider(() => monitor.CurrentValue, () => catalog);
+            return new OptionsRecommendationSettingsProvider(() => monitor.CurrentValue, () => catalog, sp.GetRequiredService<IVerticalPackProvider>());
         });
 
         services.TryAddSingleton(TimeProvider.System);

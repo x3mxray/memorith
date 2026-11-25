@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Polly.Core" />
   </ItemGroup>
@@ -41,6 +42,8 @@
   <ItemGroup>
     <!-- Versioned prompts (extraction.v1.md, ...), loaded by name through PromptLibrary. -->
     <EmbeddedResource Include="Ai\Prompts\*.md" LogicalName="Memorith.Prompts.%(Filename)%(Extension)" />
+    <!-- Built-in vertical packs (ADR-0015), Verticals/{name}/pack.json, loaded by name through VerticalPackLoader. -->
+    <EmbeddedResource Include="Verticals\**\pack.json" LogicalName="Memorith.Verticals.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

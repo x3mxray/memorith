@@ -1,4 +1,5 @@
 using Memorith.Core.Catalog;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Recommendations;
 
@@ -27,8 +28,14 @@ public sealed class RecommendationOptions
     /// <summary>
     /// The effective settings for a tenant and slot. <paramref name="catalogFilterableAttributes"/> (normally
     /// <c>Catalog:FilterableAttributes</c>) applies when no level sets <see cref="SlotOptions.FilterableAttributes"/>.
+    /// <paramref name="packExplanations"/> (the tenant's vertical pack texts) are the base explanation templates, under
+    /// every configured level.
     /// </summary>
-    public RecommendationSettings Resolve(Guid tenantId, string slot, IReadOnlyList<string>? catalogFilterableAttributes = null)
+    public RecommendationSettings Resolve(
+        Guid tenantId,
+        string slot,
+        IReadOnlyList<string>? catalogFilterableAttributes = null,
+        IReadOnlyDictionary<string, string>? packExplanations = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
         var levels = new List<SlotOptions> { Defaults };
@@ -50,6 +57,11 @@ public sealed class RecommendationOptions
         if (catalogFilterableAttributes is { Count: > 0 })
         {
             settings = settings with { FilterableAttributes = [.. catalogFilterableAttributes] };
+        }
+
+        if (packExplanations is { Count: > 0 })
+        {
+            settings = settings with { ExplanationTemplates = new Dictionary<string, string>(packExplanations, StringComparer.Ordinal) };
         }
 
         foreach (var level in levels)
@@ -202,12 +214,14 @@ public interface IRecommendationSettingsProvider
 
 /// <summary>
 /// Resolves settings from the current options on every call (pass <c>() =&gt; monitor.CurrentValue</c> so
-/// configuration reloads apply). Filterable attributes fall back to <see cref="CatalogOptions.FilterableAttributes"/>.
+/// configuration reloads apply). Filterable attributes fall back to <see cref="CatalogOptions.FilterableAttributes"/>;
+/// explanation templates start from the tenant's vertical pack (<paramref name="packs"/>), when given.
 /// </summary>
 public sealed class OptionsRecommendationSettingsProvider(
     Func<RecommendationOptions> recommendations,
-    Func<CatalogOptions>? catalog = null) : IRecommendationSettingsProvider
+    Func<CatalogOptions>? catalog = null,
+    IVerticalPackProvider? packs = null) : IRecommendationSettingsProvider
 {
     public RecommendationSettings Get(Guid tenantId, string slot) =>
-        recommendations().Resolve(tenantId, slot, catalog?.Invoke().FilterableAttributes);
+        recommendations().Resolve(tenantId, slot, catalog?.Invoke().FilterableAttributes, packs?.Get(tenantId).Explanations);
 }

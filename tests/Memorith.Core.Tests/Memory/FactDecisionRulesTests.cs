@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Memorith.Core.Memory;
+using Memorith.TestKit.Verticals;
 using Shouldly;
 
 namespace Memorith.Core.Tests.Memory;
@@ -145,7 +146,7 @@ public class FactDecisionRulesTests
         (FactDecisionRules.Reinforced(0.9, 0.6), FactDecisionRules.Reinforced(0.6, 0.9)).ShouldBe((0.9, 0.9));
 
     private static FactDecision Decide(FactCandidate candidate, IReadOnlyCollection<MemoryFact> active, IReadOnlyList<SimilarFact>? similar = null) =>
-        FactDecisionRules.Decide(candidate, active, similar ?? [], Thresholds);
+        FactDecisionRules.Decide(candidate, active, similar ?? [], Thresholds, TestVerticals.Retail.Predicates);
 
     private static FactCandidate Candidate(string subject, string predicate, string value, bool retracts = false) =>
         FactCandidate.Create(FactType.Preference, subject, predicate, Json(value), $"{subject} {predicate} {value}", 0.9, retracts: retracts);

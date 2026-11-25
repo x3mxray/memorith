@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Memory;
 
@@ -41,17 +42,23 @@ public static partial class PromptInjectionGuard
 
 /// <summary>
 /// The cheap pre-filter in front of the <c>Extraction</c> model (architecture §4.3 step 2, llm-cost-analysis §7):
-/// skips text with nothing worth remembering, such as "ok", "thanks", greetings and order-status questions, so it
-/// never costs a model call. Heuristic and deterministic; an optional classifier can run after it.
+/// skips text with nothing worth remembering, such as "ok", "thanks", greetings and service-status questions (order
+/// or booking status, from the vertical pack), so it never costs a model call. Heuristic and deterministic; an
+/// optional classifier can run after it.
 /// </summary>
 public static partial class ExtractionPreFilter
 {
     /// <summary>Fewer words than this is never worth extracting ("ok thanks").</summary>
     public const int MinWords = 3;
 
-    /// <summary>True when <paramref name="text"/> may hold something worth remembering about the shopper.</summary>
-    public static bool IsWorthExtracting(string? text)
+    /// <summary>
+    /// True when <paramref name="text"/> may hold something worth remembering about the shopper.
+    /// <paramref name="statusPhrases"/> are the pack's service-status phrases (<see cref="VerticalPack.PreFilterPhrases"/>):
+    /// a text that contains one and no first-person statement is skipped.
+    /// </summary>
+    public static bool IsWorthExtracting(string? text, IReadOnlyList<string> statusPhrases)
     {
+        ArgumentNullException.ThrowIfNull(statusPhrases);
         if (string.IsNullOrWhiteSpace(text))
         {
             return false;
@@ -64,14 +71,14 @@ public static partial class ExtractionPreFilter
             return false;
         }
 
-        // Pure small talk, or a question only about an existing order (status, tracking, returns), with no
-        // first-person statement that could carry a preference.
+        // Pure small talk, or a question only about an existing order or booking (status, tracking, returns), with
+        // no first-person statement that could carry a preference.
         if (SmallTalkPattern().IsMatch(trimmed))
         {
             return false;
         }
 
-        return !(OrderStatusPattern().IsMatch(trimmed) && !SelfStatementPattern().IsMatch(trimmed));
+        return !(PhraseMatcher.ContainsAny(trimmed, statusPhrases) && !SelfStatementPattern().IsMatch(trimmed));
     }
 
     [GeneratedRegex(@"\p{L}[\p{L}\p{N}'’-]*|\p{N}+", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
@@ -81,11 +88,6 @@ public static partial class ExtractionPreFilter
         @"^\W*(ok(ay)?|thanks?( you)?( so much| a lot)?|thank you( so much| very much)?|thx|ty|cheers|great|perfect|cool|nice|got it|sounds good|hi|hello|hey|good (morning|afternoon|evening)|bye|goodbye|no thanks|yes( please)?|no)([\s,.!]+(ok(ay)?|thanks?( you)?|thank you|great|perfect|bye|goodbye|have a (nice|good|great) (day|evening|one)|that'?s all|that is all|see you|cheers))*\W*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex SmallTalkPattern();
-
-    [GeneratedRegex(
-        @"\b(where('?s| is) my (order|parcel|package|delivery)|order (status|number|#)|track(ing)? (my )?(order|parcel|package|number)|when will (my|it|the order) (arrive|ship|be delivered)|has my order (shipped|been sent)|refund status|cancel my order|return (label|status))\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-    private static partial Regex OrderStatusPattern();
 
     [GeneratedRegex(
         @"\b(i|i'm|i am|i've|my (size|budget|style|favourite|favorite|wife|husband|partner|son|daughter|kids?|mother|father|mom|mum|dad))\b.{0,40}\b(like|love|prefer|hate|avoid|want|need|wear|size|allergic|looking for|budget|favou?rite|don'?t)\b",

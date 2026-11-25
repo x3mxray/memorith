@@ -34,9 +34,9 @@
   </ItemGroup>
   <ItemGroup Label="Aspire and service defaults">
     <!-- MIT. Keep Aspire.Hosting.* on the same version as the Aspire.AppHost.Sdk in src/Memorith.AppHost. -->
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.4" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.4" />
-    <PackageVersion Include="Aspire.Hosting.Valkey" Version="13.6.4" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Valkey" Version="13.6.5" />
     <!-- MIT. These two ship on the 10.x "extensions" train (like Microsoft.Extensions.AI), not the 10.0.x runtime train. -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.0" />
@@ -51,6 +51,7 @@
     <!-- MIT -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup Label="Messaging">
@@ -63,7 +64,7 @@
   </ItemGroup>
   <ItemGroup Label="Persistence">
     <!-- MIT. Aspire client integration: health check, OpenTelemetry and retries for MemorithDbContext. -->
-    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.4" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
     <!-- Apache-2.0. snake_case table and column names. -->
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
     <!-- MIT. Design-time services for dotnet-ef (PrivateAssets=all). -->

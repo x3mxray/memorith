@@ -23,6 +23,11 @@ public static class PromptLibrary
 
     private static readonly ConcurrentDictionary<string, string> Cache = new(StringComparer.Ordinal);
 
+    /// <summary>Whether prompt <paramref name="version"/> is embedded (used to validate a vertical pack's prompt fragment).</summary>
+    public static bool Exists(string version) =>
+        !string.IsNullOrWhiteSpace(version)
+        && (Cache.ContainsKey(version) || typeof(PromptLibrary).Assembly.GetManifestResourceInfo($"Memorith.Prompts.{version}.md") is not null);
+
     /// <summary>The text of prompt <paramref name="version"/>.</summary>
     /// <exception cref="InvalidOperationException">No such prompt is embedded.</exception>
     public static string Get(string version)

@@ -1,5 +1,6 @@
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,7 +60,7 @@ public sealed record WriteCycleResult(IReadOnlyList<AppliedFact> Applied)
 /// guest's facts, including Memory API writes that run outside the guest-partitioned queue. The active facts are
 /// locked too, so the expiry job (which skips locked rows) never expires a fact this cycle is changing.
 /// </remarks>
-public sealed class FactWriteCycle(MemoryTelemetry telemetry)
+public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvider packs)
 {
     private static readonly string ActiveStatus = SnakeCaseEnumConverter<FactStatus>.ToDatabase(FactStatus.Active);
     private static readonly string ActiveGuest = SnakeCaseEnumConverter<GuestStatus>.ToDatabase(GuestStatus.Active);
@@ -106,6 +107,7 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        var predicates = packs.Get(tenantId).Predicates;
         var applied = new List<AppliedFact>(plan.Count);
         foreach (var item in plan)
         {
@@ -113,7 +115,7 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry)
                 .Select(s => active.FirstOrDefault(f => f.Id == s.FactId) is { } fact ? new SimilarFact(fact, s.Score) : null)
                 .OfType<SimilarFact>()
                 .ToList();
-            var decision = FactDecisionRules.Decide(item.Candidate, active, similar, thresholds);
+            var decision = FactDecisionRules.Decide(item.Candidate, active, similar, thresholds, predicates);
             var actor = item.Actor;
             if (decision.Action == FactAction.Ambiguous)
             {
