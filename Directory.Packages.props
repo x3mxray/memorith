@@ -51,6 +51,7 @@
     <!-- MIT -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup Label="Messaging">

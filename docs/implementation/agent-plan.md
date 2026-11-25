@@ -459,7 +459,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
-| T3c.1 | Vertical pack model and loading | T2.4, T3.1 | — | ⬜ |
+| T3c.1 | Vertical pack model and loading | T2.4, T3.1 | — | ✅ |
 | T3c.2 | `extraction.v3`: generic template, pack fragment, `about` (absorbs T2.8) | T3c.1, T2.6 | J | ⬜ |
 | T3c.3 | Travel golden set and hold-out | T2.6 | J | ⬜ |
 | T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ⬜ |
@@ -494,13 +494,14 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
   - with `Vertical:Pack = retail`, every existing test passes unchanged;
   - a test switches a tenant to `travel` with configuration only;
   - validation tests cover each failure.
+- **Done:** ✅ model, compiler and validation in `Memorith.Core/Verticals` (`VerticalPack`, `PredicateVocabulary`, `VerticalPackCompiler`, `PhraseMatcher`); loading in `Memorith.Infrastructure/Verticals` (`VerticalPackLoader`, `VerticalPackProvider`, `AddMemorithVerticals`, `ValidateOnStart`); architecture §3 has the configuration keys. Wired: `FactDecisionRules` and `GuestProfileComposer` take the pack's predicate semantics, `features.budget` / `features.sizes` switch the built-in parsing, `ExtractionPreFilter` takes the pack's phrases (pulled forward from T3c.6), pack explanation texts are the base templates under `Recommendations` configuration. Surprises: the pure Core functions now take the pack as a parameter, so three Core test files changed their setup line to pass `TestVerticals.Retail` (assertions untouched); retail needed a fifth semantics, `neutral`, for `shops_for` (it had no meaning in code), and `"extract": false` for `likes` / `dislikes` (understood by the code but not in the v2 schema enum); the order-status regex became 46 plain phrases, proved equivalent by a test that keeps the old regex; `ExplanationTemplates.Defaults` stays as the fallback for keys a pack omits. Prompt fragments stay null until T3c.2; travel fact rules, aliases and traits are left to T3c.5, T3c.6 and T4.2. Also bumped Aspire 13.6.4 → 13.6.5 (separate commit): a new NuGet advisory on 13.6.4 failed the build (warnings as errors).
 
 ### T3c.2: `extraction.v3`: generic template, pack fragment, `about`
 - **Read:** T2.8 (why), the T2.6 report [extraction-2026-11-06.md](../evaluation/extraction-2026-11-06.md), ADR-0015, CLAUDE.md prompt rules.
 - **Do:**
-  - **Prompt:** a new `extraction.v3.md`: a generic template (no retail wording) into which the pack fragment is inserted. Write `verticals/retail.v1.md` (from v2's retail content) and `verticals/travel.v1.md`. Shopper text still goes only inside `<shopper_text>`.
+  - **Prompt:** a new `extraction.v3.md`: a generic template (no retail wording) into which the pack fragment is inserted. Write `verticals/retail.v1.md` (from v2's retail content) and `verticals/travel.v1.md`, and set each pack's `promptFragment` (null since T3c.1; the loader checks it with `PromptLibrary.Exists`, so make the prompt embedding pattern include the `verticals` folder). Shopper text still goes only inside `<shopper_text>`.
   - **Schema:**
-    - the predicate enum is built from the pack;
+    - the predicate enum is built from the pack (`pack.Predicates.Extractable`, sorted; T3c.1);
     - new fields `about` (`self` | `companion` | `other`) and `about_relation` (free text, such as `partner` or `child`);
     - migration: `memory_fact.about` (default `self`) and `about_relation`.
   - **Policy for facts about others**, applied by the pack:
@@ -589,7 +590,8 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
   - `Events:KindAliases` (pack defaults, overridable) maps incoming kinds to `SignalKind` before validation:
     - travel: `ORDER_CHECKOUT` → ORDER, `BOOKING` → ORDER, `CONFIRM` → CHECKOUT;
     - unknown kinds are still a 400.
-  - The extraction pre-filter takes its service-status phrases from the pack: plain phrases, case-insensitive, matched in linear time (no regex from configuration; see CLAUDE.md). Travel examples: "booking status", "my booking reference", "flight delayed", "refund".
+  - The extraction pre-filter takes its service-status phrases from the pack: plain phrases, case-insensitive, matched in linear time (no regex from configuration; see CLAUDE.md). **Done in T3c.1 for retail** (`PhraseMatcher`, retail phrases proved equal to the old regex); this task adds the travel phrases. Travel examples: "booking status", "my booking reference", "flight delayed", "refund".
+  - `eventKindAliases` is already in the pack model and validated (T3c.1); wire it into event intake.
 - **Accept:** tests for each alias and for each pack's pre-filter; retail pre-filter behaviour unchanged.
 
 ---

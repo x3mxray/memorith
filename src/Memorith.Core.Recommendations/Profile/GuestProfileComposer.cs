@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Memorith.Core.Behaviour;
 using Memorith.Core.Memory;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Recommendations;
 
@@ -18,7 +19,27 @@ public sealed record DimensionScale(TimeSpan HalfLife, double Threshold);
 /// <summary>How <see cref="GuestProfileComposer"/> turns facts and aggregates into a profile.</summary>
 public sealed record ProfileCompositionSettings
 {
+    /// <summary>No pack: every predicate is neutral and budget and size parsing are off. Use <see cref="WithPack"/>.</summary>
     public static ProfileCompositionSettings Default { get; } = new();
+
+    /// <summary>
+    /// What each predicate means (from the tenant's pack): <see cref="PredicateSemantics.Negative"/> facts become
+    /// exclusions, <see cref="PredicateSemantics.Positive"/> facts on an item field become affinities.
+    /// </summary>
+    public PredicateVocabulary Predicates { get; init; } = PredicateVocabulary.Empty;
+
+    /// <summary>Budget subjects become <see cref="ProfileFilters.Budget"/> (<see cref="PackFeatures.Budget"/>).</summary>
+    public bool BudgetFacts { get; init; }
+
+    /// <summary>Size subjects become <see cref="ProfileFilters.Sizes"/> (<see cref="PackFeatures.Sizes"/>).</summary>
+    public bool SizeFacts { get; init; }
+
+    /// <summary>These settings with the predicates and built-in features of <paramref name="pack"/>.</summary>
+    public ProfileCompositionSettings WithPack(VerticalPack pack)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        return this with { Predicates = pack.Predicates, BudgetFacts = pack.Features.Budget, SizeFacts = pack.Features.Sizes };
+    }
 
     /// <summary>
     /// Attributes exclusions and affinities may name (<c>Catalog:FilterableAttributes</c>). A fact subject that
@@ -90,12 +111,13 @@ public sealed record ComposedProfile(string Text, string TextHash, ProfileFilter
 /// <list type="bullet">
 /// <item>Only <see cref="FactStatus.Active"/> facts that have not passed <c>expires_at</c> count; superseded,
 /// expired, erased and rejected facts never reach the profile.</item>
-/// <item>Negative facts (<c>avoids</c>, <c>dislikes</c>) become exclusions and are left out of the text: embeddings
-/// do not understand negation, so "Avoids leather" would pull leather products closer.</item>
-/// <item>Budget facts (subject <c>budget</c>, <c>price_range</c>, <c>max_price</c>, <c>min_price</c>) become
-/// <see cref="ProfileFilters.Budget"/> (the most recent wins); size facts (subject <c>size</c> or ending in
-/// <c>_size</c>) become <see cref="ProfileFilters.Sizes"/>.</item>
-/// <item>Positive facts (<c>prefers</c>, <c>likes</c>, <c>wants</c>) on a product field become affinities scored by
+/// <item>Negative facts (predicates the pack marks <see cref="PredicateSemantics.Negative"/>, such as <c>avoids</c>)
+/// become exclusions and are left out of the text: embeddings do not understand negation, so "Avoids leather" would
+/// pull leather products closer.</item>
+/// <item>When the pack switches them on: budget facts (subject <c>budget</c>, <c>price_range</c>, <c>max_price</c>,
+/// <c>min_price</c>) become <see cref="ProfileFilters.Budget"/> (the most recent wins); size facts (subject
+/// <c>size</c> or ending in <c>_size</c>) become <see cref="ProfileFilters.Sizes"/>.</item>
+/// <item>Positive facts (<see cref="PredicateSemantics.Positive"/>, such as <c>prefers</c>) on a product field become affinities scored by
 /// their confidence; behaviour aggregates become affinities scored <c>s / (s + threshold)</c>, with <c>s</c>
 /// decayed to the guest's latest behaviour (so a rebuild of the same memory is identical). Product (SKU)
 /// aggregates are not affinities: they mostly echo recent views, and orders are in
@@ -104,8 +126,6 @@ public sealed record ComposedProfile(string Text, string TextHash, ProfileFilter
 /// </remarks>
 public static class GuestProfileComposer
 {
-    private static readonly HashSet<string> Negative = new(["avoids", "dislikes"], StringComparer.Ordinal);
-    private static readonly HashSet<string> Positive = new(["prefers", "likes", "wants"], StringComparer.Ordinal);
     private static readonly HashSet<string> BudgetSubjects = new(["budget", "price_range", "max_price", "min_price", "spending_limit"], StringComparer.Ordinal);
 
     private static readonly Dictionary<string, string> BuiltInFields = new(StringComparer.Ordinal)
@@ -159,7 +179,7 @@ public static class GuestProfileComposer
             var predicate = Normalize(fact.Predicate);
             var values = ValuesOf(fact.Value);
 
-            if (Negative.Contains(predicate))
+            if (settings.Predicates.IsNegative(predicate))
             {
                 foreach (var value in values)
                 {
@@ -171,7 +191,7 @@ public static class GuestProfileComposer
 
             textFacts.Add(fact);
 
-            if (BudgetSubjects.Contains(subject))
+            if (settings.BudgetFacts && BudgetSubjects.Contains(subject))
             {
                 if (BudgetParser.Parse(fact.Value, subject) is { } parsed
                     && (budgetFact is null || fact.UpdatedAt > budgetFact.UpdatedAt || (fact.UpdatedAt == budgetFact.UpdatedAt && fact.Id.CompareTo(budgetFact.Id) > 0)))
@@ -183,7 +203,7 @@ public static class GuestProfileComposer
                 continue;
             }
 
-            if (subject == "size" || subject.EndsWith("_size", StringComparison.Ordinal))
+            if (settings.SizeFacts && (subject == "size" || subject.EndsWith("_size", StringComparison.Ordinal)))
             {
                 settings.SizeCategories.TryGetValue(subject, out var category);
                 foreach (var value in values)
@@ -198,7 +218,7 @@ public static class GuestProfileComposer
                 continue;
             }
 
-            if (Positive.Contains(predicate) && fields.FieldFor(subject) is { } field)
+            if (settings.Predicates.IsPositive(predicate) && fields.FieldFor(subject) is { } field)
             {
                 foreach (var value in values)
                 {

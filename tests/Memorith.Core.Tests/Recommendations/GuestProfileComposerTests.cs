@@ -2,6 +2,7 @@ using System.Text.Json;
 using Memorith.Core.Behaviour;
 using Memorith.Core.Memory;
 using Memorith.Core.Recommendations;
+using Memorith.TestKit.Verticals;
 using Shouldly;
 
 namespace Memorith.Core.Tests.Recommendations;
@@ -13,11 +14,11 @@ public class GuestProfileComposerTests
     private static readonly Guid Guest = Guid.CreateVersion7();
     private static readonly DateTimeOffset Now = new(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
 
-    private static readonly ProfileCompositionSettings Settings = new()
+    private static readonly ProfileCompositionSettings Settings = new ProfileCompositionSettings
     {
         FilterableAttributes = ["material", "olfactoryFamily"],
         SizeCategories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["shoe_size"] = "Shoes" },
-    };
+    }.WithPack(TestVerticals.Retail);
 
     [Fact]
     public void Active_facts_make_the_text_and_inactive_ones_never_count()

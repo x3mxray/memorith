@@ -3,9 +3,13 @@ using System.Text.Json;
 using Memorith.Core.Ai;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
+using Memorith.Infrastructure.Verticals;
+using Memorith.TestKit.Verticals;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -49,6 +53,9 @@ internal sealed class ExtractionCaseRunner
     private readonly ExtractionProcessor _processor;
     private readonly string _promptVersion;
 
+    // The retail pack, read by the production loader (T3c.2 adds a --pack option).
+    private readonly VerticalPack _pack = new VerticalPackLoader(new ConfigurationBuilder().Build()).Load(VerticalOptions.DefaultPack);
+
     public ExtractionCaseRunner(IAiRoleResolver roles, ExtractionOptions options, IMeterFactory meters, string promptVersion)
     {
         ArgumentNullException.ThrowIfNull(roles);
@@ -62,8 +69,9 @@ internal sealed class ExtractionCaseRunner
             _extractor,
             _consolidator,
             _embedder,
-            new FactWriteCycle(new MemoryTelemetry(meters)),
+            new FactWriteCycle(new MemoryTelemetry(meters), new FixedVerticalPackProvider(_pack)),
             new NoOpExtractionClassifier(),
+            new FixedVerticalPackProvider(_pack),
             new ExtractionTelemetry(meters),
             TimeProvider.System,
             NullLogger<ExtractionProcessor>.Instance);
@@ -91,7 +99,7 @@ internal sealed class ExtractionCaseRunner
         foreach (var text in golden.Texts)
         {
             var trimmed = text.Text.Trim();
-            if (!ExtractionPreFilter.IsWorthExtracting(trimmed))
+            if (!ExtractionPreFilter.IsWorthExtracting(trimmed, _pack.PreFilterPhrases))
             {
                 preFiltered++;
                 continue;
@@ -163,7 +171,7 @@ internal sealed class ExtractionCaseRunner
         {
             var hits = Search(active, candidateVectors[i]);
             plan.Add(new PlannedFact(candidates[i], candidateVectors[i], [.. hits.Select(h => new SimilarFactRef(h.Fact.Id, h.Score))], output.Actor));
-            var decision = FactDecisionRules.Decide(candidates[i], active, hits, Thresholds);
+            var decision = FactDecisionRules.Decide(candidates[i], active, hits, Thresholds, _pack.Predicates);
             if (decision.Action == FactAction.Ambiguous)
             {
                 ambiguous.Add(new AmbiguousCase(i + 1, candidates[i], decision.Neighbours));
@@ -188,7 +196,7 @@ internal sealed class ExtractionCaseRunner
                 .Select(s => active.FirstOrDefault(f => f.Id == s.FactId) is { } fact ? new SimilarFact(fact, s.Score) : null)
                 .OfType<SimilarFact>()
                 .ToList();
-            var decision = FactDecisionRules.Decide(item.Candidate, active, similar, Thresholds);
+            var decision = FactDecisionRules.Decide(item.Candidate, active, similar, Thresholds, _pack.Predicates);
             if (decision.Action == FactAction.Ambiguous)
             {
                 (decision, _) = FactWriteCycle.Resolve(decision, item.Verdict, item.Actor);

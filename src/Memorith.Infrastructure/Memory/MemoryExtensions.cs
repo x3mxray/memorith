@@ -1,4 +1,5 @@
 using Memorith.Core.Memory;
+using Memorith.Infrastructure.Verticals;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -55,6 +56,7 @@ public static class MemoryExtensions
         services.AddMetrics();
         services.TryAddSingleton<MemoryTelemetry>();
         services.TryAddScoped<FactEmbedder>();
+        services.AddMemorithVerticals();
         services.TryAddSingleton<FactWriteCycle>();
         services.TryAddScoped<FactSearch>();
         services.TryAddScoped<IFactWriter, FactWriter>();

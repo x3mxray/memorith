@@ -5,6 +5,7 @@ using Memorith.Core.Guests;
 using Memorith.Core.Memory;
 using Memorith.Core.Recommendations;
 using Memorith.Core.Signals;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Persistence;
@@ -31,6 +32,7 @@ namespace Memorith.Infrastructure.Profiles;
 public sealed partial class GuestProfileBuilder(
     IOptions<GuestProfileOptions> options,
     ProfileCompositionSettings settings,
+    IVerticalPackProvider packs,
     FactEmbedder embedder,
     IAiRoleResolver roles,
     GuestProfileTelemetry telemetry,
@@ -99,7 +101,7 @@ public sealed partial class GuestProfileBuilder(
             .ConfigureAwait(false);
         var bought = await AlreadyBoughtAsync(db, tenantId, guestId, now, ct).ConfigureAwait(false);
 
-        var composed = GuestProfileComposer.Compose(facts, aggregates, bought, now, settings);
+        var composed = GuestProfileComposer.Compose(facts, aggregates, bought, now, settings.WithPack(packs.Get(tenantId)));
         activity?.SetTag("memorith.profile.facts", facts.Count);
         activity?.SetTag("memorith.profile.affinities", composed.TopAffinities.Count);
         if (composed.IsEmpty)

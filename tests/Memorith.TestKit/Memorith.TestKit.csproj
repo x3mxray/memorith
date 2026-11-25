@@ -9,4 +9,9 @@
     <ProjectReference Include="..\..\src\Memorith.Core.Recommendations\Memorith.Core.Recommendations.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The real built-in packs, for Core tests that cannot reference Infrastructure (TestVerticals). -->
+    <EmbeddedResource Include="..\..\src\Memorith.Infrastructure\Verticals\**\pack.json" LogicalName="Memorith.TestKit.Verticals.%(RecursiveDir)%(Filename)%(Extension)" Link="Verticals\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

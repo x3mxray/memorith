@@ -7,6 +7,7 @@ using Memorith.Core.Ingestion;
 using Memorith.Core.Memory;
 using Memorith.Core.Messages;
 using Memorith.Core.Signals;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Persistence;
@@ -53,6 +54,7 @@ public sealed partial class ExtractionProcessor(
     FactEmbedder embedder,
     FactWriteCycle writeCycle,
     IExtractionClassifier classifier,
+    IVerticalPackProvider packs,
     ExtractionTelemetry telemetry,
     TimeProvider clock,
     ILogger<ExtractionProcessor> logger)
@@ -159,12 +161,13 @@ public sealed partial class ExtractionProcessor(
         }
 
         // Pre-filter: no model call for text with nothing worth remembering.
+        var pack = packs.Get(tenantId);
         var texts = new List<ShopperText>();
         var skipped = new List<Guid>();
         foreach (var signal in signals)
         {
             var text = TextOf(signal.Payload);
-            if (text is not null && ExtractionPreFilter.IsWorthExtracting(text)
+            if (text is not null && ExtractionPreFilter.IsWorthExtracting(text, pack.PreFilterPhrases)
                 && await classifier.IsWorthExtractingAsync(tenantId, text, ct).ConfigureAwait(false))
             {
                 var cut = text.Length > Options.MaxTextChars ? text[..Options.MaxTextChars] : text;
@@ -352,6 +355,7 @@ public sealed partial class ExtractionProcessor(
         CancellationToken ct)
     {
         var embeddings = await embedder.EmbedManyAsync(tenantId, [.. candidates.Select(c => c.Text)], ct).ConfigureAwait(false);
+        var predicates = packs.Get(tenantId).Predicates;
         var plan = new List<PlannedFact>(candidates.Count);
         var ambiguous = new List<AmbiguousCase>();
         for (var i = 0; i < candidates.Count; i++)
@@ -361,7 +365,7 @@ public sealed partial class ExtractionProcessor(
             var similar = hits.Select(h => new SimilarFact(h.Fact, h.Score)).ToList();
             plan.Add(new PlannedFact(candidates[i], embeddings[i], [.. hits.Select(h => new SimilarFactRef(h.Fact.Id, h.Score))], actor));
 
-            var decision = FactDecisionRules.Decide(candidates[i], active, similar, Thresholds);
+            var decision = FactDecisionRules.Decide(candidates[i], active, similar, Thresholds, predicates);
             if (decision.Action == FactAction.Ambiguous)
             {
                 ambiguous.Add(new AmbiguousCase(i + 1, candidates[i], decision.Neighbours));

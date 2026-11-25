@@ -1,0 +1,48 @@
+{
+  "name": "travel",
+  "version": 1,
+  "description": "A travel site: visitors plan trips to destinations and choose hotel options, often for a travel party. Facts are about who travels, their needs, past trips, dates, budget and flight constraints.",
+  "promptFragment": null,
+  "predicates": {
+    "is": { "semantics": "state" },
+    "prefers": { "semantics": "positive" },
+    "avoids": { "semantics": "negative" },
+    "wants": { "semantics": "positive" },
+    "plans": { "semantics": "positive" },
+    "visited": { "semantics": "experienced" },
+    "likes": { "semantics": "positive", "extract": false },
+    "dislikes": { "semantics": "negative", "extract": false }
+  },
+  "aboutOthers": "companion",
+  "features": {
+    "budget": true,
+    "sizes": false
+  },
+  "preFilterPhrases": [],
+  "itemKinds": [
+    {
+      "name": "destination",
+      "attributes": [ "continent", "country", "label", "seasons", "directFromDXB", "flightHoursFromDXB", "familyFriendly", "romantic" ]
+    },
+    {
+      "name": "hotel",
+      "attributes": [ "destinationId", "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub" ]
+    }
+  ],
+  "eventKindAliases": {},
+  "factRules": {},
+  "explanations": {
+    "reason.preference": "Because you prefer {value}",
+    "reason.brand": "Because you like {brand}",
+    "reason.category": "Because you often look at {category}",
+    "reason.product": "Because you looked at {product}",
+    "reason.price_band": "Within your usual budget",
+    "reason.attribute": "Because you like {value}",
+    "reason.similar": "Matches the trip you have in mind",
+    "reason.new": "New on our site",
+    "reason.popular": "Popular with travellers right now",
+    "reason.featured": "Featured",
+    "reason.default": "Suggested for you"
+  },
+  "cdpTraits": {}
+}

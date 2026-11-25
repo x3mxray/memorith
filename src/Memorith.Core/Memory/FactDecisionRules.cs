@@ -1,5 +1,5 @@
-using System.Collections.Frozen;
 using System.Text.Json;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Memory;
 
@@ -66,37 +66,30 @@ public sealed record FactSimilarityThresholds(double Duplicate = 0.95, double Am
 /// <list type="number">
 /// <item>Same subject, predicate and value: no change (a retraction deletes it instead).</item>
 /// <item>A retraction with no exact match: ambiguous if something similar exists, otherwise nothing to do.</item>
-/// <item>Same subject and value with the opposite predicate (<c>prefers</c> vs <c>avoids</c>): contradiction, DELETE the old fact.</item>
-/// <item>Same subject and a single-valued predicate (<c>is</c>) with a different value: UPDATE (supersede).</item>
+/// <item>Same subject and value with the opposite predicate (a positive one such as <c>prefers</c> vs a negative one
+/// such as <c>avoids</c>): contradiction, DELETE the old fact.</item>
+/// <item>Same subject and a single-valued (state) predicate such as <c>is</c> with a different value: UPDATE (supersede).</item>
 /// <item>A vector neighbour at or above the duplicate threshold: no change.</item>
 /// <item>A vector neighbour at or above the ambiguous threshold: ambiguous.</item>
 /// <item>Otherwise: ADD.</item>
 /// </list>
+/// What a predicate means comes from the tenant's vertical pack (<see cref="PredicateVocabulary"/>); the rules know
+/// only the meanings (<see cref="PredicateSemantics"/>), never the names.
 /// </remarks>
 public static class FactDecisionRules
 {
-    /// <summary>Predicates that hold one value at a time per subject: a new value replaces the old one.</summary>
-    public static readonly FrozenSet<string> SingleValuedPredicates = FrozenSet.ToFrozenSet(["is"], StringComparer.Ordinal);
-
-    private static readonly FrozenDictionary<string, string> Polarity = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["prefers"] = "+",
-        ["likes"] = "+",
-        ["wants"] = "+",
-        ["avoids"] = "-",
-        ["dislikes"] = "-",
-    }.ToFrozenDictionary(StringComparer.Ordinal);
-
     public static FactDecision Decide(
         FactCandidate candidate,
         IReadOnlyCollection<MemoryFact> active,
         IReadOnlyList<SimilarFact> similar,
-        FactSimilarityThresholds thresholds)
+        FactSimilarityThresholds thresholds,
+        PredicateVocabulary predicates)
     {
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(active);
         ArgumentNullException.ThrowIfNull(similar);
         ArgumentNullException.ThrowIfNull(thresholds);
+        ArgumentNullException.ThrowIfNull(predicates);
 
         var live = active.Where(f => f.Status == FactStatus.Active).ToList();
         var sameSubject = live.Where(f => string.Equals(f.Subject, candidate.Subject, StringComparison.Ordinal)).ToList();
@@ -127,14 +120,14 @@ public static class FactDecisionRules
         }
 
         // 3. Opposite polarity on the same subject and value: the newer statement wins.
-        var opposite = sameSubject.FirstOrDefault(f => AreOpposite(f.Predicate, candidate.Predicate) && SameValue(f.Value, candidate.Value));
+        var opposite = sameSubject.FirstOrDefault(f => predicates.AreOpposite(f.Predicate, candidate.Predicate) && SameValue(f.Value, candidate.Value));
         if (opposite is not null)
         {
             return FactDecision.Of(FactAction.Delete, opposite, "contradiction");
         }
 
         // 4. A single-valued attribute changed.
-        if (SingleValuedPredicates.Contains(candidate.Predicate)
+        if (predicates.IsSingleValued(candidate.Predicate)
             && sameSubject.FirstOrDefault(f => string.Equals(f.Predicate, candidate.Predicate, StringComparison.Ordinal)) is { } previous)
         {
             return FactDecision.Of(FactAction.Update, previous, "new_value");
@@ -181,10 +174,6 @@ public static class FactDecisionRules
             return string.Equals(a, b, StringComparison.Ordinal);
         }
     }
-
-    /// <summary>True for a positive and a negative predicate, e.g. <c>prefers</c> and <c>avoids</c>.</summary>
-    public static bool AreOpposite(string a, string b) =>
-        Polarity.TryGetValue(a, out var left) && Polarity.TryGetValue(b, out var right) && left != right;
 
     /// <summary>
     /// The confidence a matching candidate leaves an active fact with: repeated evidence never lowers it, and a
