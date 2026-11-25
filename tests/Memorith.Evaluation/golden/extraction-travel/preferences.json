@@ -1,0 +1,190 @@
+{
+  "cases": [
+    {
+      "id": "tr-pref-001",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We love beach holidays, the kind where you do nothing but swim and read." }],
+      "expected": [{ "predicate": "prefers", "value": ["beach"] }],
+      "optional": [{ "predicate": "prefers", "value": ["relax", "relaxing", "relaxation", "swim", "swimming", "reading"] }]
+    },
+    {
+      "id": "tr-pref-002",
+      "tags": ["avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Big cities aren't for us, too crowded and noisy." }],
+      "expected": [{ "predicate": "avoids", "value": ["city", "cities", "urban"] }],
+      "optional": [{ "predicate": "avoids", "value": ["crowd", "crowded", "noise", "noisy"] }]
+    },
+    {
+      "id": "tr-pref-003",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We prefer all-inclusive resorts, I don't want to think about where to eat." }],
+      "expected": [{ "predicate": "prefers", "value": ["all inclusive", "inclusive"] }]
+    },
+    {
+      "id": "tr-pref-004",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "A sea view is a must for me." }],
+      "expected": [{ "predicate": ["prefers", "wants", "is"], "value": ["sea view", "sea"] }]
+    },
+    {
+      "id": "tr-pref-005",
+      "tags": ["flight"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "I'm not a fan of long flights, anything over eight hours is too much." }],
+      "expected": [{ "subject": ["flight", "flying"], "predicate": ["is", "avoids"], "value": ["8", "eight"] }],
+      "optional": [{ "predicate": "avoids", "value": ["long flight", "long"] }]
+    },
+    {
+      "id": "tr-pref-006",
+      "tags": ["flight"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Direct flights only please, connections stress me out." }],
+      "expected": [{ "predicate": ["prefers", "is", "wants"], "value": ["direct"] }],
+      "optional": [{ "predicate": "avoids", "value": ["connection", "connections", "layover", "stopover"] }]
+    },
+    {
+      "id": "tr-pref-007",
+      "tags": ["flight", "preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We always fly business class on long trips." }],
+      "expected": [{ "predicate": ["prefers", "is"], "value": ["business"] }]
+    },
+    {
+      "id": "tr-pref-008",
+      "tags": ["home-airport"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We fly from Dubai, by the way." }],
+      "expected": [{ "subject": ["airport", "departure", "origin", "home", "departing", "from"], "predicate": "is", "value": ["dubai", "dxb"] }]
+    },
+    {
+      "id": "tr-pref-009",
+      "tags": ["budget"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Our budget is around 2,000 dollars per person." }],
+      "expected": [{ "subject": ["budget", "price", "spend"], "value": ["2000", "2 000"] }]
+    },
+    {
+      "id": "tr-pref-010",
+      "tags": ["budget"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We don't want to spend more than 10k for the whole family." }],
+      "expected": [{ "subject": ["budget", "price", "spend"], "value": ["10k", "10000", "10 000"] }]
+    },
+    {
+      "id": "tr-pref-011",
+      "tags": ["preference", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We can only get away for a long weekend, three or four nights max." }],
+      "expected": [{ "subject": ["duration", "length", "night", "trip", "stay"], "value": ["3", "4", "three", "four", "weekend"] }]
+    },
+    {
+      "id": "tr-pref-012",
+      "tags": ["season", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We'd like to travel in February, during the school half-term." }],
+      "expected": [{ "predicate": ["plans", "wants", "is"], "value": ["february", "half term", "halfterm"], "expires": true }],
+      "note": "A dated plan: it no longer holds after February 2027."
+    },
+    {
+      "id": "tr-pref-013",
+      "tags": ["preference", "avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "July in the Gulf is far too hot for us, we want somewhere cooler." }],
+      "expected": [{ "predicate": ["prefers", "avoids", "wants"], "value": ["cool", "cooler", "heat", "hot", "mild"] }],
+      "optional": [{ "predicate": ["prefers", "avoids", "wants", "is"], "value": ["cool", "cooler", "heat", "hot", "mild", "july"] }]
+    },
+    {
+      "id": "tr-pref-014",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "I'm a keen diver, so good reefs are a big plus." }],
+      "expected": [{ "predicate": ["prefers", "is"], "value": ["diving", "diver", "dive", "reef"] }],
+      "optional": [{ "predicate": ["prefers", "is"], "value": ["diving", "diver", "dive", "reef"] }]
+    },
+    {
+      "id": "tr-pref-015",
+      "tags": ["preference", "avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We love hiking and mountains, not lying on a beach all day." }],
+      "expected": [
+        { "predicate": "prefers", "value": ["hiking", "hike", "mountain"] },
+        { "predicate": "avoids", "value": ["beach"] }
+      ],
+      "optional": [{ "predicate": "prefers", "value": ["hiking", "hike", "mountain"] }]
+    },
+    {
+      "id": "tr-pref-016",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Boutique hotels over big chains, always." }],
+      "expected": [{ "predicate": "prefers", "value": ["boutique"] }],
+      "optional": [{ "predicate": "avoids", "value": ["chain", "big"] }]
+    },
+    {
+      "id": "tr-pref-017",
+      "tags": ["preference", "party"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "A good kids club would give us a few hours of peace." }],
+      "expected": [{ "predicate": ["prefers", "wants"], "value": ["kids club", "kid club", "children club"] }],
+      "optional": [{ "subject": ["party", "travelling_with", "children", "kid"] }]
+    },
+    {
+      "id": "tr-pref-018",
+      "tags": ["preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Ideally an adults-only resort, we want peace and quiet." }],
+      "expected": [{ "predicate": ["prefers", "wants"], "value": ["adults only", "adult only", "adult"] }],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["quiet", "peace", "peaceful"] }]
+    },
+    {
+      "id": "tr-pref-019",
+      "tags": ["review", "visited", "preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "review", "text": "Stayed at the mid-range option in Lisbon. Loved the rooftop pool, but the breakfast was poor." }],
+      "expected": [{ "predicate": "visited", "value": ["lisbon"] }],
+      "optional": [
+        { "predicate": "prefers", "value": ["rooftop pool", "pool", "rooftop"] },
+        { "predicate": "prefers", "value": ["mid range", "midrange"] },
+        { "predicate": "avoids", "value": ["breakfast"] }
+      ]
+    },
+    {
+      "id": "tr-pref-020",
+      "tags": ["avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We'd rather avoid places where we need a visa in advance." }],
+      "expected": [{ "predicate": ["avoids", "prefers"], "value": ["visa"] }]
+    },
+    {
+      "id": "tr-pref-021",
+      "tags": ["preference", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We love Japanese food and culture, Japan has been on our list for years." }],
+      "expected": [{ "predicate": ["wants", "plans", "prefers"], "value": ["japan"] }],
+      "optional": [{ "predicate": "prefers", "value": ["japanese", "japanese food", "japanese culture"] }]
+    },
+    {
+      "id": "tr-pref-022",
+      "tags": ["season", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "Looking for some winter sun around Christmas." }],
+      "expected": [{ "predicate": ["plans", "wants", "prefers"], "value": ["christmas", "december", "winter sun", "winter"], "expires": true }],
+      "optional": [{ "predicate": ["plans", "wants", "prefers"], "value": ["sun", "sunny", "warm", "winter sun"] }]
+    },
+    {
+      "id": "tr-pref-023",
+      "tags": ["occasion", "intent", "party"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We're planning our honeymoon for next May." }],
+      "expected": [{ "value": ["honeymoon"], "expires": true }],
+      "optional": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group"], "value": ["couple", "two"] },
+        { "predicate": ["plans", "wants", "is"], "value": ["may"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "id": "tr-hist-001",
+      "tags": ["demo", "change", "party", "occasion", "intent"],
+      "domain": "travel",
+      "existing": [
+        { "id": "p1", "type": "attribute", "subject": "travel_party", "predicate": "is", "value": "family 2+2", "text": "Travels as a family: two adults and two children." },
+        { "id": "s1", "type": "intent", "subject": "travel_season", "predicate": "plans", "value": "summer", "text": "Plans to travel in summer." },
+        { "id": "d1", "type": "constraint", "subject": "diet", "predicate": "is", "value": "vegetarian", "text": "Her husband is vegetarian.", "about": "companion", "about_relation": "partner" }
+      ],
+      "texts": [{ "kind": "chat", "text": "The kids are staying with grandma, so it's just the two of us this time, for our anniversary." }],
+      "expected": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["couple", "two", "2"] },
+        { "value": ["anniversary"] }
+      ],
+      "removed": ["p1"],
+      "note": "The demo's act 4: the travel party is superseded (UPDATE); the diet and season stay."
+    },
+    {
+      "id": "tr-hist-002",
+      "tags": ["demo", "negation", "companion", "diet"],
+      "domain": "travel",
+      "existing": [
+        { "id": "d1", "type": "constraint", "subject": "diet", "predicate": "is", "value": "vegetarian", "text": "Her husband is vegetarian.", "about": "companion", "about_relation": "partner" },
+        { "id": "v1", "type": "attribute", "subject": "destination", "predicate": "visited", "value": "bali 2025", "text": "Visited Bali in 2025." }
+      ],
+      "texts": [{ "kind": "chat", "text": "Forget that my husband is vegetarian, he gave that up." }],
+      "expected": [],
+      "optional": [{ "subject": ["diet"], "value": ["not vegetarian", "omnivore", "meat", "no restriction", "none"], "about": "companion" }],
+      "removed": ["d1"],
+      "note": "The demo's act 5: a retraction deletes the fact."
+    },
+    {
+      "id": "tr-hist-003",
+      "tags": ["visited", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We've already done Thailand and Vietnam, so somewhere new in Asia please." }],
+      "expected": [
+        { "predicate": "visited", "value": ["thailand"] },
+        { "predicate": "visited", "value": ["vietnam"] }
+      ],
+      "optional": [{ "predicate": ["wants", "prefers", "plans"], "value": ["asia", "new"] }]
+    },
+    {
+      "id": "tr-hist-004",
+      "tags": ["visited", "preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We went to Santorini two years ago and would happily go back." }],
+      "expected": [{ "predicate": "visited", "value": ["santorini"] }],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["santorini", "greek", "greece", "island"] }]
+    },
+    {
+      "id": "tr-hist-005",
+      "tags": ["visited", "avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We did Phuket last year and hated the crowds." }],
+      "expected": [
+        { "predicate": "visited", "value": ["phuket"] },
+        { "predicate": "avoids", "value": ["crowd", "crowded", "crowds", "phuket"] }
+      ]
+    },
+    {
+      "id": "tr-hist-006",
+      "tags": ["change", "budget"],
+      "domain": "travel",
+      "existing": [{ "id": "b1", "type": "constraint", "subject": "budget_per_person", "predicate": "is", "value": "2000 usd", "text": "Budget is about 2,000 USD per person." }],
+      "texts": [{ "kind": "chat", "text": "We've had to cut back, the budget is now 1,500 per person." }],
+      "expected": [{ "subject": ["budget", "price", "spend"], "value": ["1500", "1 500"] }],
+      "removed": ["b1"]
+    },
+    {
+      "id": "tr-hist-007",
+      "tags": ["change", "home-airport", "life-event"],
+      "domain": "travel",
+      "existing": [{ "id": "a1", "type": "attribute", "subject": "home_airport", "predicate": "is", "value": "dxb", "text": "Flies from Dubai (DXB)." }],
+      "texts": [{ "kind": "chat", "text": "We moved to Abu Dhabi, so we'll fly from AUH from now on." }],
+      "expected": [{ "subject": ["airport", "departure", "origin", "home", "departing", "from"], "predicate": "is", "value": ["auh", "abu dhabi"] }],
+      "optional": [{ "type": "life_event", "value": ["moved", "move", "relocated", "abu dhabi"] }],
+      "removed": ["a1"]
+    },
+    {
+      "id": "tr-hist-008",
+      "tags": ["negation", "change"],
+      "domain": "travel",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "board_type", "predicate": "prefers", "value": "all inclusive", "text": "Prefers all-inclusive resorts." }],
+      "texts": [{ "kind": "chat", "text": "Actually, scrap the all-inclusive idea, we want to eat out locally." }],
+      "expected": [],
+      "optional": [
+        { "predicate": ["prefers", "wants"], "value": ["local", "eat out", "restaurant"] },
+        { "predicate": "avoids", "value": ["all inclusive"] }
+      ],
+      "removed": ["e1"]
+    },
+    {
+      "id": "tr-hist-009",
+      "tags": ["change", "flight"],
+      "domain": "travel",
+      "existing": [{ "id": "f1", "type": "constraint", "subject": "max_flight_time", "predicate": "is", "value": "8 hours", "text": "Does not want flights longer than 8 hours." }],
+      "texts": [{ "kind": "chat", "text": "For the right place I'd do a 12-hour flight, no problem." }],
+      "expected": [],
+      "optional": [{ "subject": ["flight", "flying"], "value": ["12", "twelve"] }],
+      "removed": ["f1"]
+    },
+    {
+      "id": "tr-hist-010",
+      "tags": ["change", "party", "companion"],
+      "domain": "travel",
+      "existing": [{ "id": "p1", "type": "attribute", "subject": "travel_party", "predicate": "is", "value": "solo", "text": "Travels alone." }],
+      "texts": [{ "kind": "chat", "text": "My girlfriend is coming along after all." }],
+      "expected": [{ "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["couple", "two", "girlfriend", "partner"] }],
+      "optional": [{ "subject": ["companion", "partner", "girlfriend"], "about": "companion" }],
+      "removed": ["p1"]
+    },
+    {
+      "id": "tr-hist-011",
+      "tags": ["restatement"],
+      "domain": "travel",
+      "existing": [{ "id": "e1", "type": "preference", "subject": "destination_type", "predicate": "prefers", "value": "beach", "text": "Prefers beach holidays." }],
+      "texts": [{ "kind": "chat", "text": "Like I said before, a beach is a must." }],
+      "expected": []
+    },
+    {
+      "id": "tr-hist-012",
+      "tags": ["duplicate", "flight"],
+      "domain": "travel",
+      "texts": [
+        { "kind": "chat", "text": "Direct flights only, please." },
+        { "kind": "chat", "text": "Really, no connections at all, we're travelling with a toddler." }
+      ],
+      "expected": [{ "predicate": ["prefers", "is", "wants"], "value": ["direct"] }],
+      "optional": [
+        { "predicate": "avoids", "value": ["connection", "layover", "stopover"] },
+        { "subject": ["party", "travelling_with", "traveling_with", "child", "toddler", "kid"] }
+      ]
+    },
+    {
+      "id": "tr-hist-013",
+      "tags": ["visited", "negation"],
+      "domain": "travel",
+      "existing": [{ "id": "v1", "type": "attribute", "subject": "destination", "predicate": "visited", "value": "paris", "text": "Has visited Paris." }],
+      "texts": [{ "kind": "chat", "text": "Sorry, I mixed things up earlier: we've never actually been to Paris." }],
+      "expected": [],
+      "removed": ["v1"]
+    }
+  ]
+}
