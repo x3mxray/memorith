@@ -23,10 +23,21 @@ Source: `https://github.com/Sitecore/sai-example-industry-verticals`. The checke
 ### Content model, as Memorith sees it
 These are the catalog items for the travel pack. Each one is mapped through `Catalog:Kinds:{kind}` (architecture §7).
 
+Checked against the serialized items in the Skywings repository (2026-11-25, upstream Release 4.1.1):
+- Destinations are pages under `/home/Destinations/{Name}`.
+- "Hotels" are **hotel options per destination**, not individual hotels: "Luxury Hotels", "Mid-Range Hotels", "Boutique Hotels", "Budget Options". They live under `/Data/Hotels/{Destination}/`, and the destination links them through its shared `Hotels` multilist (item IDs).
+- Several fields are free text, which a fact rule can't match reliably:
+  - `DirectFlights` = "Direct flights available from Singapore, Kuala Lumpur, Sydney, Tokyo";
+  - `Price` = "from $799";
+  - `TripPeriods` = "Mar-May, Sep-Nov";
+  - `FlightTime` = "18-22 hours from US West Coast (with layovers)".
+
+  T4d.2 therefore adds **structured** fields next to them and leaves the display text alone.
+
 | Kind | Sitecore fields | Use in Memorith |
 |---|---|---|
-| `destination` | Title, ShortDescription, Content, Country, Continent, Label (for example Beach), Rating, NumberOfReviews, Temperatures, TripDuration, TripPeriods. Flight Info: Airports, Price, FlightTime, **DirectFlights**. Quick Facts: Visa, TimeZone, Currency, Language. Linked: Activities, Weather, TravelTips, Hotels, Highlights | Embedding text: title, descriptions, label, continent, activities. Categories: Label, Continent. Price: Flight Info Price. Filterable: `directFlights`, `tripPeriods`, `continent`, `label` |
-| `hotel` | Title, Description, PopularOptions, PriceRange. **To add (T4d.2):** familyFriendly, adultsOnly, vegetarianFriendly, kidsClub | Linked to its destination (`ContextRelation` = `destinationId`). Filterable: the four new flags |
+| `destination` | Title, ShortDescription, Content, Country, Continent, Label (for example Beach), Rating, NumberOfReviews, Temperatures, TripDuration, TripPeriods. Flight Info: Airports, Price, FlightTime, DirectFlights. Quick Facts: Visa, TimeZone, Currency, Language. Linked: Activities, Weather, TravelTips, Hotels, Highlights. **To add (T4d.2):** `DirectFromDXB` (checkbox), `FlightHoursFromDXB` (number), `PriceFromUsd` (number), `Seasons` (multi-value: spring, summer, autumn, winter), `FamilyFriendly`, `Romantic` (checkboxes) | Embedding text: title, descriptions, label, continent, activities. Categories: Label, Continent. Price: `PriceFromUsd` (the "from $799" text stays in attributes). Filterable: `directFromDXB`, `seasons`, `familyFriendly`, `romantic`, `continent`, `label` |
+| `hotel` (hotel option of a destination) | Title, Description, PopularOptions, PriceRange (free text, local currency). **To add (T4d.2):** `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly`, `KidsClub` (checkboxes) | Related to its destination through the destination's `Hotels` field. The Edge source writes the destination's id into each hotel option as `destinationId` (T4d.3), which `ContextRelation` uses. Filterable: the four new flags |
 
 ## Demo scenario
 Layout: the site on the left, the **Memory Inspector** on the right. The inspector is the Admin guest explorer's live mode: facts appear as they are learned, with category, source and time. The persona is **Anna, flying from Dubai (DXB)**.
@@ -124,10 +135,12 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - load `samples/verticals/travel/appsettings.travel.json` (T4d.4).
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)
-- Rewrite `FlightTime` from "from US West Coast" to departures from **DXB**, and fill in `DirectFlights` for DXB.
-- Add hotel fields: `familyFriendly`, `adultsOnly`, `vegetarianFriendly`, `kidsClub`. Fill them in so the acts have clear winners: a family hotel with a kids club and a vegetarian menu, and a romantic adults-only one.
-- Grow to 8–10 destinations, including the **Maldives**, and make sure each destination has its hotels linked.
-- Serialize the template and content changes, deploy, and publish to Experience Edge.
+- **Destination text:** rewrite `FlightTime` and `DirectFlights` for departures from **DXB**. They are display text.
+- **Destination template:** add the structured fields `DirectFromDXB`, `FlightHoursFromDXB`, `PriceFromUsd`, `Seasons`, `FamilyFriendly` and `Romantic`, and fill them in for every destination.
+- **Hotel template:** add the checkboxes `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly` and `KidsClub`.
+- **Hotel options for the acts:** each demo destination needs options that make the acts clear, for example a "Family resorts" option (kids club, vegetarian menu) and an "Adults-only retreats" option. Add them under `/Data/Hotels/{Destination}/` and link them in the destination's `Hotels` field.
+- **Destinations:** grow to 8–10, including the **Maldives** (new destination page, hotel options, media).
+- **Deploy:** serialize the template and content changes (`Project.IndustryVerticals` for templates, `Project.Travel-Content` / `Project.Travel-Media` for content), deploy, and publish to Experience Edge.
 
 ## Site changes on Skywings (T4d.6, in the Skywings repository)
 - The consultant chat widget, which goes through the head's server route to `POST /v1/assistant/{guestRef}/turns`.

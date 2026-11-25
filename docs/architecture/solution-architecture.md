@@ -261,12 +261,12 @@ The resolved rules are part of the profile and of `profile_hash`. A fact that ch
 
 | Fact | Effect | Explanation |
 |---|---|---|
-| `travel_party` is family | boost `familyFriendly`, `kidsClub`; exclude `adultsOnly` | "Great for families with kids" |
+| `travel_party` is family | boost `familyFriendly`, `kidsClub`; exclude `adultsOnly` (hotel options); boost `familyFriendly` (destinations) | "Great for families with kids" |
 | `diet` is vegetarian (about a companion) | boost `vegetarianFriendly` | "Vegetarian menu for your partner" |
 | `destination` visited "Bali" | exclude the named destination | — |
-| `max_layover` ≤ 2 h | require `directFlights` | "Direct flight from DXB" |
-| `travel_season` plans "summer" | boost when `tripPeriods` contains `summer` | "Best in summer" |
-| `occasion` anniversary and `travel_party` couple | boost `adultsOnly`, label `romantic` | "Romantic, adults only" |
+| `max_layover` ≤ 2 h | require `directFromDXB` | "Direct flight from DXB" |
+| `travel_season` plans "summer" | boost when `seasons` contains `summer` | "Best in summer" |
+| `occasion` anniversary and `travel_party` couple | boost `adultsOnly` (hotel options) and `romantic` (destinations) | "Romantic, adults only" |
 
 How it is built (T3.1; `Memorith.Infrastructure/Profiles`, registered by `AddMemorithGuestProfiles` in `Memorith.Workers`, `Recommendation:Profile:Enabled`, default on):
 - **Handler:** `MemoryChangedProfileUpdate` (and `GuestProfileRefreshDueProfileUpdate`) call `GuestProfileBuilder` in the guest's partition, inside the handler's transaction. A guest that is merged away, not active, or has refused personalization/profiling consent has its profile removed; so does a guest with nothing left to profile.
@@ -480,9 +480,9 @@ Example, **travel pack**: Skywings destinations and hotels from Experience Edge.
   "FieldMap": { "Id": "id", "Name": "title.value", "Url": "url.path", "InStock": null },
   "Kinds": {
     "destination": {
-      "FieldMap": { "Description": "shortDescription.value", "Categories": "label.value", "Price": "price.value" },
+      "FieldMap": { "Description": "shortDescription.value", "Categories": "label.value", "Price": "priceFromUsd.value" },
       "Embedding": { "Fields": [ "name", "categories", "continent", "activities", "description" ] },
-      "FilterableAttributes": [ "directFlights", "tripPeriods", "continent", "label" ]
+      "FilterableAttributes": [ "directFromDXB", "seasons", "familyFriendly", "romantic", "continent", "label" ]
     },
     "hotel": {
       "FieldMap": { "Description": "description.value" },

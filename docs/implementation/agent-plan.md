@@ -574,9 +574,9 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
     - `travel_party = family` → boost `familyFriendly` / `kidsClub`, exclude `adultsOnly`;
     - companion `diet = vegetarian` → boost `vegetarianFriendly`;
     - `visited` → exclude the named destination;
-    - `max_layover` ≤ 2 h → require `directFlights`;
-    - `travel_season` → boost when `tripPeriods` contains it;
-    - `occasion = anniversary` with `travel_party = couple` → boost `adultsOnly`.
+    - `max_layover` ≤ 2 h → require `directFromDXB`;
+    - `travel_season` → boost when `seasons` contains it;
+    - `occasion = anniversary` with `travel_party = couple` → boost `adultsOnly` (hotel options) and `romantic` (destinations).
 - **Accept:**
   - unit tests for each effect and for "rule did not fire";
   - a persona test on the travel fixture: family + vegetarian partner + visited Bali + layover < 2 h + summer → the expected top 3 destinations and hotels, with rule explanations;
@@ -694,8 +694,8 @@ The demo in [docs/demo/travel-skywings.md](../demo/travel-skywings.md) ([ADR-001
 
 ### T4d.2: Skywings content changes (Skywings repo)
 - **Do:**
-  - `FlightTime` rewritten for departures from DXB, and `DirectFlights` filled in.
-  - New Hotel template fields `familyFriendly`, `adultsOnly`, `vegetarianFriendly`, `kidsClub`, filled in so each act has a clear winner.
+  - `FlightTime` and `DirectFlights` (display text) rewritten for departures from DXB, plus new structured destination fields `DirectFromDXB`, `FlightHoursFromDXB`, `PriceFromUsd`, `Seasons`, `FamilyFriendly`, `Romantic` (the existing fields are free text: "from $799", "Mar-May, Sep-Nov"; see the demo document's content model).
+  - New Hotel template checkboxes `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly`, `KidsClub`. Skywings "hotels" are hotel options per destination (Luxury, Mid-Range, Boutique, Budget) under `/Data/Hotels/{Destination}/`; add a "Family resorts" and an "Adults-only retreats" option where the acts need them, so each act has a clear winner.
   - 8–10 destinations, including the Maldives, each with its hotels linked.
   - Serialize, deploy and publish to Experience Edge.
 - **Accept:** an Experience Edge GraphQL query returns the new fields for every destination and hotel.
@@ -705,7 +705,7 @@ The demo in [docs/demo/travel-skywings.md](../demo/travel-skywings.md) ([ADR-001
 - **Do:**
   - `Catalog:Source = edge`, an `ICatalogSource` in a new `Memorith.Connectors.Sitecore.ExperienceEdge` project.
   - One configured GraphQL query per item kind (by template / path), with cursor paging. Each item is emitted as a raw JSON record that the existing `CatalogFieldMapper` maps with the kind's field map. Field values may be `{ value }` / `jsonValue`, so use dotted paths.
-  - Linked items such as a destination's hotels become a relation attribute (`destinationId`).
+  - Hotel options are linked from the destination's `Hotels` multilist (not from the hotel), so the source writes the linking destination's id into each hotel option as `destinationId`, the relation attribute.
   - Full sync only (no webhooks); missing items are handled by the existing `MissingProducts` policy.
 - **Accept:** WireMock contract tests on recorded responses (paging, an empty page, 429 backoff); a manual `sync-catalog --tenant travel` against the demo environment imports every destination and hotel.
 
