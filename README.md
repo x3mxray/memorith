@@ -1,10 +1,11 @@
 # Memorith for Sitecore
 
-Memorith is a self-hosted, permissively licensed shopper-memory and product-recommendation service for SitecoreAI e-commerce sites. It learns facts about shoppers from their behaviour and conversations, recommends products, and integrates with Sitecore CDP, Sitecore Personalize, Sitecore OrderCloud and Sitecore Content Hub.
+Memorith is a self-hosted, permissively licensed visitor-memory and recommendation service for SitecoreAI sites of any business vertical. It learns facts about visitors from their behaviour and conversations and recommends items: products on a retail site, destinations and hotels on a travel site. Everything vertical-specific is configuration (a *vertical pack*). It integrates with Sitecore CDP, Sitecore Personalize, Sitecore Experience Edge and Sitecore Content Hub, and optionally with Sitecore OrderCloud.
 
 - Architecture: [docs/architecture/solution-architecture.md](docs/architecture/solution-architecture.md)
 - Decisions: [docs/adr/](docs/adr/)
 - Implementation plan: [docs/implementation/agent-plan.md](docs/implementation/agent-plan.md)
+- Demo (travel, SitecoreAI Skywings site): [docs/demo/travel-skywings.md](docs/demo/travel-skywings.md)
 
 ## Prerequisites
 

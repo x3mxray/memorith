@@ -15,7 +15,7 @@
     {
       "id": "admin",
       "type": "external",
-      "label": "Admin / Shopper",
+      "label": "Admin / Guest",
       "sublabel": "erasure request"
     },
     {
@@ -121,7 +121,7 @@
       "from": "workers",
       "to": "cdp",
       "y": 350,
-      "label": "delete sm_ data extension",
+      "label": "delete memory_* data extension",
       "variant": "security",
       "note": "CDP Sync Worker; optional guest delete"
     },
@@ -202,7 +202,7 @@
       "title": "Scope of erasure",
       "items": [
         "Facts, embeddings, raw signals, guest_profile and session-cache entries",
-        "CDP data extension written by Memorith",
+        "CDP data extension (memory_* traits) written by Memorith",
         "Optional full CDP guest deletion when the request requires it"
       ]
     },

@@ -5101,11 +5101,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="164.5" y="374" class="t-dim" font-size="7">first event of a visit</text>
         </g>
 
-        <g data-edge-from="rb" data-edge-to="pg" data-edge-label="ANN top-200 + co-purchase + category" data-edge-key="7" data-edge-id="m8">
+        <g data-edge-from="rb" data-edge-to="pg" data-edge-label="ANN top-200 + co-purchase (retail) + category" data-edge-key="7" data-edge-id="m8">
           <path data-composition-edge-from="rb" data-composition-edge-to="pg" data-composition-edge-id="m8" data-composition-points="355.25,386;544,386" d="M 355.25 386 L 544 386" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="324.825" y="366" width="249.6" height="18" rx="3" class="c-mask"/>
-          <text x="449.625" y="376" class="t-edge-emphasis" font-size="11" text-anchor="middle">ANN top-200 + co-purchase + category</text>
+          <rect x="295.125" y="366" width="309" height="18" rx="3" class="c-mask"/>
+          <text x="449.625" y="376" class="t-edge-emphasis" font-size="11" text-anchor="middle">ANN top-200 + co-purchase (retail) + category</text>
         </g>
         </g>
 
@@ -5432,9 +5432,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Candidate sources</h3>
         </div>
         <ul>
-          <li>Vector similarity between profile and product embeddings</li>
-          <li>Co-purchase neighbours from order history</li>
-          <li>Category fallbacks when memory is sparse</li>
+          <li>Vector similarity between profile and item embeddings (products, destinations, hotels, offers)</li>
+          <li>Co-purchase neighbours from conversions (retail pack, optional)</li>
+          <li>Category / popular fallbacks when memory is sparse</li>
         </ul>
       </div>
 
@@ -5444,8 +5444,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>LLM is optional</h3>
         </div>
         <ul>
-          <li>Explanations come from templates over the matched fact</li>
-          <li>Rerank is opt-in per slot (for example pdp) with a nano-class model</li>
+          <li>Explanations come from the pack&#39;s templates over the matched fact</li>
+          <li>Rerank is opt-in per slot (for example the item page) with a nano-class model</li>
           <li>Catalog changes never trigger a rebuild fan-out</li>
         </ul>
       </div>

@@ -3,25 +3,39 @@
 | | |
 |---|---|
 | Status | **Draft for review** |
-| Date | 2026-11-05 |
+| Date | 2026-11-05; updated 2026-11-25 (vertical packs, travel demo) |
 | Assumed team | 2 .NET developers, plus part-time Sitecore/front-end support for P4 |
 
-Effort figures are rough estimates in team-weeks. They will be refined after architecture sign-off and once the product JSON sample has been reviewed.
+Effort figures are rough estimates in team-weeks. They will be refined after architecture sign-off.
+
+**Business-neutral, demo on travel (updated 2026-11-25).**
+- Memorith works for any kind of SitecoreAI site. Everything specific to a business vertical sits in a **vertical pack**: configuration plus one prompt fragment ([ADR-0015](adr/0015-vertical-packs.md)).
+- The built-in packs are `retail` (the original e-commerce design) and `travel`.
+- The demo runs on the SitecoreAI **Skywings** travel site ([ADR-0016](adr/0016-travel-demo-skywings.md), [demo document](demo/travel-skywings.md)), so Sitecore OrderCloud is no longer on the critical path.
 
 ## Roadmap
 
 | Phase | Name | Effort | Depends on |
 |---|---|---|---|
 | P0 | Foundations | 1 wk | Architecture approval |
-| P1 | Catalog | 1 wk | P0, sample product JSON |
+| P1 | Catalog | 1 wk | P0, a sample catalog feed |
 | P2 | Memory core | 3 wk | P0 |
 | P3 | Recommendations | 2 wk | P1, P2 |
 | P3b | Admin panel | 2 wk | P3 |
-| P4 | Sitecore integration | 2 wk | P3, CDP/Personalize sandbox access |
-| P5 | Production hardening | 2 wk | P4 |
-| P6 | Sitecore OrderCloud connector | 1–2 wk | P1 (can run in parallel with P4/P5) |
+| **P3c** | **Vertical packs** | **1.5 wk** | P2, P3 |
+| P4 | Sitecore integration | 2 wk | P3, CDP/Personalize access (from the demo environment) |
+| **P4d** | **Travel demo (Skywings)** | **2–3 wk** (plus part-time Sitecore / front-end) | P3c, P4, a SitecoreAI non-production environment |
+| P5 | Production hardening | 2 wk | P4 (the erasure flow is needed earlier, by P4d) |
+| P6 | Sitecore OrderCloud connector (**optional, retail pack**) | 1–2 wk | P1; not needed for the demo |
 | P7 | Sitecore Marketplace app (future) | 1–2 wk | P3b, Marketplace access |
-| | **Total (P0–P6)** | **~14–15 wk** | |
+| | **Total (P0–P5, P3c, P4d)** | **~17–19 wk** | |
+
+### Critical path to the demo
+1. T3c.1–T3c.5 (packs, `extraction.v3`, travel golden set, item kinds, fact rules), in parallel with T4d.1 (install Skywings) and T4d.2 (content changes).
+2. T4.1 / T4.2 (CDP client and trait sync) and T4d.3 (Experience Edge catalog source).
+3. T4d.4 (travel configuration and scenario test), T4d.5 (assistant endpoint), T4.3 (head integration kit), T4.5 (identity merge).
+4. T4d.6 (Skywings wiring), T4d.7 (Memory Inspector), T4d.8 (CDP / Personalize setup), T4d.9 (insights and MCP).
+5. T5.1 (erasure, used by the reset script), then T4d.10 (demo operations and rehearsals).
 
 ---
 
@@ -39,12 +53,12 @@ Effort figures are rough estimates in team-weeks. They will be refined after arc
 ## P1: Catalog
 **Deliverables**
 - `ICatalogSource` and `JsonFileCatalogSource`.
-- The canonical `Product` mapping.
+- The canonical catalog-item mapping (`Product` in code: a product, destination, hotel or offer, depending on the pack).
 - Optional `IProductContentSource` for Sitecore Content Hub.
 - Building the embedding text, embedding through the `Embedding` role, and the `product_embedding` HNSW index.
 - Incremental re-embedding by content hash, and the `CatalogChanged` message.
 
-**Exit criterion:** the full JSON catalog is imported. Semantic product search through an internal endpoint returns relevant items for 20 hand-written queries.
+**Exit criterion:** the full JSON catalog is imported. Semantic item search through an internal endpoint returns relevant items for 20 hand-written queries.
 
 ## P2: Memory core
 **Deliverables**
@@ -62,9 +76,9 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 **Deliverables**
 - `Memorith.Core.Recommendations` engine: candidate retrieval (vector, co-purchase, category), hard filters, scoring, and template explanations.
 - Recommendation Builder: `guest_profile` update on `MemoryChanged`, and session warm-up on `SessionStarted` into the session cache with a sliding TTL ([ADR-0011](adr/0011-lazy-session-recommendations.md)).
-- `GET /v1/recommendations/{guestRef}`: L1/L2 cache, inline compute on a miss, live stock/price filters, popular/category fallback.
+- `GET /v1/recommendations/{guestRef}`: L1/L2 cache, inline compute on a miss, live stock/price filters (when the pack maps those fields), popular/category fallback.
 - Optional per-slot `Rerank` role (off by default), plus batch recommendations for a segment for offline channels.
-- Offline evaluation: precision@k and NDCG@k on held-out orders, compared with a "popular in category" baseline.
+- Offline evaluation: precision@k and NDCG@k on held-out conversions (orders, bookings), compared with a "popular in category" baseline. A vertical without conversion history (the travel demo) is checked with scripted personas instead.
 
 **Exit criterion:** beats the baseline offline. Endpoint p95 < 100 ms warm and < 150 ms on a cold miss, locally under k6 load.
 
@@ -77,16 +91,43 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 
 **Exit criterion:** an Editor can find a guest, inspect facts and provenance, and compare two playground configurations; every access is logged; a Viewer sees PII masked.
 
+## P3c: Vertical packs
+**Deliverables** ([ADR-0015](adr/0015-vertical-packs.md))
+- **The vertical-pack model:** domain prompt fragment, predicate vocabulary with semantics, policy for facts about other people, pre-filter phrases, item kinds, event aliases, fact rules, explanation texts and the CDP trait map. Selected per tenant. Built-in `retail` (today's behaviour) and `travel`; custom packs from a folder.
+- **`extraction.v3`:** a generic template plus a pack fragment, and the fact field `about` (self / companion / other).
+- **Golden sets:** a travel golden set and hold-out set, next to the retail ones.
+- **Item kinds** with per-kind field maps, kind-scoped slots and a context relation (hotels of a destination).
+- **Fact rules:** fact-conditional require / exclude / boost on item attributes, with explanations.
+
+**Exit criterion:**
+- With the `retail` pack every existing test passes unchanged, and the retail golden set meets the T2.8 targets.
+- The travel golden set reaches precision and recall ≥ 0.85.
+- The travel persona test produces the expected rankings and explanations for the demo's acts 2–5.
+- Switching a tenant between packs is configuration only.
+
 ## P4: Sitecore integration
 **Deliverables**
-- `samples/head-integration`: a Next.js route handler that forwards Cloud SDK events server-side and renders recommendations.
-- A Sitecore Personalize Connection plus a decision model with a programmable node, set up in a sandbox tenant.
-- CDP Sync Worker: trait projection and data-extension upserts, with retry and backoff.
+- `samples/head-integration`: an integration kit for a Content SDK (Next.js) head. It includes a server-side Memorith client and middleware that forwards Cloud SDK events with the item id and reads facts and recommendations. It also has the chat route proxy and a "Why we suggest this" component.
+- CDP Sync Worker: projects a configurable trait map to `memory_*` guest data-extension keys, removes keys whose facts were deleted, with retry and backoff.
+- A Sitecore Personalize Connection plus a decision model, **once it is verified** that a connection can carry the guest (a Data Systems connection cannot use `${guest.*}`). Otherwise, audiences on `memory_*` traits are the documented path.
 - IDENTITY handling and the guest merge.
 - CDP batch export backfill job.
-- Sitecore OrderCloud order webhook (JSON catalog stays in use).
+- Optional: a transaction webhook (Sitecore OrderCloud first) for retail sites.
 
-**Exit criterion:** end-to-end demo in the sandbox. A shopper browses and chats on the site; facts appear; a Personalize experience shows the recommendations; a CDP segment built on `sm_*` traits picks up the guest.
+**Exit criterion:** CDP shows a guest's `memory_*` keys, which update and disappear with the facts. A Personalize or Page builder audience built on them selects a variant. The head kit builds and renders recommendations from a running Memorith.
+
+## P4d: Travel demo (Skywings)
+**Deliverables** ([ADR-0016](adr/0016-travel-demo-skywings.md), [demo document](demo/travel-skywings.md))
+- **Skywings installed** on a non-production SitecoreAI environment and Vercel, following the runbook, with the content changes: flights from DXB, direct flights, hotel suitability fields, 8–10 destinations.
+- **The Experience Edge catalog source** (destinations and hotels) and the travel tenant configuration.
+- **The assistant endpoint** (`POST /v1/assistant/{guestRef}/turns`) behind the site's consultant chat.
+- **Skywings wiring:** ranked destinations and hotels, the "Why we suggest this" block, VIEW forwarding, and a demo login that sends IDENTITY.
+- **The Memory Inspector:** a live view of the Admin guest explorer.
+- **CDP / Personalize setup:** `memory_*` audience and a Page builder variant.
+- **Memory insights endpoint and Memorith MCP server** for the marketer-agent act.
+- **Demo operations:** reset script, two-guest split screen, rehearsal checklist, pre-recorded fallbacks.
+
+**Exit criterion:** the six acts in the [demo document](demo/travel-skywings.md) run end to end twice in a row after a reset, with chat-turn-to-fact under 10 s.
 
 ## P5: Production hardening
 **Deliverables**
@@ -101,7 +142,9 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 
 **Exit criterion:** load tests meet the targets in [solution-architecture.md §1](architecture/solution-architecture.md#quality-targets-to-be-validated-by-load-tests-in-phase-p5). An erasure is verified end to end. The Helm install runs on a test cluster.
 
-## P6: Sitecore OrderCloud connector
+## P6: Sitecore OrderCloud connector (optional, retail pack)
+Not needed for the travel demo. It is kept for retail clients on Sitecore OrderCloud.
+
 **Deliverables**
 - `OrderCloudCatalogSource` using the Sitecore OrderCloud .NET SDK (Products, PriceSchedules, Inventory), with incremental sync and webhooks for product changes.
 - The Sitecore OrderCloud user ID as an identity link.
@@ -123,11 +166,14 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 
 | Item | Needed by |
 |---|---|
-| Sample product JSON (a few products, including Sitecore Content Hub fields) | P1 |
+| Sample product JSON (a few products, including Sitecore Content Hub fields) (done) | P1 |
 | OpenAI API key for dev (already available) | P1 |
 | Consent source decision (CMP / where consent is stored) | P2 |
-| Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | P4 |
-| Sitecore OrderCloud sandbox marketplace and API client | P4 (webhooks), P6 |
+| A SitecoreAI non-production environment (`ai-memory-demo`) and Cloud Portal admin rights. SitecoreAI, CDP and Personalize licences are available | P4, P4d |
+| Sitecore CDP & Personalize credentials: client key, API credentials, point of sale, taken from that environment | P4 |
+| A Vercel project for the Skywings head | P4d |
+| Sitecore Marketer MCP access for the demo account | P4d (act 6) |
+| Sitecore OrderCloud sandbox marketplace and API client | P6 only (optional) |
 | Target hosting for the first non-local environment (Azure, AWS or on-prem) | P5 |
 
 ## Approach

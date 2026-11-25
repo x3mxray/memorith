@@ -50,8 +50,13 @@
     },
     {
       "from": 336,
-      "to": 454,
-      "label": "Retry + record"
+      "to": 424,
+      "label": "Retry"
+    },
+    {
+      "from": 426,
+      "to": 484,
+      "label": "Event + record"
     }
   ],
   "messages": [
@@ -79,7 +84,7 @@
       "y": 230,
       "label": "facts, previous trait hash",
       "variant": "return",
-      "note": "project: sm_preferredBrands, sm_shoeSize, sm_priceBand, sm_activeIntent"
+      "note": "project through the pack trait map: memory_* traits"
     },
     {
       "id": "m4",
@@ -103,8 +108,9 @@
       "from": "sync",
       "to": "cdp",
       "y": 320,
-      "label": "upsert data extension (ext)",
-      "variant": "emphasis"
+      "label": "upsert data extension (memory_* traits)",
+      "variant": "emphasis",
+      "note": "a deleted fact removes its trait"
     },
     {
       "id": "m7",
@@ -133,8 +139,17 @@
     {
       "id": "m10",
       "from": "sync",
-      "to": "pg",
+      "to": "cdp",
       "y": 440,
+      "label": "custom event MEMORY_FACT_LEARNED",
+      "variant": "dashed",
+      "note": "optional"
+    },
+    {
+      "id": "m11",
+      "from": "sync",
+      "to": "pg",
+      "y": 470,
       "label": "save sync state + hash",
       "variant": "security"
     }
@@ -143,7 +158,7 @@
     {
       "participant": "sync",
       "from": 165,
-      "to": 446,
+      "to": 476,
       "type": "backend"
     },
     {
@@ -161,13 +176,13 @@
     {
       "participant": "cdp",
       "from": 315,
-      "to": 416,
+      "to": 446,
       "type": "cloud"
     },
     {
       "participant": "pg",
-      "from": 435,
-      "to": 446,
+      "from": 465,
+      "to": 476,
       "type": "database"
     }
   ],
@@ -176,8 +191,8 @@
       "dot": "emerald",
       "title": "Why sync to CDP",
       "items": [
-        "Marketers build segments and conditions on memory traits",
-        "Personalize can use traits without calling the API",
+        "Marketers build audiences on memory traits (e.g. memory_travelParty = family)",
+        "Personalize and Page builder variants use traits without calling the API",
         "Keeps CDP the profile of record for Sitecore tooling"
       ]
     },
@@ -185,9 +200,9 @@
       "dot": "violet",
       "title": "Trait design",
       "items": [
-        "Only a small, curated projection is synced, never raw facts",
-        "All keys prefixed sm_ to avoid collisions",
-        "Values are flat strings/numbers that CDP extensions accept"
+        "A configurable trait map (per vertical pack) projects a small, curated set, never raw facts",
+        "Prefix configurable, default memory_; travel pack: memory_travelParty, memory_diet, memory_season, memory_maxLayover, memory_occasion, memory_lastMemoryUpdate",
+        "A deleted fact removes its trait; optional MEMORY_FACT_LEARNED custom event"
       ]
     },
     {

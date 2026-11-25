@@ -14,7 +14,7 @@
       "sublabel": "Next.js + Cloud SDK",
       "pos": [
         40,
-        250
+        230
       ],
       "size": [
         160,
@@ -25,7 +25,7 @@
       "id": "personalize",
       "type": "cloud",
       "label": "Sitecore Personalize",
-      "sublabel": "decision model",
+      "sublabel": "variants, audiences",
       "pos": [
         40,
         100
@@ -42,7 +42,7 @@
       "sublabel": "ASP.NET Core, stateless",
       "pos": [
         300,
-        240
+        220
       ],
       "size": [
         160,
@@ -54,13 +54,13 @@
       "id": "postgres",
       "type": "database",
       "label": "PostgreSQL + pgvector",
-      "sublabel": "facts, signals, products, guest_profile, audit",
+      "sublabel": "facts, signals, items, guest_profile, audit",
       "pos": [
-        300,
-        60
+        240,
+        40
       ],
       "size": [
-        710,
+        770,
         60
       ]
     },
@@ -71,7 +71,7 @@
       "sublabel": "Postgres UNLOGGED / Valkey opt.",
       "pos": [
         540,
-        170
+        150
       ],
       "size": [
         180,
@@ -100,7 +100,7 @@
       "sublabel": "MemoryChanged / SessionStarted",
       "pos": [
         830,
-        160
+        140
       ],
       "size": [
         180,
@@ -111,7 +111,7 @@
       "id": "extraction",
       "type": "backend",
       "label": "Extraction Worker",
-      "sublabel": "on SignalReceived (batched)",
+      "sublabel": "SignalReceived, pack prompt",
       "pos": [
         830,
         290
@@ -139,7 +139,7 @@
       "id": "cdpsync",
       "type": "backend",
       "label": "CDP Sync Worker",
-      "sublabel": "on MemoryChanged",
+      "sublabel": "memory_* trait map",
       "pos": [
         830,
         510
@@ -153,7 +153,7 @@
       "id": "catalog",
       "type": "backend",
       "label": "Catalog Sync Worker",
-      "sublabel": "on CatalogChanged",
+      "sublabel": "field map per item kind",
       "pos": [
         830,
         620
@@ -170,7 +170,7 @@
       "sublabel": "OpenAI (swappable)",
       "pos": [
         1150,
-        170
+        172
       ],
       "size": [
         170,
@@ -196,7 +196,7 @@
       "id": "ordercloud",
       "type": "external",
       "label": "Sitecore OrderCloud",
-      "sublabel": "JSON files today, API later",
+      "sublabel": "optional, retail pack",
       "pos": [
         720,
         800
@@ -210,7 +210,7 @@
       "id": "contenthub",
       "type": "external",
       "label": "Sitecore Content Hub",
-      "sublabel": "rich product content",
+      "sublabel": "rich item content",
       "pos": [
         940,
         800
@@ -224,7 +224,7 @@
       "id": "admin",
       "type": "frontend",
       "label": "Memorith Admin",
-      "sublabel": "Blazor Web App",
+      "sublabel": "Blazor, Memory Inspector",
       "pos": [
         300,
         600
@@ -248,6 +248,63 @@
         160,
         60
       ]
+    },
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "Travel consultant chat",
+      "sublabel": "assistant widget on the head",
+      "pos": [
+        40,
+        400
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "external",
+      "label": "Experience Edge",
+      "sublabel": "GraphQL catalog items",
+      "pos": [
+        500,
+        800
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "Memorith MCP",
+      "sublabel": "optional, aggregate segments",
+      "pos": [
+        290,
+        490
+      ],
+      "size": [
+        180,
+        64
+      ],
+      "tag": "optional"
+    },
+    {
+      "id": "agent",
+      "type": "external",
+      "label": "Marketer AI agent",
+      "sublabel": "+ Sitecore Marketer MCP",
+      "pos": [
+        40,
+        490
+      ],
+      "size": [
+        160,
+        64
+      ]
     }
   ],
   "boundaries": [
@@ -264,7 +321,8 @@
         "ingestion",
         "cdpsync",
         "catalog",
-        "admin"
+        "admin",
+        "mcp"
       ]
     }
   ],
@@ -274,14 +332,17 @@
       "from": "head",
       "to": "api",
       "label": "REST",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "personalize-api",
       "from": "personalize",
       "to": "api",
-      "label": "Connection",
-      "toSide": "left"
+      "label": "Connection (to verify)",
+      "toSide": "left",
+      "variant": "dashed"
     },
     {
       "id": "api-valkey",
@@ -304,7 +365,9 @@
       "from": "api",
       "to": "broker",
       "label": "publish",
-      "variant": "dashed"
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "left"
     },
     {
       "id": "broker-builder",
@@ -356,13 +419,17 @@
       "id": "builder-llm",
       "from": "builder",
       "to": "llm",
-      "label": "profile embed / rerank opt."
+      "label": "profile embed / rerank opt.",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "extraction-llm",
       "from": "extraction",
       "to": "llm",
-      "label": "extract + embed"
+      "label": "extract + embed",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "cdpsync-cdp",
@@ -374,7 +441,7 @@
       "id": "catalog-llm",
       "from": "catalog",
       "to": "llm",
-      "label": "embed products",
+      "label": "embed items",
       "fromSide": "right",
       "toSide": "right",
       "via": [
@@ -384,7 +451,7 @@
         ],
         [
           1370,
-          260
+          262
         ]
       ]
     },
@@ -394,7 +461,8 @@
       "to": "catalog",
       "label": "products",
       "fromSide": "top",
-      "toSide": "bottom"
+      "toSide": "bottom",
+      "variant": "dashed"
     },
     {
       "id": "ch-catalog",
@@ -427,9 +495,50 @@
         ],
         [
           20,
-          90
+          70
         ]
       ]
+    },
+    {
+      "id": "chat-api",
+      "from": "chat",
+      "to": "api",
+      "label": "assistant turns",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "api-llm",
+      "from": "api",
+      "to": "llm",
+      "label": "Assistant role reply",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-catalog",
+      "from": "edge",
+      "to": "catalog",
+      "label": "items",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "agent-mcp",
+      "from": "agent",
+      "to": "mcp",
+      "label": "MCP tools",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "mcp-api",
+      "from": "mcp",
+      "to": "api",
+      "label": "GET /v1/insights/segments",
+      "fromSide": "top",
+      "toSide": "bottom"
     }
   ],
   "cards": [
@@ -437,9 +546,9 @@
       "dot": "emerald",
       "title": "Hot path (per page view)",
       "items": [
-        "Head or Personalize calls GET /v1/recommendations/{guestRef}",
+        "The head calls GET /v1/recommendations/{guestRef} server-side (Personalize Connection optional, to be verified)",
         "HybridCache L1 in-memory, then L2 session cache; on miss computed inline (no LLM, ~20-60 ms)",
-        "Live stock / price filter; target p95 under 100 ms"
+        "Live stock / price filter when the pack maps those fields; target p95 under 100 ms"
       ]
     },
     {
@@ -448,25 +557,25 @@
       "items": [
         "POST /v1/events publishes SignalReceived; first event of a visit also publishes SessionStarted",
         "MemoryChanged updates only guest_profile; SessionStarted warms the session cache",
-        "CatalogChanged updates products only: no recommendation fan-out"
+        "CatalogChanged updates items only: no recommendation fan-out"
       ]
     },
     {
       "dot": "cyan",
-      "title": "Scaling",
+      "title": "Conversation path",
       "items": [
-        "Memory API scales horizontally behind an HPA",
-        "Each worker type scales independently on queue depth",
-        "Session cache is Postgres by default; Valkey is an optional L2 for large installs"
+        "Travel consultant chat: POST /v1/assistant/{guestRef}/turns stores a CHAT signal (consent, dedupe)",
+        "The API replies through the Assistant model role with the active facts; not the recommendations read path",
+        "Extraction then runs on the CHAT signal as usual"
       ]
     },
     {
       "dot": "violet",
-      "title": "Admin panel",
+      "title": "Admin, packs and MCP",
       "items": [
-        "Memorith Admin: guest explorer, recommendation and extraction playgrounds",
-        "Runs the same engines in-process as dry runs, incl. optional LLM calls via the shared AI layer",
-        "Internal only; local accounts (ASP.NET Core Identity) in the same Postgres"
+        "Memorith Admin: guest explorer with the Memory Inspector live view, playgrounds (dry runs)",
+        "Vertical pack (config: retail | travel) sets the extraction prompt, item kinds, field and trait maps",
+        "Optional Memorith MCP exposes aggregate memory segments to marketer agents"
       ]
     }
   ]

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Personalize Decision via Connection (hot path)",
+    "title": "Personalized Page: Head Read + CDP Audience (hot path)",
     "output": "docs/diagrams/13-personalize-decision-sequence.html",
     "viewBox": [
       1080,
@@ -13,22 +13,22 @@
   },
   "participants": [
     {
-      "id": "shopper",
+      "id": "visitor",
       "type": "external",
-      "label": "Shopper",
+      "label": "Visitor",
       "sublabel": "page view"
     },
     {
       "id": "head",
       "type": "frontend",
       "label": "SitecoreAI Head",
-      "sublabel": "Next.js + Cloud SDK"
+      "sublabel": "Next.js, server-side"
     },
     {
       "id": "pers",
       "type": "cloud",
-      "label": "Personalize",
-      "sublabel": "Sitecore decision model"
+      "label": "CDP + Personalize",
+      "sublabel": "audiences, variants"
     },
     {
       "id": "api",
@@ -46,174 +46,188 @@
       "id": "pg",
       "type": "database",
       "label": "Postgres",
-      "sublabel": "profile + products"
+      "sublabel": "profile + items"
     }
   ],
   "segments": [
     {
       "from": 150,
-      "to": 244,
-      "label": "Request"
+      "to": 328,
+      "label": "(a) Head reads Memorith server-side"
     },
     {
-      "from": 246,
-      "to": 394,
-      "label": "Serve cached list"
-    },
-    {
-      "from": 396,
-      "to": 454,
-      "label": "Render"
-    },
-    {
-      "from": 456,
-      "to": 544,
+      "from": 340,
+      "to": 400,
       "label": "Cache miss: inline compute"
+    },
+    {
+      "from": 412,
+      "to": 500,
+      "label": "(b) CDP traits select a variant"
+    },
+    {
+      "from": 522,
+      "to": 582,
+      "label": "Optional: Personalize Connection (to be verified)"
     }
   ],
   "messages": [
     {
       "id": "m1",
-      "from": "shopper",
+      "from": "visitor",
       "to": "head",
-      "y": 170,
-      "label": "open PDP",
+      "y": 178,
+      "label": "open home page",
       "variant": "default"
     },
     {
       "id": "m2",
       "from": "head",
-      "to": "pers",
-      "y": 200,
-      "label": "personalize(friendlyId)",
-      "variant": "emphasis"
+      "to": "api",
+      "y": 206,
+      "label": "GET /v1/recommendations/{guestRef}?slot=home-destinations",
+      "variant": "emphasis",
+      "note": "server-side, API key"
     },
     {
       "id": "m3",
-      "from": "pers",
-      "to": "api",
-      "y": 230,
-      "label": "GET /v1/recommendations/{guestRef}?slot=pdp",
-      "variant": "emphasis",
-      "note": "Connection with API key"
-    },
-    {
-      "id": "m4",
       "from": "api",
       "to": "cache",
-      "y": 260,
+      "y": 234,
       "label": "L1 miss: GET session list",
       "variant": "default"
     },
     {
-      "id": "m5",
+      "id": "m4",
       "from": "cache",
       "to": "api",
-      "y": 290,
+      "y": 262,
       "label": "hit: ranked ids + reasons",
       "variant": "return"
     },
     {
-      "id": "m6",
+      "id": "m5",
       "from": "api",
       "to": "pg",
-      "y": 320,
-      "label": "live stock + price (cached)",
+      "y": 290,
+      "label": "live stock / price filter (if the pack maps them)",
       "variant": "default"
     },
     {
       "id": "m7",
-      "from": "pg",
-      "to": "api",
-      "y": 350,
-      "label": "in-stock ids",
+      "from": "api",
+      "to": "head",
+      "y": 318,
+      "label": "200 JSON (p95 < 100 ms)",
       "variant": "return"
     },
     {
       "id": "m8",
       "from": "api",
-      "to": "pers",
-      "y": 380,
-      "label": "200 JSON (p95 < 100 ms)",
-      "variant": "return"
-    },
-    {
-      "id": "m9",
-      "from": "pers",
-      "to": "head",
-      "y": 410,
-      "label": "experience with offers",
-      "variant": "return"
-    },
-    {
-      "id": "m10",
-      "from": "head",
-      "to": "shopper",
-      "y": 440,
-      "label": "render offers",
-      "variant": "return"
-    },
-    {
-      "id": "m11",
-      "from": "api",
       "to": "pg",
-      "y": 470,
+      "y": 362,
       "label": "on miss: profile vector, ANN + filters",
       "variant": "dashed",
       "note": "inline, no LLM, ~20-60 ms"
     },
     {
-      "id": "m12",
+      "id": "m9",
       "from": "api",
       "to": "cache",
-      "y": 500,
+      "y": 390,
       "label": "store list (sliding TTL)",
       "variant": "dashed"
     },
     {
+      "id": "m10",
+      "from": "head",
+      "to": "pers",
+      "y": 434,
+      "label": "personalize() / Page builder audience",
+      "variant": "emphasis",
+      "note": "audience: memory_travelParty = family"
+    },
+    {
+      "id": "m11",
+      "from": "pers",
+      "to": "head",
+      "y": 462,
+      "label": "family variant",
+      "variant": "return"
+    },
+    {
+      "id": "m12",
+      "from": "head",
+      "to": "visitor",
+      "y": 490,
+      "label": "render variant + recommended destinations",
+      "variant": "return"
+    },
+    {
       "id": "m13",
+      "from": "pers",
+      "to": "api",
+      "y": 544,
+      "label": "Connection: GET /v1/recommendations/...",
+      "variant": "dashed",
+      "note": "to be verified: a Data Systems connection cannot use ${guest.*} in URL/headers/body"
+    },
+    {
+      "id": "m14",
       "from": "api",
-      "to": "pg",
-      "y": 530,
-      "label": "no profile yet: popular in category",
-      "variant": "dashed"
+      "to": "pers",
+      "y": 572,
+      "label": "ranked items JSON",
+      "variant": "return"
     }
   ],
   "activations": [
     {
       "participant": "head",
-      "from": 195,
-      "to": 446,
+      "from": 201,
+      "to": 496,
       "type": "frontend"
     },
     {
-      "participant": "pers",
-      "from": 225,
-      "to": 416,
-      "type": "cloud"
-    },
-    {
       "participant": "api",
-      "from": 225,
-      "to": 386,
+      "from": 201,
+      "to": 324,
       "type": "backend"
     },
     {
       "participant": "cache",
-      "from": 255,
-      "to": 296,
+      "from": 229,
+      "to": 268,
       "type": "database"
     },
     {
       "participant": "pg",
-      "from": 315,
-      "to": 356,
+      "from": 285,
+      "to": 296,
       "type": "database"
     },
     {
       "participant": "api",
-      "from": 465,
-      "to": 536,
+      "from": 357,
+      "to": 396,
+      "type": "backend"
+    },
+    {
+      "participant": "pers",
+      "from": 429,
+      "to": 468,
+      "type": "cloud"
+    },
+    {
+      "participant": "pers",
+      "from": 539,
+      "to": 578,
+      "type": "cloud"
+    },
+    {
+      "participant": "api",
+      "from": 539,
+      "to": 578,
       "type": "backend"
     }
   ],
@@ -223,26 +237,26 @@
       "title": "Hot path contract",
       "items": [
         "No LLM call on the request path",
-        "L1 memory, then L2 session cache, then inline compute",
-        "Target p95 under 100 ms so the decision model stays within its timeout"
+        "L1 memory, then L2 session cache, then inline compute; guests without a profile get popular items",
+        "Live stock / price filter only when the vertical pack maps those fields; target p95 under 100 ms"
       ]
     },
     {
       "dot": "violet",
-      "title": "Personalize side",
+      "title": "Two primary paths",
       "items": [
-        "Decision model calls the Connection; a programmable node maps the JSON to offers",
-        "The experience returns offers to the Head through personalize()",
-        "Head can also call the API directly for non-Personalize slots"
+        "(a) The Next.js head calls Memorith server-side with an API key (e.g. slot=home-destinations)",
+        "(b) memory_* traits on the CDP guest data extension drive a Personalize / Page builder audience that picks a variant",
+        "A page can combine both: an audience-selected variant filled with Memorith items"
       ]
     },
     {
       "dot": "amber",
-      "title": "Graceful degradation",
+      "title": "Personalize Connection (to be verified)",
       "items": [
-        "A miss is computed inline from guest_profile and cached for the visit",
-        "Guests without a profile get popular items in the current category",
-        "If the API times out, the decision model uses its default offers"
+        "Kept as an optional path, no longer the primary integration",
+        "To be verified: a Data Systems connection cannot use ${guest.*} in its URL, headers or body",
+        "If Memorith times out, the head or decision model falls back to default content"
       ]
     }
   ]

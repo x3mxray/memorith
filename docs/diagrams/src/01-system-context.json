@@ -8,13 +8,87 @@
   },
   "components": [
     {
-      "id": "shopper",
+      "id": "cdp",
+      "type": "cloud",
+      "label": "Sitecore CDP",
+      "sublabel": "guest profiles, events, audiences",
+      "pos": [
+        440,
+        170
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "personalize",
+      "type": "cloud",
+      "label": "Sitecore Personalize",
+      "sublabel": "variants, decision models",
+      "pos": [
+        700,
+        170
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "Memorith MCP",
+      "sublabel": "Memorith.Mcp: aggregate segments",
+      "pos": [
+        950,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "tag": "optional"
+    },
+    {
+      "id": "agent",
       "type": "external",
-      "label": "Shopper",
+      "label": "Marketer AI agent",
+      "sublabel": "uses both MCP servers",
+      "pos": [
+        950,
+        40
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "marketermcp",
+      "type": "cloud",
+      "label": "Sitecore Marketer MCP",
+      "sublabel": "content, pages, audiences",
+      "pos": [
+        690,
+        40
+      ],
+      "size": [
+        210,
+        64
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Visitor",
       "sublabel": "browser / mobile",
       "pos": [
         40,
-        300
+        372
       ],
       "size": [
         120,
@@ -28,55 +102,25 @@
       "sublabel": "Next.js + Cloud SDK",
       "pos": [
         250,
-        298
+        370
       ],
       "size": [
-        150,
+        160,
         64
       ]
-    },
-    {
-      "id": "personalize",
-      "type": "cloud",
-      "label": "Sitecore Personalize",
-      "sublabel": "decision models",
-      "pos": [
-        520,
-        130
-      ],
-      "size": [
-        160,
-        64
-      ],
-      "tag": "SaaS"
-    },
-    {
-      "id": "cdp",
-      "type": "cloud",
-      "label": "Sitecore CDP",
-      "sublabel": "guest profiles + events",
-      "pos": [
-        520,
-        470
-      ],
-      "size": [
-        160,
-        64
-      ],
-      "tag": "SaaS"
     },
     {
       "id": "memory",
       "type": "backend",
       "label": "Memorith",
-      "sublabel": "memory + recommendations",
+      "sublabel": "memory + recommendations, pack: retail | travel",
       "pos": [
-        800,
-        293
+        620,
+        357
       ],
       "size": [
-        180,
-        74
+        264,
+        90
       ],
       "tag": ".NET 10"
     },
@@ -86,22 +130,22 @@
       "label": "LLM Provider",
       "sublabel": "OpenAI (swappable)",
       "pos": [
-        1110,
-        298
+        1010,
+        370
       ],
       "size": [
-        150,
+        160,
         64
       ]
     },
     {
-      "id": "ordercloud",
-      "type": "external",
-      "label": "Sitecore OrderCloud",
-      "sublabel": "catalog JSON / API, orders",
+      "id": "chat",
+      "type": "frontend",
+      "label": "Travel consultant chat",
+      "sublabel": "assistant widget on the head",
       "pos": [
-        690,
-        540
+        250,
+        510
       ],
       "size": [
         190,
@@ -109,13 +153,55 @@
       ]
     },
     {
+      "id": "staff",
+      "type": "external",
+      "label": "Staff user",
+      "sublabel": "demo presenter, support",
+      "pos": [
+        1010,
+        510
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "external",
+      "label": "Sitecore Experience Edge",
+      "sublabel": "GraphQL catalog items",
+      "pos": [
+        380,
+        750
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
       "id": "contenthub",
       "type": "external",
       "label": "Sitecore Content Hub",
-      "sublabel": "rich product content",
+      "sublabel": "rich item content",
       "pos": [
-        910,
-        540
+        620,
+        750
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud",
+      "sublabel": "optional, retail pack",
+      "pos": [
+        860,
+        750
       ],
       "size": [
         190,
@@ -128,8 +214,9 @@
       "kind": "region",
       "label": "Sitecore SaaS",
       "wraps": [
+        "cdp",
         "personalize",
-        "cdp"
+        "marketermcp"
       ]
     },
     {
@@ -143,27 +230,23 @@
   "connections": [
     {
       "id": "browse",
-      "from": "shopper",
+      "from": "visitor",
       "to": "head",
-      "label": "browse / buy",
+      "label": "browse / book",
       "variant": "emphasis"
     },
     {
-      "id": "head-personalize",
-      "from": "head",
-      "to": "personalize",
-      "label": "personalize()",
-      "fromSide": "top",
-      "toSide": "left"
+      "id": "visitor-chat",
+      "from": "visitor",
+      "to": "chat",
+      "label": "chat"
     },
     {
       "id": "head-cdp",
       "from": "head",
       "to": "cdp",
       "label": "Stream events",
-      "variant": "dashed",
-      "fromSide": "bottom",
-      "toSide": "left"
+      "variant": "dashed"
     },
     {
       "id": "head-memory",
@@ -173,33 +256,81 @@
       "variant": "emphasis"
     },
     {
-      "id": "personalize-memory",
-      "from": "personalize",
+      "id": "chat-memory",
+      "from": "chat",
       "to": "memory",
-      "label": "Connection: GET recommendations",
+      "label": "POST /v1/assistant/{guestRef}/turns",
+      "variant": "emphasis",
       "fromSide": "right",
-      "toSide": "top"
+      "toSide": "bottom"
+    },
+    {
+      "id": "cdp-personalize",
+      "from": "cdp",
+      "to": "personalize",
+      "label": "traits"
     },
     {
       "id": "memory-cdp",
       "from": "memory",
       "to": "cdp",
-      "label": "trait sync (data extensions)",
+      "label": "memory_* traits",
       "variant": "dashed",
-      "fromSide": "left",
-      "toSide": "right"
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "personalize-memory",
+      "from": "personalize",
+      "to": "memory",
+      "label": "Connection (to be verified)",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
       "id": "memory-llm",
       "from": "memory",
       "to": "llm",
-      "label": "extract / embed"
+      "label": "extract / reply"
     },
     {
-      "id": "oc-memory",
-      "from": "ordercloud",
+      "id": "agent-mcp",
+      "from": "agent",
+      "to": "mcp",
+      "label": "MCP",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "agent-marketermcp",
+      "from": "agent",
+      "to": "marketermcp",
+      "label": "MCP",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "mcp-memory",
+      "from": "mcp",
       "to": "memory",
-      "label": "products, orders",
+      "label": "segments",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "staff-memory",
+      "from": "staff",
+      "to": "memory",
+      "label": "Admin: Memory Inspector",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "edge-memory",
+      "from": "edge",
+      "to": "memory",
+      "label": "items",
       "fromSide": "top",
       "toSide": "bottom"
     },
@@ -210,6 +341,15 @@
       "label": "content",
       "fromSide": "top",
       "toSide": "bottom"
+    },
+    {
+      "id": "oc-memory",
+      "from": "ordercloud",
+      "to": "memory",
+      "label": "products, orders",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
     }
   ],
   "cards": [
@@ -217,27 +357,27 @@
       "dot": "cyan",
       "title": "What Memorith adds",
       "items": [
-        "Long-term facts per shopper: preferences, constraints, sizes, intents",
-        "On-demand, explainable recommendations cached per visit",
-        "Memory-derived traits pushed back to CDP for segmentation"
+        "Long-term facts per guest: preferences, constraints, travel party or sizes, intents",
+        "On-demand, explainable recommendations of catalog items (products, destinations, hotels, offers), cached per visit",
+        "A travel consultant chat (POST /v1/assistant/{guestRef}/turns) that stores each turn as a CHAT signal and replies through the Assistant model role"
       ]
     },
     {
       "dot": "emerald",
       "title": "Sitecore integration points",
       "items": [
-        "Personalize decision model calls the Recommendations API via a Connection",
-        "Head forwards Cloud SDK events and reads recommendations directly",
-        "CDP guest data extensions receive memory traits"
+        "The head reads recommendations server-side and forwards Cloud SDK events",
+        "memory_* traits on the CDP guest data extension drive Personalize / Page builder audiences",
+        "Personalize Connection is optional and still to be verified (no ${guest.*} in a Data Systems connection)"
       ]
     },
     {
       "dot": "amber",
-      "title": "Swappable dependencies",
+      "title": "Swappable and optional",
       "items": [
-        "LLM: OpenAI today, Azure OpenAI / Anthropic / Ollama via config",
-        "Catalog: JSON files today, Sitecore OrderCloud API connector next",
-        "Hosting: local Windows, Docker Compose or Kubernetes"
+        "Vertical pack (config): retail or travel; a new vertical is a new pack, not new code",
+        "Catalog: JSON files, Experience Edge GraphQL, Content Hub; OrderCloud optional (retail pack)",
+        "LLM via config (OpenAI, Azure OpenAI, Anthropic, Ollama); optional Memorith MCP for marketer agents"
       ]
     }
   ]

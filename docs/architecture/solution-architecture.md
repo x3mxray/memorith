@@ -2,31 +2,40 @@
 
 | | |
 |---|---|
-| Status | **Draft for review** (rev. 3) |
-| Date | 2026-11-05 |
-| Scope | Long-term shopper memory and product recommendations for SitecoreAI e-commerce sites (Sitecore OrderCloud + Sitecore Content Hub), integrated with Sitecore CDP and Sitecore Personalize |
+| Status | **Draft for review** (rev. 4) |
+| Date | 2026-11-05; rev. 4 on 2026-11-25 |
+| Scope | Long-term visitor memory and item recommendations for SitecoreAI sites of any business vertical (retail, travel, ...), integrated with Sitecore CDP and Sitecore Personalize. Catalog items come from JSON, Sitecore Experience Edge, Sitecore Content Hub or (optionally, retail) Sitecore OrderCloud |
+| Changes in rev. 4 | **Business-neutral core with vertical packs** ([ADR-0015](../adr/0015-vertical-packs.md)): everything vertical-specific (prompt fragment, predicates, item kinds, fact rules, event aliases, CDP trait map) is configuration, and built-in packs are `retail` and `travel`. **The demo is the SitecoreAI Skywings travel site** ([ADR-0016](../adr/0016-travel-demo-skywings.md), [demo document](../demo/travel-skywings.md)). New: the conversation path (assistant endpoint), item kinds, fact rules, the Experience Edge catalog source, `memory_*` CDP traits, the Memory Inspector, memory insights + MCP. Sitecore OrderCloud is optional |
 | Changes in rev. 3 | Added the **Memorith Admin** panel: guest explorer, recommendation and extraction playgrounds, personas, ops overview, with username/password sign-in stored in the existing Postgres ([§10](#10-admin-panel), [ADR-0012](../adr/0012-blazor-admin-panel.md), [ADR-0013](../adr/0013-admin-authentication.md)). Sitecore Marketplace app planned for later |
 | Changes in rev. 2 | Renamed to **Memorith**. Recommendations are now **lazy and session-scoped** ([ADR-0011](../adr/0011-lazy-session-recommendations.md), replacing ADR-0009). **Valkey is optional**; Postgres is the default shared cache ([ADR-0006](../adr/0006-hybrid-cache-valkey-optional.md)). Optional on-return extraction mode. Cost model in [llm-cost-analysis.md](../llm-cost-analysis.md) |
 
 Diagrams are standalone HTML files in [`../diagrams/`](../diagrams/). Open them in a browser; they support zoom, a light/dark theme and export.
+
+**Terms.** This document uses neutral terms:
+- A **guest** is a site visitor (a shopper on a retail site, a traveller on a travel site).
+- An **item** is anything recommendable: a product, a destination, a hotel or an offer. In code and in the database an item is still called `product`, and its identifier `sku` ([ADR-0015](../adr/0015-vertical-packs.md)).
+- A **conversion** is an order or a booking.
+
+Examples are labelled by pack where they differ: *retail* or *travel*.
 
 ---
 
 ## 1. Goals and non-goals
 
 ### Goals
-1. **Remember shoppers.** Store durable, explainable facts about each shopper (preferences, constraints, sizes, relationships, intents), built from their behaviour and conversations, and track how those facts change over time.
-2. **Recommend products** based on that memory, with a short reason per product, in time for page rendering.
-3. **Integrate deeply with Sitecore.** Sitecore Personalize decision models consume recommendations, Sitecore CDP receives memory-derived traits for segmentation, and the SitecoreAI head sends events and reads recommendations.
-4. **Run anywhere.** One codebase runs on a local Windows machine, in Docker Compose and on Kubernetes or any cloud. The minimal install is **the app plus PostgreSQL**.
-5. **Swap any provider.** LLM, embedding model, message broker, cache, vector store and catalog source are all changed through configuration, not code.
-6. **Use only permissive licenses**: MIT, Apache-2.0, BSD, PostgreSQL or MPL ([ADR-0008](../adr/0008-license-guardrail.md)).
-7. **Keep cost tied to activity.** Compute and LLM spend grow with *active* shoppers, not with the total number of profiles. A guest who never returns costs storage only.
+1. **Remember guests.** Store durable, explainable facts about each guest (preferences, constraints, attributes such as sizes or travel party, relationships, intents), built from their behaviour and conversations, and track how those facts change over time.
+2. **Recommend items** based on that memory, with a short reason per item, in time for page rendering.
+3. **Stay business-neutral.** What to listen for, how facts change recommendations, and what goes to CDP are set by a **vertical pack** per tenant, not by code ([ADR-0015](../adr/0015-vertical-packs.md)).
+4. **Integrate deeply with Sitecore.** Sitecore CDP receives memory-derived traits for segmentation and audiences, the SitecoreAI head sends events and reads recommendations, and Sitecore Personalize decision models consume recommendations where a connection can carry the guest (§6.1).
+5. **Run anywhere.** One codebase runs on a local Windows machine, in Docker Compose and on Kubernetes or any cloud. The minimal install is **the app plus PostgreSQL**.
+6. **Swap any provider.** LLM, embedding model, message broker, cache, vector store and catalog source are all changed through configuration, not code.
+7. **Use only permissive licenses**: MIT, Apache-2.0, BSD, PostgreSQL or MPL ([ADR-0008](../adr/0008-license-guardrail.md)).
+8. **Keep cost tied to activity.** Compute and LLM spend grow with *active* guests, not with the total number of profiles. A guest who never returns costs storage only.
 
 ### Non-goals (for v1)
 - Replacing Sitecore Search or Discover for keyword search.
-- A shopper-facing chat assistant UI. Memorith *ingests* chat transcripts, but building the assistant is a separate project.
-- Real-time collaborative filtering at the scale of large marketplaces. v1 uses content-based plus co-purchase candidates.
+- A chat UI. Memorith *ingests* chat transcripts and offers a server-side assistant endpoint (§3, conversation path); the chat widget belongs to the site.
+- Real-time collaborative filtering at the scale of large marketplaces. v1 uses content-based candidates, plus co-purchase where the pack uses it (retail).
 
 ### Quality targets (to be validated by load tests in phase P5)
 | Attribute | Target |
@@ -46,12 +55,14 @@ Diagrams are standalone HTML files in [`../diagrams/`](../diagrams/). Open them 
 
 | Actor / system | Role |
 |---|---|
-| **Shopper** | Browses and buys on the SitecoreAI site; optionally chats with an assistant |
-| **SitecoreAI Head** (Next.js + Sitecore Cloud SDK) | Sends events to Sitecore and to Memorith, and renders recommendations and personalized experiences |
-| **Sitecore Personalize** | Runs experiences and decision models. Calls Memorith through a *Connection* |
+| **Visitor** (guest) | Browses the SitecoreAI site: a shopper on a retail site, a traveller on a travel site such as Skywings. Optionally chats with the site's assistant (consultant) |
+| **SitecoreAI Head** (Next.js, Content SDK + Sitecore Cloud SDK) | Sends events to Sitecore and to Memorith, proxies the chat to Memorith's assistant endpoint, and renders recommendations and personalized experiences |
+| **Sitecore Personalize** | Runs experiences and decision models. Uses `memory_*` traits in audiences; may call Memorith through a *Connection* (§6.1) |
 | **Sitecore CDP** | Stores guest profiles and sessions. Receives memory traits as guest data extensions |
-| **Sitecore OrderCloud** | Commerce engine: products, price schedules, inventory, orders. Today the catalog comes from JSON files |
-| **Sitecore Content Hub** | Rich product content: descriptions, attributes, imagery |
+| **Sitecore Experience Edge** | Delivers the site's published content. Catalog source when the items are content items (travel: destinations, hotels) |
+| **Sitecore Content Hub** | Rich item content: descriptions, attributes, imagery |
+| **Sitecore OrderCloud** (optional, retail pack) | Commerce engine: products, price schedules, inventory, orders |
+| **Marketer AI agent** (optional) | Claude or another agent using Sitecore Marketer MCP and the Memorith MCP server (aggregate memory segments) |
 | **LLM Provider** | OpenAI today. Any provider supported by `Microsoft.Extensions.AI` can be swapped in |
 | **Memorith** | This solution |
 
@@ -63,14 +74,15 @@ Diagrams are standalone HTML files in [`../diagrams/`](../diagrams/). Open them 
 
 | Container | Type | Responsibility | Scales on |
 |---|---|---|---|
-| **Memory API** | ASP.NET Core, stateless | Public HTTP surface: Events, Memory, Recommendations, Webhooks and Admin/Erasure. Authenticates callers, applies the consent gate, publishes messages, and serves recommendations (computing them inline on a cache miss) | CPU / RPS (HPA) |
+| **Memory API** | ASP.NET Core, stateless | Public HTTP surface: Events, Memory, Recommendations, Assistant, Insights, Webhooks and Admin/Erasure. Authenticates callers, applies the consent gate, publishes messages, serves recommendations (computing them inline on a cache miss) and answers assistant turns | CPU / RPS (HPA) |
 | **Ingestion Worker** | .NET worker | Normalizes and deduplicates signals, maintains behaviour aggregates (decayed category/brand/price affinity), resolves identity, opens per-guest extraction batches, and detects session start | Queue depth (KEDA) |
 | **Extraction Worker** | .NET worker | Uses the LLM to extract facts from text signals, then runs the write cycle (ADD / UPDATE / DELETE / keep as is) | Queue depth; LLM rate limit |
 | **Recommendation Builder** | .NET worker | Updates the **guest profile** when memory changes, and **warms up** session recommendations when a session starts. Applies the optional LLM rerank for slots that opt in | Queue depth |
 | **CDP Sync Worker** | .NET worker | Turns facts into CDP traits, compares them with the last sync, and upserts data extensions. Also deletes them on erasure | Queue depth; CDP rate limit |
-| **Memorith Admin** | Blazor Web App (interactive server) | Staff panel: guest explorer, recommendation and extraction playgrounds, personas, ops overview ([§10](#10-admin-panel)). Runs the same engines in-process | CPU (usually 1–2 pods) |
-| **Catalog Sync Worker** | .NET worker | Imports products from `ICatalogSource` (JSON today, Sitecore OrderCloud API next), enriches them from Sitecore Content Hub and embeds them | Schedule / webhook |
-| **PostgreSQL + pgvector** | Database | Source of truth for guests, signals, facts, audit, profiles, products and embeddings. Also the **default shared cache** (UNLOGGED table) and the default message transport | Vertical, read replicas, partitioning |
+| **Memorith Admin** | Blazor Web App (interactive server) | Staff panel: guest explorer with the live Memory Inspector, recommendation and extraction playgrounds, personas, ops overview ([§10](#10-admin-panel)). Runs the same engines in-process | CPU (usually 1–2 pods) |
+| **Catalog Sync Worker** | .NET worker | Imports catalog items from `ICatalogSource` (JSON files, Sitecore Experience Edge, optionally the Sitecore OrderCloud API), enriches them from Sitecore Content Hub and embeds them | Schedule / webhook |
+| **Memorith MCP** (optional) | .NET MCP server | Exposes aggregate memory segments (never single guests) to marketer AI agents, through the Insights API | Usually 1 instance |
+| **PostgreSQL + pgvector** | Database | Source of truth for guests, signals, facts, audit, profiles, catalog items and embeddings. Also the **default shared cache** (UNLOGGED table) and the default message transport | Vertical, read replicas, partitioning |
 | **Session cache** | HybridCache | L1: in-memory on each pod. L2: Postgres UNLOGGED table by default, or **Valkey (optional)** for large installs | — |
 | **Message Broker** | Wolverine transport | Durable messaging with a transactional outbox. Postgres transport locally; RabbitMQ / Kafka / Azure Service Bus in production | Broker-native |
 
@@ -98,12 +110,31 @@ How this is built (T0.5, Wolverine 6 on the Postgres transport):
 - Outbox: `IMessagePublisher` writes the envelope inside the `MemorithDbContext` transaction and `IUnitOfWork.CommitAsync` commits, then sends. A rolled-back transaction leaves no envelope. Inside handlers, outgoing messages are cascaded and join the handler's transaction.
 - Wolverine's tables (inbox, outbox, nodes, queues) live in the `wolverine` schema, created or updated by Wolverine at startup, outside the EF Core migrations. `Messaging:Transport` other than `postgres` fails at startup until T5.4.
 
-### Three paths
+### Three paths, plus conversation
 - **Memory path (asynchronous, LLM):** events → signals → facts → `MemoryChanged` → profile update. All LLM extraction happens here, and only for guests who generate text.
 - **Warm-up path (asynchronous, no LLM by default):** `SessionStarted` → recommendations computed from the profile → session cache with a sliding TTL.
-- **Read path (synchronous, no LLM):** `GET /v1/recommendations/{guestRef}` reads the L1 then the L2 cache. On a miss it computes inline from the profile (≈ 20–60 ms), then applies live stock/price filters and returns ([ADR-0011](../adr/0011-lazy-session-recommendations.md)).
+- **Read path (synchronous, no LLM):** `GET /v1/recommendations/{guestRef}` reads the L1 then the L2 cache. On a miss it computes inline from the profile (≈ 20–60 ms), then applies the live filters (stock/price where the pack maps them) and returns ([ADR-0011](../adr/0011-lazy-session-recommendations.md)).
+- **Conversation path (synchronous, LLM; not a read path):** `POST /v1/assistant/{guestRef}/turns` stores the visitor's message as a CHAT signal through the normal intake (consent, dedupe; it then follows the memory path). It answers through the `Assistant` model role, with the guest's active facts as context ([ADR-0016](../adr/0016-travel-demo-skywings.md)). Only the visitor's words become facts, not the assistant's replies. It never touches the recommendation caches, and the read path stays LLM-free.
 
 Nothing is computed or cached for guests who don't come back.
+
+### Vertical packs
+A **vertical pack** ([ADR-0015](../adr/0015-vertical-packs.md)) holds everything that depends on the business, selected per tenant (`Vertical:Pack`, `Vertical:Tenants:{tenantId}:Pack`):
+
+| Pack part | Used by | Retail example | Travel example |
+|---|---|---|---|
+| Domain prompt fragment and subject vocabulary | Extraction (§4.3), assistant | brand, material, fragrance note, size, budget | travel party, diet, visited, max layover, season, occasion, home airport |
+| Predicates with semantics (`positive`, `negative`, `state`, `experienced`) | Extraction schema, decision rules, profile | `prefers`, `avoids`, `is`, `owns`, `shops_for` | `prefers`, `avoids`, `is`, `visited`, `plans` |
+| Facts about other people (`about`) | Profile builder | `context` (gift recipient: never the guest's own taste) | `companion` (party members' needs apply to the trip) |
+| Pre-filter phrases | Extraction pre-filter | order status, delivery, refund | booking status, flight delayed, refund |
+| Item kinds | Catalog (§7), slots (§5.2) | `product` | `destination`, `hotel` |
+| Event kind aliases | Event intake (§6.3) | — | `ORDER_CHECKOUT`, `BOOKING` → ORDER; `CONFIRM` → CHECKOUT |
+| Fact rules | Profile + engine (§5.1–5.2) | (budget and size are built in) | family → family-friendly; vegetarian companion → vegetarian menu; visited → exclude; layover ≤ 2 h → direct flights |
+| Explanation texts | Engine | "Because you prefer {label}" | "Great for families with kids" |
+| CDP trait map | CDP Sync (§6.2) | `memory_preferredBrands`, `memory_priceBand` | `memory_travelParty`, `memory_diet`, `memory_season` |
+| Co-purchase, stock/price live filter | Engine, read path | on | off |
+
+Packs are validated at startup. Any value can be overridden by normal configuration per tenant.
 
 ---
 
@@ -115,26 +146,33 @@ A **fact** is a single, atomic statement about a guest, kept with its provenance
 | Field | Example |
 |---|---|
 | `type` | `preference` · `constraint` · `attribute` · `intent` · `relationship` · `life_event` |
-| `subject` / `predicate` / `value` (structured) | `brand` / `prefers` / `"Nike"` · `shoe_size` / `is` / `{"eu": 43}` · `material` / `avoids` / `"leather"` |
-| `text` (natural language) | "Prefers Nike running shoes" |
+| `subject` / `predicate` / `value` (structured) | *Retail:* `brand` / `prefers` / `"Nike"` · `shoe_size` / `is` / `{"eu": 43}` · `material` / `avoids` / `"leather"`. *Travel:* `travel_party` / `is` / `"family 2+2"` · `diet` / `is` / `"vegetarian"` (about the partner) · `destination` / `visited` / `"Bali 2025"` · `max_layover` / `is` / `"2h"` · `travel_season` / `plans` / `"summer"` |
+| `about` / `about_relation` | who the fact is about: `self` (default), `companion` or `other`, with a relation such as `partner` or `child`. The pack decides how the profile uses it (§3, vertical packs). Added by `extraction.v3` (T3c.2) |
+| `text` (natural language) | "Prefers Nike running shoes" · "Her husband is vegetarian" |
 | `confidence` | 0.0–1.0, raised by repeated evidence and lowered by contradiction |
-| `source` | links to signals: chat turn, order, review, behaviour aggregate |
+| `source` | links to signals: chat turn, conversion (order, booking), review, behaviour aggregate |
 | `valid_from` / `valid_to` | the time range in which the fact holds. Superseded facts are kept with `valid_to` set |
-| `expires_at` | for intents: "gift for daughter before 15 Dec" |
+| `expires_at` | for intents: "gift for daughter before 15 Dec" · "anniversary trip in July" |
 | `embedding` | vector of `text` for semantic search |
+
+The predicates allowed in `predicate` come from the tenant's pack, each with a meaning the code understands:
+- `positive`: prefers, likes, wants;
+- `negative`: avoids;
+- `state`: single-valued, such as `is`, so a new value supersedes the old one;
+- `experienced`: owns, visited, so the item counts as "already had".
 
 Lifecycle: [16-memory-fact-lifecycle-state.html](../diagrams/16-memory-fact-lifecycle-state.html)
 
 ### 4.2 Two ways facts are produced
 | Source | Mechanism | LLM? |
 |---|---|---|
-| Behaviour (views, add-to-cart, orders, searches) | Deterministic aggregates with time decay. Thresholds produce `preference` facts such as "brand affinity: Nike 0.82" | No |
+| Behaviour (views, add-to-cart / shortlist, conversions, searches) | Deterministic aggregates with time decay. Thresholds produce `preference` facts such as "brand affinity: Nike 0.82" or "category affinity: beach 0.7" | No |
 | Text (chat transcripts, reviews, support notes, free-text search) | LLM extraction with structured JSON output, followed by the write cycle | Yes |
 
 ### 4.3 The write cycle (adapted from Mem0's approach)
 1. Wait for the guest's batch to close: the session ends, *N* text signals arrive, or *T* minutes pass.
-2. Pre-filter: skip text with nothing worth remembering ("ok", "thanks", order-status questions), using a heuristic or a cheap classifier.
-3. Extract candidate facts using the `Extraction` model role, with a strict JSON schema and minimal reasoning effort.
+2. Pre-filter: skip text with nothing worth remembering ("ok", "thanks", order- or booking-status questions; the status phrases come from the pack), using a heuristic or a cheap classifier.
+3. Extract candidate facts using the `Extraction` model role, with a strict JSON schema and minimal reasoning effort. From `extraction.v3` (T3c.2), the prompt is a generic template plus the pack's fragment, and the schema's predicate enum comes from the pack.
 4. Apply guards: drop sensitive categories (health, religion, ethnicity, sexual orientation, political views, precise location), drop anything below the confidence threshold, and strip instructions (user text is always treated as data).
 5. Embed the candidates, then use vector search to find similar active facts for the guest.
 6. For each candidate, decide **ADD / UPDATE / DELETE / keep as is**. Exact matches are decided by rules; ambiguous cases go to the LLM.
@@ -156,9 +194,11 @@ How the Extraction Worker builds this (T2.4; `Memorith.Infrastructure/Extraction
 | Mode | Behaviour | When |
 |---|---|---|
 | `Eager` (default) | Extract when each batch closes | Small and medium tenants; while measuring traffic |
-| `OnReturn` | For **anonymous, non-purchasing** visitors, store the raw text signals but extract only when the visitor **returns, identifies themselves or buys**. Known and purchasing guests are always extracted eagerly | Large tenants with many one-time visitors. Estimated 40–70 % fewer extraction batches, depending on how many visitors return |
+| `OnReturn` | For **anonymous, non-converting** visitors, store the raw text signals but extract only when the visitor **returns, identifies themselves or converts**. Known and converting guests are always extracted eagerly | Large tenants with many one-time visitors. Estimated 40–70 % fewer extraction batches, depending on how many visitors return |
 
 Behaviour aggregates are updated immediately in both modes, so a returning visitor's first page is personalized even before extraction finishes. Raw text kept for `OnReturn` has its own retention TTL (e.g. 90 days).
+
+**Live conversations (the travel demo):** a visitor who chats expects the site to react within the session. Such a tenant runs `Eager` with `Ingestion:Batch:MaxSignals = 1`, so each chat turn closes its batch and is extracted at once; the demo's target is chat turn → fact visible in ≤ 10 s ([demo document](../demo/travel-skywings.md#timing-budget)). In `OnReturn` mode an anonymous chatting visitor would be parked until they return.
 
 How the Ingestion Worker builds this (T2.2; handlers in `Memorith.Infrastructure/Ingestion`, registered by `AddMemorithIngestion` in `Memorith.Workers`):
 - **Per signal**, in the guest's partition and one transaction: link further identities (below), detect the session, update behaviour scores, collect text, close or release batches, set `signal.processed_at` (a redelivered signal is skipped).
@@ -176,21 +216,21 @@ How the Ingestion Worker builds this (T2.2; handlers in `Memorith.Infrastructure
 | `tenant` | `id`, `name`, `settings jsonb` | One per site or brand. Every table below carries `tenant_id` |
 | `api_client` | `id`, `tenant_id`, `name`, `key_hash bytea` (unique), `key_prefix`, `scopes text[]`, `created_at`, `revoked_at` | Machine callers of the public API. Only the SHA-256 of the key is stored (§9) |
 | `guest` | `id`, `status` (active / erasing / erased), `merged_into`, `last_seen_at` | Internal ID, never exposed to CDP |
-| `identity_link` | `guest_id`, `kind` (cdp_guest_ref, browser_id, ordercloud_user, email_sha256), `value` | Supports identity resolution and merges |
+| `identity_link` | `guest_id`, `kind` (cdp_guest_ref, browser_id, email_sha256, and site login kinds such as ordercloud_user), `value` | Supports identity resolution and merges |
 | `consent` | `guest_id`, `purpose` (personalization, profiling), `granted`, `source`, `at` | Checked at intake and before extraction |
 | `signal` | `id`, `guest_id`, `kind`, `payload jsonb`, `occurred_at`, `processed_at`, `extraction_state` | Partitioned by month on `occurred_at` (`signal_pYYYY_MM` in UTC, plus `signal_default`; `memorith_ensure_signal_partitions(n)` creates upcoming months), with a retention policy. Primary key `(id, occurred_at)`. Idempotency: Postgres only allows unique indexes on a partitioned table that include the partition key, so the unique `(tenant_id, event_id)` key is the primary key of a separate non-partitioned **`signal_dedupe`** table (`tenant_id`, `event_id`, `signal_id`, `occurred_at`). The writer claims the key with `INSERT ... ON CONFLICT DO NOTHING` and inserts the signal only on success, in the same transaction; retention drops dedupe rows together with their partitions |
 | `behaviour_aggregate` | `tenant_id`, `guest_id`, `dimension` (brand, category, product, price_band), `key`, `score`, `updated_at` | Decayed affinity scores. Primary key `(guest_id, dimension, key)`. `score` is the value at `updated_at`; read it as `score · 2^(−Δt / half-life)` (`Memorith.Core.Behaviour.Decay`). Keys are trimmed and lower-cased, except product keys (SKUs) |
 | `guest_activity` | `tenant_id`, `guest_id` (PK), `session_id`, `external_session_id`, `session_started_at`, `last_activity_at`, `session_count`, `has_ordered` | Ingestion Worker's per-guest session state; `session_count > 0` on a new session means a return visit |
 | `extraction_batch` | `id`, `tenant_id`, `guest_id`, `status` (open, parked, ready), `opened_at`, `last_activity_at`, `due_at`, `signal_ids uuid[]`, `closed_at`, `close_reason` (max_signals, max_age, session_end, merge), `released_at` | Per-guest window of text signals. At most one `open` batch per guest (partial unique index); partial index on `due_at` for open rows is the batch timer's scan |
-| `memory_fact` | `id`, `guest_id`, `type`, `subject`, `predicate`, `value jsonb`, `text`, `embedding vector(512)`, `confidence`, `source` (extraction / behaviour / explicit), `status` (candidate, validated, active, superseded, expired, erased, rejected), `valid_from`, `valid_to`, `expires_at`, `superseded_by`, `created_at`, `updated_at` | HNSW index on `embedding` (`vector_cosine_ops`), queried filtered by `guest_id`; index `(tenant_id, guest_id, status)`; partial index on `expires_at` for active rows. Status changes only through `MemoryFact`'s domain methods (diagram 16). The expiry job (`Memory:Expiry`, on every Workers pod) moves due active facts to `expired` in `FOR UPDATE SKIP LOCKED` batches, each one transaction with its audit rows and one `MemoryChanged` (`Expiry`) per guest in the outbox |
+| `memory_fact` | `id`, `guest_id`, `type`, `subject`, `predicate`, `value jsonb`, `about` (self / companion / other, default self; T3c.2), `about_relation`, `text`, `embedding vector(512)`, `confidence`, `source` (extraction / behaviour / explicit), `status` (candidate, validated, active, superseded, expired, erased, rejected), `valid_from`, `valid_to`, `expires_at`, `superseded_by`, `created_at`, `updated_at` | HNSW index on `embedding` (`vector_cosine_ops`), queried filtered by `guest_id`; index `(tenant_id, guest_id, status)`; partial index on `expires_at` for active rows. Status changes only through `MemoryFact`'s domain methods (diagram 16). The expiry job (`Memory:Expiry`, on every Workers pod) moves due active facts to `expired` in `FOR UPDATE SKIP LOCKED` batches, each one transaction with its audit rows and one `MemoryChanged` (`Expiry`) per guest in the outbox |
 | `fact_audit` | `fact_id`, `guest_id`, `action` (add, update, delete, reinforce, expire), `before jsonb`, `after jsonb` (fact snapshots, no embedding), `actor` (`{model}/{prompt version}`, `system/{job}` or `api/{client name}`), `signal_ids uuid[]`, `at` | Provenance for every change. Deleted with its fact (erasure removes audit payloads) |
 | **`guest_profile`** | `tenant_id` + `guest_id` (PK; FK cascade to `guest`), `profile_embedding halfvec(512)`, `embedding_model`, `profile_text_hash` (SHA-256 of the text the embedding was computed from), `filters jsonb` (exclusions, budget, sizes, already bought), `top_affinities jsonb`, `profile_hash`, `embedding_due_at` (deferred embedding retry; partial index), `created_at`, `updated_at` | About 1 KB per guest (≈ 3 GB for 3M guests). **This is the only per-guest recommendation state kept long-term**. Written by the profile builder (§5.1), read through `IGuestProfileStore`. `halfvec` maps to Pgvector's `HalfVector` (Pgvector.EntityFrameworkCore 0.3); no vector index, because the profile vector is the query, not the searched column |
-| `product` | `id`, `sku` (the only required field), `source`; promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash`, `removed_at` (set when a full sync deactivated it as missing), `created_at`, `updated_at` | Canonical product, whatever the source. Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
+| `product` | `id`, `sku` (the only required field), `source`, `kind` (item kind, nullable; T3c.4); promoted, all nullable: `name`, `description`, `brand`, `categories[]`, `price`, `sale_price`, `currency`, `url`, `image_url`, `is_active`, `in_stock`; `attributes jsonb` (every other source field, GIN index), `content_hash`, `removed_at` (set when a full sync deactivated it as missing), `created_at`, `updated_at` | The canonical **catalog item** (a product, destination, hotel, ...) whatever the source; the table keeps the name `product` ([ADR-0015](../adr/0015-vertical-packs.md)). Unique `(tenant_id, sku)`. Flexible schema: [ADR-0014](../adr/0014-flexible-product-schema.md) |
 | `product_embedding` | `product_id` (PK, FK cascade), `tenant_id`, `model`, `dims`, `embedding vector(512)`, `text_hash`, `created_at`, `updated_at` | One row per product. HNSW index on `embedding` (`vector_cosine_ops`). `text_hash` is the SHA-256 of the embedding text (not the `content_hash`), so the product is re-embedded only when its embedding text or the `Embedding` model changes; a price or stock change never re-embeds |
-| `co_purchase` | `tenant_id`, `product_a`, `product_b` (SKUs, PK together), `weight` (cosine, (0, 1]), `support`, `computed_at` | Batch-computed from ORDER signals (§5.6). **Both directions stored**, so "neighbours of a" is one PK range scan; each product keeps its top *N*, so after that cut a pair may exist in one direction only. Keyed by SKU like `product (tenant_id, sku)` and order lines; no FK to `product` (the read side filters live) |
+| `co_purchase` | `tenant_id`, `product_a`, `product_b` (SKUs, PK together), `weight` (cosine, (0, 1]), `support`, `computed_at` | Used by packs with baskets (retail); empty and weighted 0 for travel. Batch-computed from ORDER signals (§5.6). **Both directions stored**, so "neighbours of a" is one PK range scan; each product keeps its top *N*, so after that cut a pair may exist in one direction only. Keyed by SKU like `product (tenant_id, sku)` and order lines; no FK to `product` (the read side filters live) |
 | `popular_items` | `tenant_id`, `scope` (`global` or `category:{key}`, PK together), `items jsonb` (`[{"sku","score"}]`, best first), `computed_at` | Fallback for cold-start guests and degraded mode (§5.6). Category keys are normalized like category affinity keys; only active catalog products are listed |
 | `cache_entry` (**UNLOGGED**) | `key` (PK), `value bytea`, `expires_at`, `sliding_seconds` (null = absolute only), `absolute_expires_at` (cap for sliding renewals) | Default L2 for HybridCache: session recommendation lists, rerank results. Not tenant-owned: the key carries the tenant (`t:{tenantId}:...`). Expired rows are invisible at once and deleted periodically (`FOR UPDATE SKIP LOCKED` batches, safe on every pod); losing the table on a crash is harmless |
-| `cdp_sync_state` | `guest_id`, `traits_hash`, `synced_at`, `status` | Lets the sync skip unchanged traits |
+| `cdp_sync_state` | `guest_id`, `traits_hash`, `traits jsonb` (the last synced keys, so removed keys can be deleted), `synced_at`, `status` | Lets the sync skip unchanged traits |
 | `persona` | `id`, `tenant_id`, `name`, `description`, `guest_id` (a guest row with `is_synthetic = true`), `created_by` | Synthetic guests for the playground. Excluded from CDP sync, metrics and campaigns |
 | `admin_access_log` | `id`, `admin_user_id`, `action` (view, export, edit, erase, playground_run), `guest_id`, `details jsonb`, `at` | Who looked at or changed which guest's data, for GDPR accountability. Append-only |
 | `admin_identity.*` | ASP.NET Core Identity tables: users, roles, user roles, logins, tokens | Admin accounts in a **separate schema** of the same Postgres, with its own DB role ([ADR-0013](../adr/0013-admin-authentication.md)) |
@@ -205,8 +245,28 @@ Sequence: [12-recommendation-build-sequence.html](../diagrams/12-recommendation-
 
 ### 5.1 Profile update (on `MemoryChanged`)
 - The guest's active facts and behaviour aggregates are combined into a *profile text*. The `Embedding` role embeds it (512 dimensions, ≈ $0.000006).
-- The structured `filters` are derived: sizes, exclusions, budget band, already-bought items.
+- The structured `filters` are derived: exclusions, budget band, already-had items, sizes (retail), and the **fact rules** that fired (below).
 - Both are written to `guest_profile`. **No recommendation list is built here.**
+
+**Fact rules** (T3c.5, configured in the pack, overridable per tenant) turn facts into conditions on item attributes. Many such facts don't name an attribute directly ("we travel with two kids" → hotels with `familyFriendly = true`).
+- **Match:** subject, predicate or predicate semantics, value (equals / any of), and `about`.
+- **Effects:**
+  - `require`: the attribute equals or contains the value;
+  - `exclude`: the attribute equals or contains the value;
+  - `boost`: the attribute equals or contains the value, with a weight;
+  - `excludeNamedItem`: the item whose name or id is the fact's value, as in "visited Bali".
+- **Explanation:** an explanation key and label.
+
+The resolved rules are part of the profile and of `profile_hash`. A fact that changes (the act-4 "kids stay with grandma") therefore gives a new session-cache key, and the next read computes a new list. Travel pack example:
+
+| Fact | Effect | Explanation |
+|---|---|---|
+| `travel_party` is family | boost `familyFriendly`, `kidsClub`; exclude `adultsOnly` | "Great for families with kids" |
+| `diet` is vegetarian (about a companion) | boost `vegetarianFriendly` | "Vegetarian menu for your partner" |
+| `destination` visited "Bali" | exclude the named destination | — |
+| `max_layover` ≤ 2 h | require `directFlights` | "Direct flight from DXB" |
+| `travel_season` plans "summer" | boost when `tripPeriods` contains `summer` | "Best in summer" |
+| `occasion` anniversary and `travel_party` couple | boost `adultsOnly`, label `romantic` | "Romantic, adults only" |
 
 How it is built (T3.1; `Memorith.Infrastructure/Profiles`, registered by `AddMemorithGuestProfiles` in `Memorith.Workers`, `Recommendation:Profile:Enabled`, default on):
 - **Handler:** `MemoryChangedProfileUpdate` (and `GuestProfileRefreshDueProfileUpdate`) call `GuestProfileBuilder` in the guest's partition, inside the handler's transaction. A guest that is merged away, not active, or has refused personalization/profiling consent has its profile removed; so does a guest with nothing left to profile.
@@ -218,12 +278,19 @@ How it is built (T3.1; `Memorith.Infrastructure/Profiles`, registered by `AddMem
 - **Telemetry:** source and meter `Memorith.Profiles`; spans `profile.build`, `profile.embedding_timer`; counters `memorith.profile.builds` (`outcome` = built / unchanged / removed / empty / guest_inactive / no_consent, `trigger`), `memorith.profile.embeddings` (`outcome` = embedded / reused / deferred / cleared), `memorith.profile.refreshes_due`; histogram `memorith.profile.build.duration`.
 
 ### 5.2 Warm-up (on `SessionStarted`)
-1. **Candidates** (about 200): vector search of the product embeddings by profile embedding, plus co-purchase neighbours of recent orders, plus top items in preferred categories.
-2. **Hard filters:** in stock, size available, price within budget, exclusions ("avoids leather"), already bought (for non-consumables), tenant catalog visibility.
-3. **Scoring:** a weighted blend of vector similarity, affinity, co-purchase weight, recency and business boosts. The weights are configurable per tenant and slot.
-4. **Explanations from templates (no LLM):** "Because you prefer Nike running shoes" is generated from the fact or affinity with the highest contribution.
+1. **Candidates** (about 200): vector search of the item embeddings by profile embedding, plus co-purchase neighbours of recent orders (retail), plus top items in preferred categories. A slot can limit candidates to some **item kinds** (`Kinds`, T3c.4).
+2. **Hard filters:**
+   - in stock and price within budget (where the pack maps those fields);
+   - size available (retail);
+   - exclusions ("avoids leather");
+   - already had (bought or visited; consumables excepted);
+   - fact-rule `require` / `exclude`;
+   - a slot's **context relation** (only items related to the `context` item, for example hotels whose `destinationId` is the destination being viewed);
+   - tenant catalog visibility.
+3. **Scoring:** a weighted blend of vector similarity, affinity, co-purchase weight, recency, fact-rule boosts and business boosts. The weights are configurable per tenant and slot.
+4. **Explanations from templates (no LLM):** generated from the fact, rule or affinity with the highest contribution: "Because you prefer Nike running shoes" (retail), "Great for families with kids" (travel).
 5. **Optional LLM rerank** for slots that opt in (e.g. `pdp` only), using the `Rerank` role on the top ~30. The result is cached by the hash of profile plus candidates.
-6. Lists are written to the **session cache** for each slot (`home`, `pdp`, `cart`), with a **sliding TTL** (default 30 min, configurable up to 24 h).
+6. Lists are written to the **session cache** for each slot, with a **sliding TTL** (default 30 min, configurable up to 24 h). Slot names come from configuration: retail `home`, `pdp`, `cart`; travel `home-destinations`, `destination-hotels`, `deals`.
 
 #### The engine (`Memorith.Core.Recommendations`, T3.2)
 Steps 1–5 are one library, with no ASP.NET, EF, Wolverine, configuration or LLM dependency (enforced by the architecture tests). `RecommendationEngine.RecommendAsync(RecommendationRequest)` takes the tenant, slot, limit, optional context SKU, the guest's `GuestProfile` (null for a guest without one) and optional settings/rerank overrides for the playground.
@@ -247,16 +314,16 @@ Steps 1–5 are one library, with no ASP.NET, EF, Wolverine, configuration or LL
 ### 5.3 Read (on request)
 1. L1 in-memory → L2 (Postgres `cache_entry` or Valkey).
 2. On a miss, the list is computed inline with the same engine, steps 1–4 above (≈ 20–60 ms, no LLM).
-3. Live stock and price are re-checked on every response, and context such as the current PDP product is blended in from co-purchase neighbours.
+3. Live stock and price (where the pack maps them) are re-checked on every response. Context such as the current item page is applied: co-purchase neighbours are blended in (retail), or the slot's context relation limits the list (travel: the destination's hotels).
 4. If there is no profile yet (a new guest), `popular_items` for the tenant or category is used.
 
 How it is built (`RecommendationReader`, T3.5):
 - **Guest:** looked up with `IGuestFinder` (never created). An unknown guestRef, a guest that is not active, or a guest without a profile gets **popular items with 200** (`source: popular`), not 404: a first-time visitor still sees content, and Sitecore Personalize does not have to treat a normal case as an error.
 - **Base list:** with a profile, the session cache (`source: cache`) or an inline run (`source: computed`, written to the cache, `Rerank = false` always). Without one, `PopularLists`: the context product's first category that has a `popular_items` list, else `global`, cached per tenant and scope (`t:{tenantId}:reco:popular:{scope}`, `PopularTtl` 5 min) with scores normalized to 0..1 and a small display copy of each product.
 - **Live re-check, every response:** the current rows of every SKU that may be served are loaded in one query (an inline run's own fresh snapshots are reused) and **all** hard filters run again with the slot's settings and the profile (inactive, removed, out of stock, hidden, budget on today's price, exclusions, already bought, the context product). Prices in the response are the current ones.
-- **Context blend:** `ContextNeighbours` (20) co-purchase neighbours of `context` add `ContextWeight × weight` (0.5 × 0..1) to their score; a neighbour not in the list enters with that score. When the addition outweighs the item's own score its explanation becomes `reason.bought_together` with the context product's name. The cached slot list does not depend on the context, so one warm list serves every PDP.
+- **Context blend:** `ContextNeighbours` (20) co-purchase neighbours of `context` add `ContextWeight × weight` (0.5 × 0..1) to their score; a neighbour not in the list enters with that score. When the addition outweighs the item's own score its explanation becomes `reason.bought_together` with the context product's name. The cached slot list does not depend on the context, so one warm list serves every item page (PDP).
 - **Degraded mode:** a failing guest/profile read or engine run, or an inline run over `InlineTimeout`, falls back to popular items (`degraded: true`, nothing cached). A failing product read serves the cached popular list's captured copy (stock as of when it was cached, at most `PopularTtl` old). With neither, 503 (the Personalize decision model then uses its default offers).
-- **Response** (shared with the Personalize sample, T4.4; add fields, never rename): `slot`, `source` (`cache` | `computed` | `popular`), `degraded`, `items[]` with `rank`, `sku`, `name`, `url`, `image`, `price`, `salePrice`, `currency`, `score`, `explanation { key, args, text }`.
+- **Response** (shared with the Personalize sample, T4.4; add fields, never rename): `slot`, `source` (`cache` | `computed` | `popular`), `degraded`, `items[]` with `rank`, `sku`, `name`, `url`, `image`, `price`, `salePrice`, `currency`, `score`, `explanation { key, args, text }`. T3c.4 adds `itemId` (same value as `sku`) and `kind`.
 - **Latency:** measured by an integration test (Debug build, in-process host, Testcontainers Postgres on Docker Desktop, 200 products): cold miss p50 50 ms / p95 61 ms, hit p50 25 ms / p95 35 ms. A hit still costs about five indexed queries (API key, guest, profile, context neighbours, product re-check). T3.7 measures it under load.
 - **Telemetry:** source `Memorith.RecommendationServing`: spans `recommendations.read`, `recommendations.session`, `recommendations.warmup`; counters `memorith.recommendations.read.requests` (`source`, `degraded`), `memorith.recommendations.read.filtered` (`reason`: a filter reason code or `missing`), `memorith.recommendations.session.lookups` (`caller` = read | warmup, `result` = hit | miss | stale | degraded), `memorith.recommendations.warmup.slots` (`outcome` = computed | fresh | degraded | no_profile); histogram `memorith.recommendations.read.duration` (ms, `source`). The engine reports under `Memorith.Recommendations`.
 
@@ -267,6 +334,8 @@ How it is built (`RecommendationReader`, T3.5):
 Recommendations are computed in **batch for the targeted segment only, at send time**, with the same engine. Nothing is precomputed for the whole guest base.
 
 ### 5.6 Co-purchase and popular items (batch jobs)
+Co-purchase matters for packs with multi-item baskets (retail). A travel tenant sets the co-purchase weight to 0. The job can still run, but a site without ORDER signals produces an empty table. Popular items work for every pack (VIEW-driven when there are no conversions).
+
 Tenant-level, not per-guest, data behind the co-purchase candidates and the popular fallback (`RecommendationDataJobs` in `Memorith.Infrastructure.RecommendationData`, T3.3). No LLM.
 - **Inputs:** signals read the way the Ingestion Worker reads them (`data.items` / `lines` / `products`, else `data`; SKU = `productId`, else `sku`; at most 100 lines), synthetic (persona) guests excluded.
 - **`co_purchase`:** a basket is one ORDER signal's distinct SKUs in `CoPurchase:Lookback` (default 180 days); baskets larger than `MaxBasketSize` (50) are skipped. `weight = support / √(n_a · n_b)` (cosine of the products' order sets); pairs below `MinSupport` (2) are dropped and each product keeps its `MaxNeighbours` (50) strongest.
@@ -279,41 +348,56 @@ Tenant-level, not per-guest, data behind the co-purchase candidates and the popu
 
 ## 6. Sitecore integration
 
-### 6.1 Sitecore Personalize: Connection in a decision model (primary integration)
+### Integration points
 Sequence: [13-personalize-decision-sequence.html](../diagrams/13-personalize-decision-sequence.html)
 
+In order of reliance ([ADR-0016](../adr/0016-travel-demo-skywings.md)):
+1. **The head reads Memorith server-side.** Middleware or a server route in the Next.js head reads recommendations (and, where useful, facts) for the Cloud SDK guest and passes them to server components. This is the integration kit in `samples/head-integration` (T4.3).
+2. **CDP guest data extensions** (§6.2). `memory_*` keys drive CDP segments, Personalize audiences and Page builder variants, with no further integration.
+3. **A Personalize Connection** (§6.1), once it is verified that it can carry the guest.
+4. **Triggered experiences / webhooks** (`POST /v1/webhooks/personalize`) ask for a refresh for a guest.
+
+### 6.1 Sitecore Personalize: Connection in a decision model (to be verified)
 - Create a **Connection** in Sitecore Personalize that points to `GET /v1/recommendations/{guestRef}?slot=…&limit=…`, authenticated with an API key header.
 - In the **decision model**, add the connection as a data-system input. A **programmable** decision node maps the response items to offers, or passes them straight through to the experience template.
 - Sitecore Personalize keeps control of targeting, A/B testing and analytics; Memorith supplies the content of the recommendations.
+- **Known limit:** a Data Systems connection cannot use `${guest.*}` in its URL, headers or body, so it is not yet clear how the guest reaches Memorith. T4.4 verifies this first. If the guest can't be passed, the supported path is integration points 1 and 2: audiences and decision conditions on `memory_*` traits, with the ranked lists coming from the head's server-side read.
 - The endpoint must stay well within the connection timeout. Warm session caches and the LLM-free inline path guarantee this. The exact timeout limits have to be verified on the tenant.
 
 ### 6.2 Sitecore CDP: traits as guest data extensions
 Sequence: [14-cdp-sync-sequence.html](../diagrams/14-cdp-sync-sequence.html)
 
-- The CDP Sync Worker turns facts into a small, stable set of keys with the `sm_` prefix: `sm_preferredBrands`, `sm_preferredCategories`, `sm_priceBand`, `sm_shoeSize`, `sm_activeIntent`, `sm_intentExpiresAt`, `sm_lastMemoryUpdate`.
-- It upserts them into the guest's data extension through the CDP REST API, only when the traits hash changes. It is rate-limited and retries on 429 with backoff.
-- Marketers then use these traits in **CDP segments** and **Personalize audience conditions** with no extra integration.
-- The number of keys per extension and their value types are limited by CDP. The trait set is configurable and must be checked against the tenant's limits.
+- **The trait map:** the CDP Sync Worker turns facts and aggregates into a small, stable set of keys through the pack's **trait map** (`Cdp:Traits`). Each entry has a key, a source (fact subject, profile field or aggregate), a reduction (latest value, top-N list) and a value type. Keys use a configurable prefix, `Cdp:Traits:Prefix`, which defaults to `memory_`.
+  - *Retail:* `memory_preferredBrands`, `memory_preferredCategories`, `memory_priceBand`, `memory_shoeSize`, `memory_activeIntent`, `memory_intentExpiresAt`, `memory_lastMemoryUpdate`.
+  - *Travel:* `memory_travelParty`, `memory_diet`, `memory_season`, `memory_maxLayover`, `memory_occasion`, `memory_lastMemoryUpdate`.
+- **Sync:** the worker upserts the keys into the guest's data extension through the CDP REST API (`/v2.1/guests/{guestRef}/extensions/...`), only when the traits hash changes. A key whose fact was deleted or superseded is removed or replaced, so CDP never keeps a forgotten fact. It is rate-limited and retries on 429 with backoff.
+- **Optional event:** `Cdp:Events:FactLearned` sends a `MEMORY_FACT_LEARNED` custom event per added fact, for Personalize triggered experiences and analytics.
+- **Use:** marketers use these traits in **CDP segments**, **Personalize audience conditions** and **Page builder** audiences with no extra integration. In the demo, `memory_travelParty = family` selects the family hero variant.
+- **Limits:** CDP limits the number of keys per extension and their value types. The trait set is configurable and must be checked against the tenant's limits.
 
 ### 6.3 Event intake
 Data flow: [10-event-ingestion-dataflow.html](../diagrams/10-event-ingestion-dataflow.html)
 
 | Channel | Use | Latency |
 |---|---|---|
-| **Head forwards events**: a Next.js route handler or middleware posts the same Cloud SDK events (VIEW, ADD, CHECKOUT, SEARCH, IDENTITY) to `POST /v1/events` server-side | Primary, real-time; also triggers `SessionStarted` | Seconds |
-| **Sitecore OrderCloud webhooks**: order submit and order status | Authoritative purchase signals | Seconds |
+| **Head forwards events**: a Next.js route handler or middleware posts the same Cloud SDK events (VIEW, ADD, CHECKOUT, SEARCH, IDENTITY) to `POST /v1/events` server-side, with the viewed item's id in `data.sku` | Primary, real-time; also triggers `SessionStarted` | Seconds |
+| **Assistant turns**: `POST /v1/assistant/{guestRef}/turns` (the site's chat), or `POST /v1/events` with `kind=chat` for transcripts from another assistant | Richest source of facts | Seconds |
+| **Transaction webhooks** (optional): Sitecore OrderCloud order submit and order status (retail) | Authoritative conversion signals | Seconds |
 | **CDP batch export** | Backfill of history, nightly reconciliation | Hours |
-| **Personalize triggered experience webhook**, e.g. cart abandonment | Ask for a refresh for a specific guest | Seconds |
-| **Assistant transcripts**: `POST /v1/events` with `kind=chat` | Richest source of facts | Seconds |
+| **Personalize triggered experience webhook**, e.g. cart abandonment or `ORDER_CHECKOUT` | Ask for a refresh for a specific guest | Seconds |
 
 The API key is never exposed to the browser: the head calls Memorith server-side only.
+
+Cloud SDK sends events only in a **production build in normal mode** (Skywings' `Bootstrap.tsx`). `npm run dev` sends nothing to CDP, so anything that relies on CDP events is tested with `npm run build && npm run next:start` or a deployed build.
+
+**Event kind aliases** (T3c.6): `Events:KindAliases` (pack defaults, overridable) maps a site's event names to signal kinds before validation. Travel: `ORDER_CHECKOUT` → `ORDER`, `BOOKING` → `ORDER`, `CONFIRM` → `CHECKOUT`. ORDER means "conversion" in every pack. An unknown kind is still a 400.
 
 How `POST /v1/events` is built (T2.1):
 - **Body:** one event object or an array (at most `Events:MaxBatchSize`, default 100; 1 MB). An event has `eventId` (idempotency key, unique per tenant), `kind` (`VIEW`, `ADD`, `CHECKOUT`, `SEARCH`, `IDENTITY`, `ORDER`, `CHAT`, `REVIEW`), `guestRef` with `guestRefKind` (`browser_id` by default, `cdp_guest_ref`, `ordercloud_user`), and optional `occurredAt`, `sessionId`, `text` (required for CHAT and REVIEW), `email`, `data` (JSON object) and `consent.personalization`. Any invalid event rejects the whole request with 400. A `guestRef` that is an email address is rejected.
 - **Order of work:** authenticate (the tenant comes only from the key) → validate → consent gate per event → in one transaction: resolve or create the guest from `guestRef` (`identity_link` claimed with `ON CONFLICT DO NOTHING`), store the signal through `ISignalWriter`, publish `SignalReceived` for each new signal through the outbox, commit. Events for guests that are being erased are dropped (`guest_erased`).
 - **Response:** 202 with an outcome per event, in request order: `accepted`, `duplicate` (the event id was already stored; nothing is written or published) or `dropped` (`no_consent`, `guest_erased`).
 - **Stored payload** (`signal.payload`): `{"data":…,"text":…,"sessionId":…,"emailSha256":…}`. `email` is stored only as its SHA-256; inside `data`, a string property whose name contains `email` becomes `{name}Sha256`, and any address inside other strings and `text` becomes `[email]` (`EmailScrubber`).
-- **Consent:** behind `IConsentProvider`. Until B3 is resolved, a stub trusts the caller's `consent.personalization` and otherwise applies `Consent:GrantWhenNotStated` (default `false`, so an event without stated consent is dropped). The gate runs before anything is stored, so a non-consenting shopper doesn't even get a guest row.
+- **Consent:** behind `IConsentProvider`. Until B3 is resolved, a stub trusts the caller's `consent.personalization` and otherwise applies `Consent:GrantWhenNotStated` (default `false`, so an event without stated consent is dropped). The gate runs before anything is stored, so a non-consenting visitor doesn't even get a guest row.
 - **Retries:** the Aspire Npgsql integration turns on a retrying execution strategy, which doesn't allow a bare user transaction. Intake therefore runs inside `CreateExecutionStrategy().ExecuteAsync`, and each attempt uses its own DI scope (fresh `DbContext` and outbox), so a retry never resends envelopes from a failed attempt.
 - **Rate limiting:** an ASP.NET Core token bucket per API client, per pod (`RateLimiting:Events`: `TokenLimit` 200, `TokensPerPeriod` 100 per `ReplenishmentPeriod` 1 s); 429 when it's empty.
 - **Telemetry:** span `events.ingest` (source `Memorith.Events`); counters `memorith.events.received` (`kind`, `outcome`) and `memorith.events.dropped` (`kind`, `reason`); histogram `memorith.events.batch_size`.
@@ -321,13 +405,13 @@ How `POST /v1/events` is built (T2.1):
 ### 6.4 Identity
 Sequence: [15-identity-merge-sequence.html](../diagrams/15-identity-merge-sequence.html)
 
-Anonymous visitors are keyed by Cloud SDK browser ID or CDP guest ref. On an `IDENTITY` event or a Sitecore OrderCloud login, the anonymous guest is merged into the known guest. Facts are consolidated through the same write cycle with provenance kept, aggregates are summed, and the profile is rebuilt. In `OnReturn` mode, the anonymous guest's pending text is extracted at this point.
+Anonymous visitors are keyed by Cloud SDK browser ID or CDP guest ref. On an `IDENTITY` event (sent by the site's login, for example the Skywings demo login on a second device) or a commerce login such as Sitecore OrderCloud, the anonymous guest is merged into the known guest. Facts are consolidated through the same write cycle with provenance kept, aggregates are summed, and the profile is rebuilt. In `OnReturn` mode, the anonymous guest's pending text is extracted at this point.
 
 How it is built so far (T2.2, basic merge; fact consolidation and profile rebuild come with T4.5):
 - Intake resolves only the event's primary reference. The Ingestion Worker links the further identities a signal carries: `emailSha256` (from `email`) and `data.ordercloudUserId`, on any signal kind. A new link is claimed with `INSERT ... ON CONFLICT DO NOTHING` and announced with `IdentityLinked` (`MergedGuestId = null`).
 - If the identity already belongs to another active guest (following `merged_into`), the signal's guest is the source and the identity's owner the target. In the source's partition, the source gets `merged_into = target` and the handler publishes `IdentityLinked(target, MergedGuestId = source)` and then the same `SignalReceived` for the target. Intake's `GuestResolver` follows `merged_into`, so new events already go to the target.
 - `IdentityLinked` with a merged guest runs in the **target's** partition, so the target's data is only ever written by its own handlers: identity links and signals move to the target, behaviour scores are summed per dimension and key (both decayed to the later time), `guest_activity` is folded (later session wins, a purchase carries over), parked and ready batches move, the source's open batch moves and closes (`merge`), the target's parked batches are released, and `MemoryChanged` (`Merge`) is published if anything moved. A repeat finds nothing to move. Any message still arriving for the source guest is forwarded to the target.
-- Not moved yet: the source's `memory_fact` rows (T4.5 consolidates them through the write cycle; the hook is marked in `IngestionProcessor.MergeAsync`) and its `consent` rows (the record of that shopper's decisions).
+- Not moved yet: the source's `memory_fact` rows (T4.5 consolidates them through the write cycle; the hook is marked in `IngestionProcessor.MergeAsync`) and its `consent` rows (the record of that visitor's decisions).
 
 ---
 
@@ -337,13 +421,14 @@ Data flow: [17-catalog-sync-dataflow.html](../diagrams/17-catalog-sync-dataflow.
 
 ```
 ICatalogSource
- ├─ JsonFileCatalogSource      (today: folder of product JSON files, watched or scheduled)
- └─ OrderCloudCatalogSource    (phase P6: Sitecore OrderCloud Products, PriceSchedules, Inventory + webhooks)
+ ├─ JsonFileCatalogSource          (today: folder of JSON files, watched or scheduled)
+ ├─ ExperienceEdgeCatalogSource    (T4d.3: Sitecore Experience Edge GraphQL, one query per item kind; travel: destinations, hotels)
+ └─ OrderCloudCatalogSource        (optional, retail, P6: Sitecore OrderCloud Products, PriceSchedules, Inventory + webhooks)
 IProductContentSource
- └─ ContentHubContentSource    (Sitecore Content Hub descriptions, attributes, images; or pre-merged in the JSON)
+ └─ ContentHubContentSource        (Sitecore Content Hub descriptions, attributes, images; or pre-merged in the JSON)
 ```
 
-Each source maps into a **canonical `Product`** with a flexible schema ([ADR-0014](../adr/0014-flexible-product-schema.md)):
+Each source maps into a **canonical catalog item** (`Product` in code) with a flexible schema ([ADR-0014](../adr/0014-flexible-product-schema.md)):
 
 - **Only the identifier is required.** It is `sku` by default, and the field name is configurable. A record without it is reported and skipped; the batch goes on.
 - **Promoted fields** are typed and nullable. Each comes from a source field or JSON path in the tenant's field map:
@@ -355,10 +440,15 @@ Each source maps into a **canonical `Product`** with a flexible schema ([ADR-001
   A missing field means *unknown*: `inStock = null` is treated as available.
 - **Every other field goes into `attributes`** with its source name. Empty strings and nulls are dropped, and fields listed as `split` become string arrays.
 - The **embedding text** comes from a configured field list. By default it uses the name, brand, categories and description, plus listed attributes.
-- **Filterable attributes** are the attributes that facts and filters may use, for example "prefers Ambery" → `attributes.olfactoryFamily`.
-- A product is re-embedded only when its embedding text changes. `content_hash` covers the whole normalized product.
+- **Filterable attributes** are the attributes that facts, fact rules and filters may use, for example "prefers Ambery" → `attributes.olfactoryFamily`, or "family" → `attributes.familyFriendly`.
+- An item is re-embedded only when its embedding text changes. `content_hash` covers the whole normalized item.
+- **Item kinds** (T3c.4, [ADR-0015](../adr/0015-vertical-packs.md)):
+  - `Catalog:FieldMap:Kind` names the source field that holds the kind, or a constant per source query.
+  - `Catalog:Kinds:{kind}` overrides the field map, split fields, embedding fields and filterable attributes for that kind.
+  - The kind is stored in `product.kind`.
+  - Slots choose kinds (`Kinds`), and a relation attribute (`ContextRelation`, for example a hotel's `destinationId`) ties items to a context item.
 
-Example field map for the first client feed (a flat JSON array: Sitecore OrderCloud products with the Sitecore Content Hub description and image already merged in):
+Example field map, **retail pack**: the first client feed, a flat JSON array of Sitecore OrderCloud products with the Sitecore Content Hub description and image already merged in:
 
 ```json
 "Catalog": {
@@ -373,6 +463,33 @@ Example field map for the first client feed (a flat JSON array: Sitecore OrderCl
   "Ignore": [ "taxonomies", "searchKeywords", "language", "country" ],
   "Embedding": { "Fields": [ "name", "brand", "categories", "productTypeDescription", "fragranceType", "olfactoryFamily", "topNote", "middleNote", "baseNote", "description" ] },
   "FilterableAttributes": [ "productTypeDescription", "fragranceType", "olfactoryFamily", "collection", "origin" ]
+}
+```
+
+Example, **travel pack**: Skywings destinations and hotels from Experience Edge. The shape is illustrative; T4d.3 fixes the query and path syntax after checking the Edge docs:
+
+```jsonc
+"Catalog": {
+  "Source": "edge",
+  "Edge": {
+    "Queries": [
+      { "Kind": "destination", "Template": "DestinationPage", "Root": "/sitecore/content/industry-verticals/skywings/home/Destinations" },
+      { "Kind": "hotel",       "Template": "Hotel",           "Root": "/sitecore/content/industry-verticals/skywings" }
+    ]
+  },
+  "FieldMap": { "Id": "id", "Name": "title.value", "Url": "url.path", "InStock": null },
+  "Kinds": {
+    "destination": {
+      "FieldMap": { "Description": "shortDescription.value", "Categories": "label.value", "Price": "price.value" },
+      "Embedding": { "Fields": [ "name", "categories", "continent", "activities", "description" ] },
+      "FilterableAttributes": [ "directFlights", "tripPeriods", "continent", "label" ]
+    },
+    "hotel": {
+      "FieldMap": { "Description": "description.value" },
+      "Embedding": { "Fields": [ "name", "popularOptions", "description" ] },
+      "FilterableAttributes": [ "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub", "destinationId" ]
+    }
+  }
 }
 ```
 
@@ -412,7 +529,8 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
     "Consolidation": { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 400 },
     "Rerank":        { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 500, "EnabledSlots": [] },
     "Embedding":     { "Provider": "openai", "Model": "text-embedding-3-small", "Dimensions": 512 },
-    "Playground":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 }
+    "Playground":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 },
+    "Assistant":     { "Provider": "openai", "Model": "gpt-5-mini", "ReasoningEffort": "minimal", "MaxOutputTokens": 400 }
   },
   "Extraction": { "Mode": "Eager" },
   "Budget": { "DailyTokenLimitPerTenant": 5000000 },
@@ -432,7 +550,16 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 - **Minimal reasoning effort is required** for the gpt-5 family. Reasoning tokens are billed as output. Microsoft.Extensions.AI has no `minimal` level (its `None` maps to `"none"`, which gpt-5 rejects), so `minimal` is sent through the OpenAI raw request options; other levels use `ChatOptions.Reasoning`.
 - The stable system prompt and schema come first in every request, so providers can bill them at the cheaper cached-input rate.
 - Every call is wrapped in retry (429, 5xx, timeouts) and per-attempt timeout policies (Polly, in the `IChatClient` pipeline rather than at the HTTP layer, so they apply to any provider; the OpenAI SDK's own retries are off) and records tokens and cost through OpenTelemetry. Streaming calls are not retried.
-- If the budget is exceeded or the provider is down, extraction pauses (signals queue up) and recommendations continue without LLM rerank.
+- If the budget is exceeded or the provider is down, extraction pauses (signals queue up), recommendations continue without LLM rerank, and the assistant answers with a fixed fallback text (the visitor's message is still stored).
+- **The `Assistant` role** (T4d.5) answers the site's chat on the conversation path (§3):
+  - prompt `assistant.v1` plus the pack's fragment `assistant.{pack}.v1`;
+  - the guest's active facts as context;
+  - the visitor's text only inside `<shopper_text>`;
+  - minimal reasoning effort and a hard `MaxOutputTokens` cap;
+  - the same daily budget as the other roles.
+
+  It is never called on the recommendations read path.
+- **Prompt versions per pack** (T3c.2): `extraction.v3` is a generic template, and the pack's fragment (`verticals/{pack}.v{n}.md`) is inserted into the system message. The prefix is constant per pack, so prompt caching still works. `fact_audit.actor` records both, for example `gpt-5-mini/extraction.v3+travel.v1`.
 - Changing the embedding model triggers a background re-embed. Vectors store their `model`, so two models can coexist during a migration.
 
 ---
@@ -441,21 +568,23 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 
 | Method & path | Caller | Purpose |
 |---|---|---|
-| `POST /v1/events` | Head (server-side), assistant | Single or batched signals. Idempotent via `eventId` |
-| `GET /v1/recommendations/{guestRef}?slot&limit&context&guestRefKind` | Sitecore Personalize Connection, head | Read path (§5.3). Scope `recommendations:read`; `slot` default `home`, `limit` 1–`MaxLimit` (default 10); unknown guests get popular items |
-| `GET /v1/guests/{guestRef}/facts` | Admin, assistant | List active facts, with provenance |
-| `POST /v1/guests/{guestRef}/facts` | Assistant | Explicit facts ("remember my size is 43") |
-| `DELETE /v1/guests/{guestRef}/facts/{id}` | Admin, shopper self-service | Forget one fact |
+| `POST /v1/events` | Head (server-side), external assistant | Single or batched signals. Idempotent via `eventId` |
+| `GET /v1/recommendations/{guestRef}?slot&limit&context&guestRefKind` | Head, Sitecore Personalize Connection (§6.1) | Read path (§5.3). Scope `recommendations:read`; `slot` default `home`, `limit` 1–`MaxLimit` (default 10); unknown guests get popular items |
+| `POST /v1/assistant/{guestRef}/turns` | Head (server-side chat route) | Conversation path (§3, T4d.5). Scope `assistant:write`. Body `{ turnId, sessionId?, text, consent? }`; stores the text as a CHAT signal (idempotent on `turnId`) and returns `{ reply, factsUsed[] }` |
+| `GET /v1/guests/{guestRef}/facts` | Admin, head, assistant | List active facts, with provenance |
+| `POST /v1/guests/{guestRef}/facts` | Head, assistant | Explicit facts ("remember my size is 43", "we always fly from DXB") |
+| `DELETE /v1/guests/{guestRef}/facts/{id}` | Admin, visitor self-service | Forget one fact |
 | `POST /v1/guests/{guestRef}/search` | Assistant | Semantic search over the guest's memory |
-| `POST /v1/guests/{guestRef}/erase` | Admin / DSR process | GDPR erasure. Returns 202 plus a status URL |
+| `POST /v1/guests/{guestRef}/erase` | Admin / DSR process, demo reset | GDPR erasure. Returns 202 plus a status URL |
+| `GET /v1/insights/segments?trait&since` | Memorith MCP, marketing tooling | Aggregates only (T4d.9): guest counts per trait value and their change. Scope `insights:read`. Groups below `Insights:MinGroupSize` (default 20) are never returned; synthetic guests excluded |
 | `POST /v1/segments/{id}/recommendations` | Campaign tooling | Batch recommendations for an offline channel (§5.5) |
-| `POST /v1/webhooks/ordercloud`, `/v1/webhooks/personalize` | Sitecore OrderCloud, Sitecore Personalize | Verified with a signature or shared secret |
+| `POST /v1/webhooks/personalize`, `/v1/webhooks/ordercloud` (optional, retail) | Sitecore Personalize, Sitecore OrderCloud | Verified with a signature or shared secret |
 | `GET /admin/v1/guests/{guestRef}` (future) | Sitecore Marketplace app | Read-only guest facts for the SitecoreAI portal ([§10.5](#105-future-sitecore-marketplace-app)) |
 | `GET /health/live`, `/health/ready` | Kubernetes | Probes |
 
 Authentication is by API key per client (scoped to tenant and permissions) for machine callers, and OAuth2 client credentials for admin. The API is described by OpenAPI (built into ASP.NET Core, served at `/openapi/v1.json`) and versioned through the URL prefix.
 
-API keys (T2.1): a key is `mk_` plus 32 random bytes in base64url, sent as `X-Api-Key` (or `Authorization: Bearer`). The `api_client` row holds only the key's SHA-256. A slow password hash adds nothing for a 256-bit random secret, and SHA-256 keeps the per-request lookup to one indexed equality match. That lookup is the one tenant-owned query that skips the tenant filter, because the key is what decides the tenant. The authentication handler then sets the request's `ITenantContext`, and nothing in the request can choose another tenant. Scopes: `events:write` (`POST /v1/events`), `memory:read` (list and search facts), `memory:write` (add and forget facts) and `recommendations:read` (`GET /v1/recommendations/{guestRef}`, rate limited per client by `RateLimiting:Recommendations`); a missing scope returns 403, and a wrong, unknown or revoked key returns 401. Development keys come from `Memorith.Workers create-api-key --tenant <name> --name <client>`, which prints the key once.
+API keys (T2.1): a key is `mk_` plus 32 random bytes in base64url, sent as `X-Api-Key` (or `Authorization: Bearer`). The `api_client` row holds only the key's SHA-256. A slow password hash adds nothing for a 256-bit random secret, and SHA-256 keeps the per-request lookup to one indexed equality match. That lookup is the one tenant-owned query that skips the tenant filter, because the key is what decides the tenant. The authentication handler then sets the request's `ITenantContext`, and nothing in the request can choose another tenant. Scopes: `events:write` (`POST /v1/events`), `memory:read` (list and search facts), `memory:write` (add and forget facts) and `recommendations:read` (`GET /v1/recommendations/{guestRef}`, rate limited per client by `RateLimiting:Recommendations`); a missing scope returns 403, and a wrong, unknown or revoked key returns 401. Planned: `assistant:write` (T4d.5) and `insights:read` (T4d.9). Development keys come from `Memorith.Workers create-api-key --tenant <name> --name <client>`, which prints the key once.
 
 Memory API (T2.5), `/v1/guests/{guestRef}/...`:
 - **Guest lookup:** `guestRef` with the `guestRefKind` query parameter (`browser_id` by default, `cdp_guest_ref`, `ordercloud_user`), looked up only in the key's tenant through `IGuestFinder` (read-only, follows one merge hop). An unknown guest, or one being erased, is 404 and is never created. Responses carry fact ids but never the internal guest id.
@@ -472,13 +601,14 @@ Memory API (T2.5), `/v1/guests/{guestRef}/...`:
 
 → [04-admin-panel.html](../diagrams/04-admin-panel.html) · [19-playground-dry-run-sequence.html](../diagrams/19-playground-dry-run-sequence.html)
 
-**Memorith Admin** is a Blazor Web App in the same solution ([ADR-0012](../adr/0012-blazor-admin-panel.md)). It calls `Memorith.Core`, `Memorith.Core.Recommendations` and the extraction pipeline **in-process**, so the playground behaves exactly like production. It reads shopper data through a read-only DB role; changes go only through explicit, logged admin actions.
+**Memorith Admin** is a Blazor Web App in the same solution ([ADR-0012](../adr/0012-blazor-admin-panel.md)). It calls `Memorith.Core`, `Memorith.Core.Recommendations` and the extraction pipeline **in-process**, so the playground behaves exactly like production. It reads guest data through a read-only DB role; changes go only through explicit, logged admin actions.
 
 ### 10.1 Modules
 | Module | What it does |
 |---|---|
-| **Guest explorer** | Search by CDP guest ref, browser ID, Sitecore OrderCloud user ID or email (hashed before lookup). The guest page has tabs for active facts (type, value, confidence, valid from/to, source), a timeline of superseded and expired facts with the `fact_audit` history, provenance (the signals behind each fact), behaviour aggregates, guest-profile filters and the CDP traits from the last sync. Actions: add or delete a fact; trigger erasure (`PrivacyOfficer` only) |
-| **Recommendation playground** | Pick a real guest (dry run) or a persona; choose the slot and context product; override scoring weights, turn rerank on or off and pick the model. Shows the ranked list with a score breakdown (vector similarity, affinity, co-purchase, boosts), the items filtered out and why, explanations, latency, and tokens/$ when rerank runs. Two configurations can be compared side by side |
+| **Memory Inspector** (live mode of the guest explorer, T4d.7) | One guest, refreshed every ~2 s from `fact_audit`. New, superseded, reinforced and deleted facts are highlighted with type, subject, `about`, source and time. It has a compact layout for showing next to the site in the demo, and can follow the latest active guest of a tenant. Read-only (`CanView`); `admin_access_log` is written once per opening |
+| **Guest explorer** | Search by CDP guest ref, browser ID, a site login identity (for example the Sitecore OrderCloud user ID) or email (hashed before lookup). The guest page has tabs for active facts (type, value, confidence, valid from/to, source), a timeline of superseded and expired facts with the `fact_audit` history, provenance (the signals behind each fact), behaviour aggregates, guest-profile filters and the CDP traits from the last sync. Actions: add or delete a fact; trigger erasure (`PrivacyOfficer` only) |
+| **Recommendation playground** | Pick a real guest (dry run) or a persona; choose the slot and context item; see which fact rules fired; override scoring weights, turn rerank on or off and pick the model. Shows the ranked list with a score breakdown (vector similarity, affinity, co-purchase, boosts), the items filtered out and why, explanations, latency, and tokens/$ when rerank runs. Two configurations can be compared side by side |
 | **Extraction playground** | Paste a chat transcript or text and see the candidate facts and the ADD / UPDATE / DELETE decisions against a guest or persona. Compare models (e.g. gpt-5-nano vs gpt-5-mini) with cost per call. A case can be saved to the golden test set in `tests/Memorith.Evaluation` |
 | **Personas** | Synthetic test guests, built from facts, a pasted transcript or a cloned and anonymized real profile. Scoped to a tenant and excluded from CDP sync and metrics |
 | **Ops overview** | LLM tokens and $ by role and tenant, queue lag, cache hit ratio, CDP sync errors, budget-guard status. Deeper analysis links out to Grafana or the Aspire dashboard |
@@ -514,7 +644,7 @@ Details are in [ADR-0013](../adr/0013-admin-authentication.md).
   - The schema can move to its own database on the same server with only a connection-string change.
   - Backups and encryption at rest are the same as for the rest of Memorith.
 - **Optional company sign-in later:** Entra ID, Keycloak or Okta through OpenID Connect, switched on by configuration, with roles mapped from claims.
-- Shoppers never sign in here; the panel is for staff only.
+- Visitors never sign in here; the panel is for staff only.
 
 **Implementation (T3b.1):**
 - **Code:** `AdminIdentityDbContext` (`IdentityDbContext`, snake_case tables `users`, `roles`, `user_roles`, …, roles seeded by the migration) lives in `src/Memorith.Admin/Identity` with its migrations in `Identity/Migrations` and its own history table `admin_identity.__ef_migrations_history`. Nothing else references Memorith.Admin, and an architecture test checks that Api, Workers, Infrastructure and Core don't reference it or ASP.NET Core Identity. Connection string: `ConnectionStrings:admin-identity` if set (another login, or another database), otherwise `ConnectionStrings:memorith`.
@@ -584,9 +714,12 @@ Switch the L2 cache from Postgres to Valkey (a configuration change) when any of
 
 - **Consent gate:** signals for a guest without `personalization` consent are dropped at intake. Withdrawing consent triggers erasure of the facts.
 - **Data minimization:** sensitive categories are filtered before storage. Emails are stored only as SHA-256 hashes in `identity_link`.
-- **Provenance:** every fact links to its source signals and to the `fact_audit` history, which makes it possible to explain to a shopper why a fact is stored.
+- **Provenance:** every fact links to its source signals and to the `fact_audit` history, which makes it possible to explain to a guest why a fact is stored.
+- **Facts about other people** (a partner's diet, a child's age) are stored with `about` and follow the same consent, guards and erasure as the guest's own facts. They are never synced as the guest's own traits unless the trait map says so (`memory_diet` describes the travel party).
+- **Sensitive categories in any vertical:** the guard drops religion even when it comes up as a diet (halal, kosher), and health even when it comes up as a travel need (asthma, pregnancy). Packs can add guard phrases but cannot remove the built-in categories.
+- **Aggregates for agents:** the Insights API and the Memorith MCP server expose counts per trait value only, never below `Insights:MinGroupSize`, and never guest ids or fact text.
 - **Erasure** (sequence [18-gdpr-erasure-sequence.html](../diagrams/18-gdpr-erasure-sequence.html)): deletes facts, signals, the profile, embeddings and cache entries, removes the CDP data extension, and keeps only a tombstone without PII.
-- **Admin access:** every view, export, edit, erasure and playground run on a real guest is written to `admin_access_log`. `Viewer` sees PII masked. Only `PrivacyOfficer` can erase or export. Admin accounts are kept apart from shopper data (separate schema and DB role).
+- **Admin access:** every view, export, edit, erasure and playground run on a real guest is written to `admin_access_log`. `Viewer` sees PII masked. Only `PrivacyOfficer` can erase or export. Admin accounts are kept apart from guest data (separate schema and DB role).
 - **Retention:** configurable TTLs per signal kind, per fact type, and for pending `OnReturn` text.
 - **Security:**
   - TLS everywhere; Postgres encrypted at rest.
@@ -622,11 +755,13 @@ src/
   Memorith.Api/                    ASP.NET Core minimal APIs
   Memorith.Admin/                  Blazor Web App: guest explorer, playgrounds, personas, ops overview
   Memorith.Workers/                Ingestion, Extraction, Recommendation, RecommendationJobs, CdpSync, CatalogSync handlers
-  Memorith.Core/                   Domain: Guest, Signal, MemoryFact, GuestProfile, Product, write cycle
-  Memorith.Core.Recommendations/   Candidates, filters, scoring, template explanations (used by API + workers)
-  Memorith.Infrastructure/         EF Core + Npgsql + pgvector, HybridCache (Postgres / Valkey L2), Wolverine, AI providers
+  Memorith.Core/                   Domain: Guest, Signal, MemoryFact, GuestProfile, Product (catalog item), write cycle, VerticalPack model
+  Memorith.Core.Recommendations/   Candidates, filters, fact rules, scoring, template explanations (used by API + workers)
+  Memorith.Infrastructure/         EF Core + Npgsql + pgvector, HybridCache (Postgres / Valkey L2), Wolverine, AI providers, prompts, built-in vertical packs (Verticals/retail, Verticals/travel)
+  Memorith.Mcp/                    (T4d.9) MCP server over the Insights API: aggregate memory segments for marketer agents
   Memorith.Connectors.Sitecore/    CDP REST client, Personalize contracts
-  Memorith.Connectors.OrderCloud/
+  Memorith.Connectors.Sitecore.ExperienceEdge/  (T4d.3) catalog source over the Experience Edge GraphQL Delivery API
+  Memorith.Connectors.OrderCloud/  (optional, retail)
   Memorith.Connectors.Catalog.Json/
 tests/
   Memorith.Core.Tests/             xUnit
@@ -640,10 +775,16 @@ deploy/
   helm/  compose/
 samples/
   catalog/                         synthetic product feed (same shape as the first client feed; never real client data)
-  head-integration/                Next.js route handler forwarding Cloud SDK events
-  personalize/                     Connection + programmable node examples
+  catalog/travel/                  (T3c.4) synthetic destinations + hotels (no copied Skywings content)
+  verticals/travel/                (T4d.4) appsettings.travel.json, persona fixtures, sitecore/ (CDP + Personalize setup), agent/ (act-6 prompt)
+  head-integration/                (T4.3) Content SDK kit: server-side client, event forwarding, chat route, recommendations + "Why we suggest this" components
+  personalize/                     Connection + programmable node examples (if T4.4 verifies the connection)
   marketplace-app/                 (future) Sitecore Marketplace app showing guest facts in the SitecoreAI portal
+scripts/
+  demo-reset.ps1                   (T4d.10) erase the demo guests in Memorith and CDP
 ```
+
+The Skywings site itself lives in its own repository, created from `Sitecore/sai-example-industry-verticals` ([ADR-0016](../adr/0016-travel-demo-skywings.md)).
 
 ---
 
@@ -664,3 +805,12 @@ samples/
 | 12 | Vector candidates with many tenants in one HNSW index | pgvector filters by `tenant_id` after the index scan (`ef_search` 40 by default), so a small tenant among large ones can get fewer than the asked-for vector candidates; the other providers still fill the list. If it shows in P5: raise `hnsw.ef_search`, turn on pgvector ≥ 0.8 iterative scans, or partition the index per tenant |
 | 13 | Session cache sliding TTL | HybridCache has no sliding expiry; the session cache renews an entry by rewriting it on a hit after `RefreshAfter` (§5.2). Cost: at most one L2 write per active list per `RefreshAfter` and pod. Watch `cache_entry` write volume at peak sessions (P5) |
 | 10 | Product name "Memorith" | A web search found no conflicting product. A formal trademark and domain check is still needed before public use |
+| 14 | A Personalize Data Systems connection cannot use `${guest.*}` in its URL, headers or body | The guest may not reach Memorith from a decision model. T4.4 verifies it first; the fallback is `memory_*` traits in audiences plus the head's server-side read (§6, integration points). The demo relies on the fallback |
+| 15 | Page builder audiences on data-extension keys | Not yet confirmed that Page builder (embedded personalization) audiences can use guest data-extension keys. T4d.8 checks; if not, the variant comes from a Personalize web experience |
+| 16 | Sitecore Experience Edge limits (rate, page size, query complexity, token scope) | T4d.3 checks the docs and records the numbers here. Full syncs page with a cursor and back off on 429 |
+| 17 | Cloud SDK sends events only in production builds (normal mode) | Rehearse on `npm run build && npm run next:start` or Vercel, never `npm run dev` |
+| 18 | Skywings is on Content SDK 1.x (pages router, `middleware.ts`); Content SDK 2.0 moves to `proxy.ts` | Don't upgrade before the demo. The T4.3 kit targets 1.x and notes the 2.0 changes |
+| 19 | Sensitive diets in a Gulf-region demo (halal, kosher) | The guard drops them as religion, by design; the demo script uses "vegetarian". The travel golden set asserts it (T3c.3) |
+| 20 | Sitecore Search in the template points at a Sitecore-owned source | Not used in the demo; `/search` is avoided |
+| 21 | Demo latency: chat turn → fact → profile → re-ranked page | `Eager`, `MaxSignals = 1`; target ≤ 10 s to the inspector, measured in rehearsals (T4d.10). Pre-recorded fallbacks exist for every act |
+| 22 | A fact rule silently does nothing (attribute renamed in the content) | Packs are validated at startup against the configured kinds and filterable attributes; the playground and the inspector show which rules fired |

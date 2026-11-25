@@ -6,7 +6,7 @@
     "output": "docs/diagrams/17-catalog-sync-dataflow.html",
     "viewBox": [
       1080,
-      540
+      660
     ],
     "quality_profile": "showcase"
   },
@@ -31,7 +31,7 @@
     {
       "id": "json",
       "type": "external",
-      "label": "Product JSON files",
+      "label": "Catalog JSON files",
       "sublabel": "JsonFileCatalogSource",
       "stage": 0,
       "row": 0,
@@ -39,13 +39,13 @@
       "width": 140
     },
     {
-      "id": "ordercloud",
+      "id": "edge",
       "type": "external",
-      "label": "Sitecore OrderCloud API",
-      "sublabel": "products, prices, stock",
+      "label": "Experience Edge",
+      "sublabel": "GraphQL (SitecoreAI)",
       "stage": 0,
       "row": 1,
-      "tag": "next phase",
+      "tag": "travel demo",
       "width": 140
     },
     {
@@ -59,14 +59,25 @@
       "width": 140
     },
     {
+      "id": "ordercloud",
+      "type": "external",
+      "label": "Sitecore OrderCloud",
+      "sublabel": "optional, retail pack",
+      "stage": 0,
+      "row": 3,
+      "tag": "products, prices, stock",
+      "width": 140
+    },
+    {
       "id": "catsync",
       "type": "backend",
       "label": "Catalog Sync Worker",
-      "sublabel": "canonical Product",
+      "sublabel": "canonical item (kind)",
       "stage": 1,
       "row": 1,
-      "tag": "ICatalogSource",
-      "width": 130
+      "tag": "field map per kind",
+      "width": 130,
+      "height": 172
     },
     {
       "id": "llm",
@@ -76,7 +87,8 @@
       "stage": 2,
       "row": 1,
       "tag": "batched",
-      "width": 130
+      "width": 130,
+      "yOffset": 57
     },
     {
       "id": "postgres",
@@ -86,7 +98,8 @@
       "stage": 3,
       "row": 1,
       "tag": "HNSW index",
-      "width": 140
+      "width": 140,
+      "yOffset": 57
     },
     {
       "id": "recbuilder",
@@ -96,15 +109,16 @@
       "stage": 4,
       "row": 1,
       "tag": "no fan-out",
-      "width": 140
+      "width": 140,
+      "yOffset": 57
     },
     {
       "id": "liveapi",
       "type": "backend",
       "label": "Memory API",
-      "sublabel": "live stock / price",
+      "sublabel": "stock / price if mapped",
       "stage": 4,
-      "row": 2,
+      "row": 3,
       "tag": "per request",
       "width": 140
     }
@@ -127,26 +141,37 @@
       ]
     },
     {
-      "id": "oc-sync",
-      "from": "ordercloud",
+      "id": "edge-sync",
+      "from": "edge",
       "to": "catsync",
-      "label": "delta",
-      "classification": "webhook + poll",
-      "variant": "dashed",
-      "route": "straight"
+      "label": "GraphQL query",
+      "classification": "paged",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "ch-sync",
       "from": "contenthub",
       "to": "catsync",
       "label": "content",
-      "classification": "by SKU",
+      "classification": "by item id",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "oc-sync",
+      "from": "ordercloud",
+      "to": "catsync",
+      "label": "delta",
+      "classification": "webhook + poll",
+      "variant": "dashed",
       "fromSide": "right",
       "toSide": "bottom",
       "via": [
         [
           315,
-          385
+          499
         ]
       ]
     },
@@ -178,7 +203,7 @@
       "route": "straight",
       "labelAt": [
         853,
-        222
+        279
       ]
     },
     {
@@ -186,13 +211,13 @@
       "from": "postgres",
       "to": "liveapi",
       "label": "stock + price",
-      "classification": "live read",
+      "classification": "if the pack maps them",
       "fromSide": "bottom",
       "toSide": "left",
       "via": [
         [
           745,
-          385
+          499
         ]
       ]
     }
@@ -202,27 +227,27 @@
       "dot": "cyan",
       "title": "Pluggable catalog sources",
       "items": [
-        "ICatalogSource: JsonFileCatalogSource today, OrderCloudCatalogSource next",
-        "Sitecore OrderCloud supplies products, price schedules and inventory",
-        "Sitecore Content Hub enriches by SKU with descriptions, attributes and images"
+        "ICatalogSource: JSON files today; Sitecore Experience Edge (GraphQL) for SitecoreAI content items",
+        "Sitecore OrderCloud is optional (retail pack): products, price schedules and inventory",
+        "Sitecore Content Hub enriches by item id with descriptions, attributes and images"
       ]
     },
     {
       "dot": "emerald",
-      "title": "Embedding pipeline",
+      "title": "Canonical item",
       "items": [
-        "Catalog Sync Worker builds embedding text from title, category, attributes and description",
-        "Only new or changed products are re-embedded (content hash)",
-        "Product rows and vectors are upserted into PostgreSQL with an HNSW index"
+        "Each record maps to one canonical item with a kind (product | destination | hotel ...); the table is still called product in code",
+        "The Catalog config holds a field map per item kind; unmapped fields stay in attributes",
+        "Embedding text from title, category, attributes and description; only new or changed items are re-embedded (content hash)"
       ]
     },
     {
       "dot": "amber",
       "title": "Downstream effect",
       "items": [
-        "CatalogChanged updates product rows and embeddings only",
-        "No recommendation rebuild fan-out across guests",
-        "Freshness comes from live stock / price filters and the session-cache TTL"
+        "CatalogChanged updates item rows and embeddings only; no recommendation fan-out",
+        "The live stock / price filter applies only when the pack maps those fields",
+        "Freshness comes from live filters and the session-cache TTL"
       ]
     }
   ]

@@ -35,17 +35,17 @@
       "sublabel": "Cloud SDK events + chat",
       "stage": 0,
       "row": 0,
-      "tag": "VIEW ADD SEARCH",
+      "tag": "VIEW SEARCH CHAT",
       "width": 150
     },
     {
       "id": "ordercloud",
       "type": "external",
       "label": "Sitecore OrderCloud",
-      "sublabel": "order-submit webhook",
+      "sublabel": "optional, retail pack",
       "stage": 0,
       "row": 1,
-      "tag": "orders",
+      "tag": "order webhook",
       "width": 150
     },
     {
@@ -151,7 +151,7 @@
       "from": "ordercloud",
       "to": "api",
       "label": "orders",
-      "classification": "purchases",
+      "classification": "conversions",
       "route": "straight"
     },
     {
@@ -263,7 +263,7 @@
       "items": [
         "Memory API validates, checks consent and enqueues (202 Accepted)",
         "Broker partitions by guestRef so each guest's signals stay ordered",
-        "Ingestion Worker computes category, brand and price affinities without an LLM"
+        "Ingestion Worker computes category, attribute and price affinities without an LLM; the vertical pack maps event-kind aliases (e.g. a booking is a conversion)"
       ]
     },
     {

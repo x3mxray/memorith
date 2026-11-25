@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Draft for review**. The lazy recommendation strategy from §6 is adopted in [ADR-0011](adr/0011-lazy-session-recommendations.md) |
-| Date | 2026-11-05; measured extraction numbers added 2026-11-06 (T2.6, §3 and §4) |
+| Date | 2026-11-05; measured extraction numbers added 2026-11-06 (T2.6, §3 and §4); vertical sensitivity and assistant replies added 2026-11-25 (§4) |
 | Prices | Indicative list prices per 1M tokens, collected Nov 2026 from public pricing aggregators. **Check them against the providers' official pricing pages before committing to a budget.** |
 
 This document estimates what Memorith will cost in LLM fees and in recommendation storage. It compares candidate models and explains why the recommendation strategy in [solution-architecture.md](architecture/solution-architecture.md) changed from eager snapshots to lazy, session-scoped lists.
@@ -18,10 +18,11 @@ This document estimates what Memorith will cost in LLM fees and in recommendatio
 | **Consolidation** (ambiguous ADD/UPDATE/DELETE decisions) | Extraction Worker | About 30 % of extraction batches | Yes, small |
 | **Embeddings** (facts, guest profile, products) | Extraction Worker, Catalog Sync Worker | Facts written, catalog changes | Yes, negligible |
 | **Rerank and explanations** | Recommendation Builder | **How often recommendations are built** | Optional. Can become the largest cost if it runs eagerly |
+| **Assistant replies** (the site's chat, conversation path) | Memory API (`Assistant` role) | Chat turns | Yes, only for tenants that use the assistant endpoint (see §4, vertical sensitivity) |
 | **Recommendation storage** | Session cache (Postgres UNLOGGED or optional Valkey) | Eager design: all guests. **Adopted design: concurrent sessions only** | No, but uses memory |
 | **Recommendation compute** (vector search, filters, scoring) | Recommendation Builder | How often recommendations are built | No. CPU and database load only |
 
-Behaviour signals (views, add-to-cart, orders) **never** reach the LLM; they're aggregated in code.
+Behaviour signals (views, add-to-cart or shortlist, conversions) **never** reach the LLM; they're aggregated in code. This holds for every vertical pack ([ADR-0015](adr/0015-vertical-packs.md)).
 
 ---
 
@@ -108,6 +109,22 @@ The extraction golden set (102 cases, [extraction-2026-11-06.md](evaluation/extr
 | S (40k batches) | ~$46 | ~$14 | ~$41 |
 | M (400k batches) | ~$465 | ~$144 | ~$410 |
 | L (1.2M batches) | ~$1,390 | ~$430 | ~$1,230 |
+
+### Vertical sensitivity (added 2026-11-25)
+The scenarios above assume a retail site: 20 % of guests produce text, in 2 batches a month. A **travel** site ([ADR-0016](adr/0016-travel-demo-skywings.md)) differs in three ways. These are estimates, to be measured on the travel golden set (T3c.2) and in demo rehearsals (T4d.10).
+
+- **More text.**
+  - The path to purchase is long, and chatting is the main way a traveller explains what they want.
+  - Assume about **40 %** of guests produce text, which **doubles** the extraction line: gpt-5-mini at full-size batches is ~$80 / ~$820 / ~$2,460 for S / M / L.
+- **Batching per chat turn.**
+  - The demo runs `Ingestion:Batch:MaxSignals = 1`, so each turn is extracted at once (architecture §4.4).
+  - A conversation of 8 turns is then 8 small batches instead of 1 large one. At the measured small-batch cost (~$0.00036 on gpt-5-mini), that is about $0.003 per conversation instead of about $0.001.
+  - For production, keep `MaxSignals = 1` only where the site must react within the session. Otherwise close batches at session end.
+- **Assistant replies**, when the tenant uses the assistant endpoint.
+  - Assume per turn about 2,000 input tokens (about 800 cached: prompt and pack fragment) and 150 output, on gpt-5-mini with minimal reasoning. That is **≈ $0.0006 per turn**.
+  - With 20 % of guests chatting, 8 turns each, a month costs **~$100 (S) / ~$1,000 (M) / ~$2,900 (L)**.
+  - Together with per-turn extraction, roughly **$0.001 per chat turn**.
+  - The daily budget per tenant caps it. On budget exhaustion the assistant falls back to a fixed reply and the turn is still stored.
 
 Plan with the full-size column until production batch sizes are measured.
 

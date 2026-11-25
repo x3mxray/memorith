@@ -119,7 +119,7 @@
       "from": "rb",
       "to": "pg",
       "y": 386,
-      "label": "ANN top-200 + co-purchase + category",
+      "label": "ANN top-200 + co-purchase (retail) + category",
       "variant": "emphasis"
     },
     {
@@ -220,17 +220,17 @@
       "dot": "violet",
       "title": "Candidate sources",
       "items": [
-        "Vector similarity between profile and product embeddings",
-        "Co-purchase neighbours from order history",
-        "Category fallbacks when memory is sparse"
+        "Vector similarity between profile and item embeddings (products, destinations, hotels, offers)",
+        "Co-purchase neighbours from conversions (retail pack, optional)",
+        "Category / popular fallbacks when memory is sparse"
       ]
     },
     {
       "dot": "amber",
       "title": "LLM is optional",
       "items": [
-        "Explanations come from templates over the matched fact",
-        "Rerank is opt-in per slot (for example pdp) with a nano-class model",
+        "Explanations come from the pack's templates over the matched fact",
+        "Rerank is opt-in per slot (for example the item page) with a nano-class model",
         "Catalog changes never trigger a rebuild fan-out"
       ]
     }

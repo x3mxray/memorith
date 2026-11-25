@@ -5017,7 +5017,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="246" width="984" height="88" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="336" width="984" height="118" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="336" width="984" height="88" rx="10" class="c-lane" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="3" x="48" y="426" width="984" height="58" rx="10" class="c-lane" stroke-width="1"/>
 
         <!-- Lifelines -->
         <path d="M 157 142 L 157 600" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
@@ -5026,16 +5028,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <path d="M 945 142 L 945 600" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
 
         <!-- Activations -->
-        <rect x="414.6666666666667" y="165" width="10" height="281" rx="3" class="c-mask"/>
-        <rect x="414.6666666666667" y="165" width="10" height="281" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="414.6666666666667" y="165" width="10" height="311" rx="3" class="c-mask"/>
+        <rect x="414.6666666666667" y="165" width="10" height="311" rx="3" class="c-backend" stroke-width="1"/>
         <rect x="677.3333333333334" y="195" width="10" height="41" rx="3" class="c-mask"/>
         <rect x="677.3333333333334" y="195" width="10" height="41" rx="3" class="c-database" stroke-width="1"/>
         <rect x="940" y="255" width="10" height="41" rx="3" class="c-mask"/>
         <rect x="940" y="255" width="10" height="41" rx="3" class="c-cloud" stroke-width="1"/>
-        <rect x="940" y="315" width="10" height="101" rx="3" class="c-mask"/>
-        <rect x="940" y="315" width="10" height="101" rx="3" class="c-cloud" stroke-width="1"/>
-        <rect x="677.3333333333334" y="435" width="10" height="11" rx="3" class="c-mask"/>
-        <rect x="677.3333333333334" y="435" width="10" height="11" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="940" y="315" width="10" height="131" rx="3" class="c-mask"/>
+        <rect x="940" y="315" width="10" height="131" rx="3" class="c-cloud" stroke-width="1"/>
+        <rect x="677.3333333333334" y="465" width="10" height="11" rx="3" class="c-mask"/>
+        <rect x="677.3333333333334" y="465" width="10" height="11" rx="3" class="c-database" stroke-width="1"/>
 
         <!-- Messages -->
         <g data-edge-from="broker" data-edge-to="sync" data-edge-label="MemoryChanged" data-edge-key="0" data-edge-id="m1">
@@ -5061,7 +5063,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="459.2" y="210" width="183.6" height="18" rx="3" class="c-mask"/>
           <text x="551" y="220" class="t-muted" font-size="11" text-anchor="middle">facts, previous trait hash</text>
         </g>
-        <text data-detail="fine" x="438.6666666666667" y="248" class="t-dim" font-size="7">project: sm_preferredBrands, sm_shoeSize, sm_priceBand, sm_activeIntent</text>
+        <text data-detail="fine" x="438.6666666666667" y="248" class="t-dim" font-size="7">project through the pack trait map: memory_* traits</text>
         </g>
 
         <g data-edge-from="sync" data-edge-to="cdp" data-edge-label="GET guest by guestRef" data-edge-key="3" data-edge-id="m4">
@@ -5081,12 +5083,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="sync" data-edge-to="cdp" data-edge-label="upsert data extension (ext)" data-edge-key="5" data-edge-id="m6">
+        <g data-edge-from="sync" data-edge-to="cdp" data-edge-label="upsert data extension (memory_* traits)" data-edge-key="5" data-edge-id="m6">
           <path data-composition-edge-from="sync" data-composition-edge-to="cdp" data-composition-edge-id="m6" data-composition-points="426.6666666666667,320;938,320" d="M 426.6666666666667 320 L 938 320" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="587.2333333333333" y="300" width="190.2" height="18" rx="3" class="c-mask"/>
-          <text x="682.3333333333334" y="310" class="t-edge-emphasis" font-size="11" text-anchor="middle">upsert data extension (ext)</text>
+          <rect x="547.6333333333334" y="300" width="269.4" height="18" rx="3" class="c-mask"/>
+          <text x="682.3333333333335" y="310" class="t-edge-emphasis" font-size="11" text-anchor="middle">upsert data extension (memory_* traits)</text>
         </g>
+        <text data-detail="fine" x="438.6666666666667" y="338" class="t-dim" font-size="7">a deleted fact removes its trait</text>
         </g>
 
         <g data-edge-from="cdp" data-edge-to="sync" data-edge-label="429 Too Many Requests" data-edge-key="6" data-edge-id="m7">
@@ -5113,11 +5116,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="sync" data-edge-to="pg" data-edge-label="save sync state + hash" data-edge-key="9" data-edge-id="m10">
-          <path data-composition-edge-from="sync" data-composition-edge-to="pg" data-composition-edge-id="m10" data-composition-points="426.6666666666667,440;675.3333333333334,440" d="M 426.6666666666667 440 L 675.3333333333334 440" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-edge-from="sync" data-edge-to="cdp" data-edge-label="custom event MEMORY_FACT_LEARNED" data-edge-key="9" data-edge-id="m10">
+          <path data-composition-edge-from="sync" data-composition-edge-to="cdp" data-composition-edge-id="m10" data-composition-points="426.6666666666667,440;938,440" d="M 426.6666666666667 440 L 938 440" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="472.4" y="420" width="157.2" height="18" rx="3" class="c-mask"/>
-          <text x="551" y="430" class="t-edge-security" font-size="11" text-anchor="middle">save sync state + hash</text>
+          <rect x="570.7333333333333" y="420" width="223.2" height="18" rx="3" class="c-mask"/>
+          <text x="682.3333333333334" y="430" class="t-edge-dashed" font-size="11" text-anchor="middle">custom event MEMORY_FACT_LEARNED</text>
+        </g>
+        <text data-detail="fine" x="438.6666666666667" y="458" class="t-dim" font-size="7">optional</text>
+        </g>
+
+        <g data-edge-from="sync" data-edge-to="pg" data-edge-label="save sync state + hash" data-edge-key="10" data-edge-id="m11">
+          <path data-composition-edge-from="sync" data-composition-edge-to="pg" data-composition-edge-id="m11" data-composition-points="426.6666666666667,470;675.3333333333334,470" d="M 426.6666666666667 470 L 675.3333333333334 470" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-detail="context">
+          <rect x="472.4" y="450" width="157.2" height="18" rx="3" class="c-mask"/>
+          <text x="551" y="460" class="t-edge-security" font-size="11" text-anchor="middle">save sync state + hash</text>
         </g>
         </g>
 
@@ -5131,8 +5143,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="62" y="237" class="t-dim" font-size="9" font-weight="600">Upsert</text>
         </g>
         <g data-graph-role="segment-label" data-segment-id="2">
-          <rect x="56" y="314" width="86.8" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="327" class="t-dim" font-size="9" font-weight="600">Retry + record</text>
+          <rect x="56" y="314" width="42" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="327" class="t-dim" font-size="9" font-weight="600">Retry</text>
+        </g>
+        <g data-graph-role="segment-label" data-segment-id="3">
+          <rect x="56" y="404" width="86.8" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="417" class="t-dim" font-size="9" font-weight="600">Event + record</text>
         </g>
 
         <!-- Participants -->
@@ -5390,8 +5406,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Why sync to CDP</h3>
         </div>
         <ul>
-          <li>Marketers build segments and conditions on memory traits</li>
-          <li>Personalize can use traits without calling the API</li>
+          <li>Marketers build audiences on memory traits (e.g. memory_travelParty = family)</li>
+          <li>Personalize and Page builder variants use traits without calling the API</li>
           <li>Keeps CDP the profile of record for Sitecore tooling</li>
         </ul>
       </div>
@@ -5402,9 +5418,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Trait design</h3>
         </div>
         <ul>
-          <li>Only a small, curated projection is synced, never raw facts</li>
-          <li>All keys prefixed sm_ to avoid collisions</li>
-          <li>Values are flat strings/numbers that CDP extensions accept</li>
+          <li>A configurable trait map (per vertical pack) projects a small, curated set, never raw facts</li>
+          <li>Prefix configurable, default memory_; travel pack: memory_travelParty, memory_diet, memory_season, memory_maxLayover, memory_occasion, memory_lastMemoryUpdate</li>
+          <li>A deleted fact removes its trait; optional MEMORY_FACT_LEARNED custom event</li>
         </ul>
       </div>
 

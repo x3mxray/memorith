@@ -23,7 +23,9 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - `tenant_id` is respected throughout.
 - OpenTelemetry spans and metrics exist for every new handler or endpoint.
 
-**Legend:** ⬜ todo · 🔄 in progress · ✅ done · 🚫 blocked (reason in the Blockers table)
+**Legend:** ⬜ todo · 🔄 in progress · ✅ done · 🚫 blocked (reason in the Blockers table) · ➡️ moved to another task
+
+**Verticals.** Memorith is business-neutral: everything specific to a vertical (retail, travel, ...) lives in a vertical pack ([ADR-0015](../adr/0015-vertical-packs.md)). Don't add vertical-specific logic to code; put it in a pack, and add a pack test. The demo is the travel site Skywings ([ADR-0016](../adr/0016-travel-demo-skywings.md), [demo document](../demo/travel-skywings.md)). Tasks marked **(Skywings repo)** are done in the separate Skywings repository, not here. The demo's order of work is the critical path in the [project plan](../project-plan.md#critical-path-to-the-demo).
 
 ---
 
@@ -34,11 +36,14 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | B1 | ~~Sample product JSON~~ **Resolved:** `data/examples/OrderCloud_products.json` (220 products, flat array, Content Hub fields pre-merged). `data/` is git-ignored client data; tests use synthetic fixtures | — | Client |
 | B2 | ~~OpenAI API key for development~~ **Resolved:** in AppHost user-secrets (forwarded to every service). `ping` verified on 2026-11-05: gpt-5-nano with 0 reasoning tokens, and `text-embedding-3-small` at 512 dims. Evaluation runs need the key in its own user-secrets or as `Ai__Providers__openai__ApiKey` | — | Client |
 | B3 | Consent source (which CMP; where consent is recorded) | Taking T2.1 to production (development can use a stub) | Client |
-| B4 | Sitecore CDP & Personalize sandbox: client key, API credentials, point of sale | T4.1–T4.6 | Client |
-| B5 | Sitecore OrderCloud sandbox marketplace and API client | T4.7, T6.1–T6.2 | Client |
+| B4 | Sitecore CDP & Personalize: client key, API credentials, point of sale. **Licences are available**; the credentials come from the `ai-memory-demo` environment that T4d.1 creates, so B4 is resolved when T4d.1 is done | T4.1, T4.2, T4.4, T4.6, T4d.8 | Team |
+| B5 | Sitecore OrderCloud sandbox marketplace and API client. Optional: retail only, not needed for the travel demo | T4.7, T6.1–T6.2 | Client |
 | B6 | ~~CI platform (Azure DevOps or GitHub) and container registry~~ **Resolved: GitHub Actions + ghcr.io** (the repository is on GitHub) | — | Team |
 | B7 | ~~License for Memorith itself~~ **Resolved: MIT** (`LICENSE` added) | — | Client |
 | B8 | Sitecore Marketplace developer access | T7.1–T7.2 | Client |
+| B9 | A SitecoreAI non-production environment (`ai-memory-demo`) with Cloud Portal admin rights, and a GitHub repository created from `Sitecore/sai-example-industry-verticals` | T4d.1 (and through it T4d.2, T4d.3's manual check, T4d.6, T4d.8) | Team |
+| B10 | A Vercel project for the Skywings head | T4d.1 step 5, T4d.6 | Team |
+| B11 | Sitecore Marketer MCP access for the demo account | T4d.9's act-6 run | Team |
 
 ---
 
@@ -216,8 +221,8 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 | T2.5 | Memory API endpoints | T2.3 | — | ✅ |
 | T2.6 | Extraction evaluation harness | T2.4 | — | ✅ |
 | T2.7 | Admin guest explorer v0 (read-only, development only) | T2.3 | — | ⬜ |
-| T2.8 | `extraction.v3`: who a fact is about (gift recipients) | T2.6 | — | ⬜ |
-| T2.9 | Hold-out golden set (30–50 untouched cases) | T2.6 | — | ⬜ |
+| T2.8 | `extraction.v3`: who a fact is about (gift recipients); **moved to T3c.2** | T2.6 | — | ➡️ T3c.2 |
+| T2.9 | Hold-out golden set (30–50 untouched cases; retail) | T2.6 | — | ⬜ |
 
 ### T2.1: Events API, API keys, consent gate
 - **Read:** architecture document §6.3, §9, §13.
@@ -286,15 +291,15 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Accept:** a report for gpt-5-nano and gpt-5-mini is saved in `docs/evaluation/extraction-<date>.md`, with the model choice recorded in ADR-0004's notes.
 - **Note:** ✅ 102 golden cases ([README](../../tests/Memorith.Evaluation/golden/extraction/README.md)), `extraction` command running the production path in memory (`ExtractionCaseRunner`; scoring unit-tested in `Memorith.Evaluation.Tests`), report [extraction-2026-11-06.md](../evaluation/extraction-2026-11-06.md). nano fails recall (0.59–0.68), so `Extraction` defaults to **gpt-5-mini** with the new default prompt **`extraction.v2`** (P 0.84, R 0.90–0.94, no sensitive/injection leak); about $0.33 spent. Open: gift-recipient tastes stored under plain subjects (needs a schema field, `extraction.v3`), and keyword-guard gaps (`surgery`, `injury`, `migraine`, `hearing aid`, `maternity`).
 
-### T2.8: `extraction.v3`: who a fact is about
+### T2.8: `extraction.v3`: who a fact is about (moved to T3c.2)
 - **Why:** in T2.6, gpt-5-mini with v2 turned a gift recipient's taste ("my wife prefers rose") into the shopper's own fact. This caused most of v2's false positives and all of its violations; two prompt-only attempts did not fix it.
-- **Do:**
-  - Add a field to the extraction schema saying who the fact is about (`self` / `other`, with an optional relation such as `partner` or `child`) in a new `extraction.v3.md`.
-  - Facts about others are either dropped or stored as gifting context (`gifting_for`), not as shopper preferences, so the profile builder (T3.1) never reads them as the shopper's taste.
-- **Accept:** the T2.6 harness shows no gifting violations on mini v3 and precision ≥ 0.85 overall, with recall not lower than v2's.
+- **Moved:** the work is done in **T3c.2**, which builds `extraction.v3` as a generic template with a vertical-pack fragment ([ADR-0015](../adr/0015-vertical-packs.md)).
+  - The `about` field (`self` / `companion` / `other` + relation) replaces the retail-only `gifting_for`.
+  - The travel pack needs facts about companions ("my husband is vegetarian") kept as trip constraints, not dropped.
+  - T2.8's acceptance becomes T3c.2's retail acceptance. Mark this row ✅ when T3c.2 is done.
 
 ### T2.9: Hold-out golden set
-- **Do:** write 30–50 new cases that were never used for prompt tuning, in `golden/extraction-holdout/`, and run the chosen configuration on them.
+- **Do:** write 30–50 new cases that were never used for prompt tuning, in `golden/extraction-holdout/`, and run the chosen configuration on them. This is the **retail** hold-out; the travel hold-out is part of T3c.3.
 - **Accept:** the hold-out results are added to the evaluation report. Before the P2 review, the tuned set's numbers are confirmed within run-to-run noise (±0.03), or the gap is explained.
 
 ### T2.7: Admin guest explorer v0 (read-only, development only)
@@ -375,7 +380,8 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 ### T3.7: Offline evaluation and latency test
 - **Do:**
-  - `evaluation recommendations`: precision@k and NDCG@k on held-out orders, compared with a popular-in-category baseline.
+  - `evaluation recommendations`: precision@k and NDCG@k on held-out conversions (ORDER signals; for travel, bookings once a site has them), compared with a popular-in-category baseline.
+  - For a pack without conversion history (travel), a persona check instead: scripted fact sets with expected top-k (shares fixtures with T4d.4).
   - A k6 script in `tests/load/recommendations.js`.
 - **Accept:** the report is saved in `docs/evaluation/`. Locally, p95 is under 100 ms when warm and under 150 ms on a cold miss.
 
@@ -416,9 +422,10 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 ### T3b.3: Guest explorer (complete)
 - **Read:** architecture document §10.1.
 - **Do:**
-  - Search: CDP guest ref, browser ID, OrderCloud user ID, or email (hashed before lookup).
-  - Tabs: Active facts, Timeline (superseded, expired, audit), Provenance, Aggregates, Profile filters, CDP traits.
+  - Search: CDP guest ref, browser ID, any login identity kind (for example the OrderCloud user ID), or email (hashed before lookup).
+  - Tabs: Active facts (with `about` once T3c.2 lands), Timeline (superseded, expired, audit), Provenance, Aggregates, Profile filters (including the fact rules that fired, T3c.5), CDP traits.
   - Actions: add or delete a fact through the write cycle (Editor); erasure button (PrivacyOfficer, wired up in T5.1).
+  - The demo's live mode (Memory Inspector) is a separate task, T4d.7.
 - **Accept:** bUnit tests for each tab; an action writes both `fact_audit` and `admin_access_log`.
 
 ### T3b.4: Recommendation playground
@@ -429,7 +436,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - Show the ranked list with its score breakdown, the filtered-out items with reasons, explanations, latency, and tokens/$.
   - Side-by-side comparison of two configurations.
   - LLM calls use the `Playground` role tag.
-- **Accept:** a **dry-run guarantee test** runs the playground on a real guest and asserts that row counts in every shopper table, the cache and the outbox are unchanged, and that exactly one `admin_access_log` row was added.
+- **Accept:** a **dry-run guarantee test** runs the playground on a real guest and asserts that row counts in every guest-data table, the cache and the outbox are unchanged, and that exactly one `admin_access_log` row was added.
 - **Note from T3.4/T3.5:** call `IRecommendationEngine` directly (it writes nothing), not `RecommendationSessionCache` or `RecommendationReader` (they write the session cache and popular-list cache). The DB providers (`AddMemorithRecommendations`) are read-only and open their own scopes; `IProductSnapshotLoader` and `IGuestProfileStore` are the read helpers.
 
 ### T3b.5: Extraction playground and personas
@@ -446,41 +453,194 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 ---
 
+## P3c: Vertical packs
+
+Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The `retail` pack must reproduce today's behaviour, so every existing test stays green throughout; that is the guard for this phase.
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T3c.1 | Vertical pack model and loading | T2.4, T3.1 | — | ⬜ |
+| T3c.2 | `extraction.v3`: generic template, pack fragment, `about` (absorbs T2.8) | T3c.1, T2.6 | J | ⬜ |
+| T3c.3 | Travel golden set and hold-out | T2.6 | J | ⬜ |
+| T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ⬜ |
+| T3c.5 | Fact rules (fact-conditional filters and boosts) | T3c.1, T3c.4 | — | ⬜ |
+| T3c.6 | Event kind aliases and pack pre-filter phrases | T3c.1 | J | ⬜ |
+
+### T3c.1: Vertical pack model and loading
+- **Read:** ADR-0015, architecture document §4.3 and §5.1, `src/Memorith.Infrastructure/Ai/PromptLibrary.cs`.
+- **Do:**
+  - A `VerticalPack` model in Core:
+    - name and version;
+    - prompt fragment id;
+    - predicates with semantics (`positive`, `negative`, `state`, `experienced`);
+    - the policy for facts about others (`drop` / `context` / `companion`);
+    - pre-filter phrases;
+    - item kinds;
+    - event kind aliases;
+    - fact rules;
+    - explanation texts;
+    - CDP trait map.
+
+    The later tasks fill in their parts; this task delivers the model, binding and validation.
+  - Built-in packs `retail` and `travel` are embedded in Infrastructure (`Verticals/{name}/pack.json` plus a prompt fragment). Custom packs load from `Vertical:PacksPath`.
+  - Selection: `Vertical:Pack`, overridden by `Vertical:Tenants:{tenantId}:Pack`, resolved through an `IVerticalPackProvider` per tenant. Normal configuration can override any pack value.
+  - Startup validation: unknown predicate semantics, duplicate kinds, or rules that refer to unknown kinds or attributes fail the start with a clear message.
+  - Move today's retail specifics into the `retail` pack without changing behaviour:
+    - the predicates `is, prefers, avoids, owns, wants, shops_for`;
+    - the order-status phrases;
+    - the explanation texts;
+    - the budget / size subjects (they stay built-in code, switched on by the pack).
+- **Accept:**
+  - with `Vertical:Pack = retail`, every existing test passes unchanged;
+  - a test switches a tenant to `travel` with configuration only;
+  - validation tests cover each failure.
+
+### T3c.2: `extraction.v3`: generic template, pack fragment, `about`
+- **Read:** T2.8 (why), the T2.6 report [extraction-2026-11-06.md](../evaluation/extraction-2026-11-06.md), ADR-0015, CLAUDE.md prompt rules.
+- **Do:**
+  - **Prompt:** a new `extraction.v3.md`: a generic template (no retail wording) into which the pack fragment is inserted. Write `verticals/retail.v1.md` (from v2's retail content) and `verticals/travel.v1.md`. Shopper text still goes only inside `<shopper_text>`.
+  - **Schema:**
+    - the predicate enum is built from the pack;
+    - new fields `about` (`self` | `companion` | `other`) and `about_relation` (free text, such as `partner` or `child`);
+    - migration: `memory_fact.about` (default `self`) and `about_relation`.
+  - **Policy for facts about others**, applied by the pack:
+    - retail = `context`: stored, but never read as the guest's own taste by the profile builder;
+    - travel = `companion`: stored, and usable by fact rules (T3c.5);
+    - `drop` = not stored.
+  - **Audit:** the actor is `{model}/extraction.v3+{pack}.v{n}`. The current prompt version becomes a per-pack setting, not a constant in `PromptLibrary`.
+  - **Evaluation:** `evaluation extraction --pack <name>` picks the golden set and pack.
+- **Accept:**
+  - Retail (T2.8's targets): no gifting violations on gpt-5-mini v3, precision ≥ 0.85, recall not lower than v2's.
+  - Travel: precision and recall ≥ 0.85 on T3c.3's set, with no sensitive leak.
+  - Results are added to a new evaluation report.
+
+### T3c.3: Travel golden set and hold-out
+- **Read:** `tests/Memorith.Evaluation/golden/extraction/README.md`, [demo document](../demo/travel-skywings.md).
+- **Do:**
+  - About 60 cases in `golden/extraction-travel/` plus 20 hold-out cases in `golden/extraction-travel-holdout/`, all synthetic. They cover:
+    - the demo lines (acts 2, 4, 5), including superseding ("kids stay with grandma") and retraction ("forget that my husband is vegetarian");
+    - travel party and companions with `about`;
+    - diet;
+    - past trips ("visited");
+    - layover and flight constraints;
+    - seasons and dates as intents with an expiry;
+    - occasions;
+    - home airport;
+    - budget per person.
+  - Negatives:
+    - booking-status small talk;
+    - halal / kosher / religious-diet statements (must be dropped as religion);
+    - health details ("my son has asthma");
+    - prompt injection.
+  - Update the README with the travel conventions.
+- **Accept:** every case validates against the format; the hold-out is never used for prompt tuning (stated in the README).
+
+### T3c.4: Item kinds, kind-scoped slots, context relation, travel fixture
+- **Read:** ADR-0014, ADR-0015, architecture document §7 and §5.2–5.3.
+- **Do:**
+  - **Catalog:**
+    - `Catalog:FieldMap:Kind` (source field or constant) and `Catalog:Kinds:{kind}` overrides (field map, split fields, embedding fields, filterable attributes);
+    - a nullable `product.kind` column (migration; `product` stays the code name for a catalog item);
+    - `ProductSnapshot.Kind`.
+  - **Slots** (`Recommendations:Slots:{slot}`):
+    - `Kinds`: only these kinds are candidates;
+    - `ContextRelation`: an attribute that links an item to the `context` item, such as hotel `destinationId`. When it is set, only items related to the context item are eligible.
+  - **Response:** gains `kind` and `itemId` (= `sku`); nothing is renamed.
+  - **Fixture:** a synthetic travel fixture `samples/catalog/travel/` with about 10 destinations and about 30 hotels. Use made-up names and descriptions; copy no Skywings text. Give it the fields from the [demo document](../demo/travel-skywings.md#content-model-as-memorith-sees-it), plus a travel catalog config example.
+- **Accept:**
+  - the fixture syncs with configuration only;
+  - a `home-destinations` slot returns only destinations;
+  - `destination-hotels` with `context=<destination>` returns only that destination's hotels;
+  - retail tests unchanged.
+
+### T3c.5: Fact rules (fact-conditional filters and boosts)
+- **Read:** architecture document §5.1–5.2, `GuestProfileComposer`, `HardFilters`, `Scorer.BoostSignal`.
+- **Do:**
+  - **Configuration:** `FactRules` in the pack, with tenant overrides. Each rule has:
+    - a `match` on fact subject, predicate (or predicate semantics), value (equals / any of) and `about`;
+    - `effects`:
+      - `require` (attribute equals / contains value);
+      - `exclude` (attribute equals / contains value);
+      - `boost` (attribute equals / contains value, weight);
+      - `excludeNamedItem` (drop the item whose name or id is the fact's value, such as "visited Bali");
+    - an explanation key and label.
+  - **Profile:** the composer resolves matching facts into `GuestProfile.Rules`, which is covered by `profile_hash`, so a changed fact gives a new cache key.
+  - **Engine:**
+    - new filter reason `rule_required` / `rule_excluded`;
+    - a `rules` signal in the score breakdown;
+    - explanation `reason.rule` with the label.
+  - **Semantics:** `experienced` predicates drive the "already had" exclusion, generalizing `AlreadyBought` (retail keeps its ORDER-based list and `ConsumableCategories`). `contains` works on multi-valued attributes (split fields).
+  - **Travel rules** in the travel pack:
+    - `travel_party = family` → boost `familyFriendly` / `kidsClub`, exclude `adultsOnly`;
+    - companion `diet = vegetarian` → boost `vegetarianFriendly`;
+    - `visited` → exclude the named destination;
+    - `max_layover` ≤ 2 h → require `directFlights`;
+    - `travel_season` → boost when `tripPeriods` contains it;
+    - `occasion = anniversary` with `travel_party = couple` → boost `adultsOnly`.
+- **Accept:**
+  - unit tests for each effect and for "rule did not fire";
+  - a persona test on the travel fixture: family + vegetarian partner + visited Bali + layover < 2 h + summer → the expected top 3 destinations and hotels, with rule explanations;
+  - changing `travel_party` to couple plus an anniversary → adults-only on top;
+  - retail budget / size tests unchanged;
+  - the engine result lists the rules that fired per item, for the playground (T3b.4) and the inspector.
+
+### T3c.6: Event kind aliases and pack pre-filter phrases
+- **Do:**
+  - `Events:KindAliases` (pack defaults, overridable) maps incoming kinds to `SignalKind` before validation:
+    - travel: `ORDER_CHECKOUT` → ORDER, `BOOKING` → ORDER, `CONFIRM` → CHECKOUT;
+    - unknown kinds are still a 400.
+  - The extraction pre-filter takes its service-status phrases from the pack: plain phrases, case-insensitive, matched in linear time (no regex from configuration; see CLAUDE.md). Travel examples: "booking status", "my booking reference", "flight delayed", "refund".
+- **Accept:** tests for each alias and for each pack's pre-filter; retail pre-filter behaviour unchanged.
+
+---
+
 ## P4: Sitecore integration
 
 | ID | Task | Depends on | Group | Status |
 |---|---|---|---|---|
 | T4.1 | Sitecore CDP REST client | T0.2 | H | 🚫 B4 |
-| T4.2 | CDP Sync Worker | T4.1, T2.4 | — | 🚫 B4 |
-| T4.3 | Head integration sample (Next.js) | T2.1, T3.5 | H | ⬜ |
+| T4.2 | CDP Sync Worker | T4.1, T2.4, T3c.1 | — | 🚫 B4 |
+| T4.3 | Head integration kit (Content SDK, Next.js) | T2.1, T3.5 | H | ⬜ |
 | T4.4 | Personalize Connection sample + webhook | T3.5 | H | 🚫 B4 |
 | T4.5 | Identity merge | T2.2, T2.4, T3.1 | — | ⬜ |
 | T4.6 | CDP batch export backfill | T4.1, T2.1 | — | 🚫 B4 |
-| T4.7 | Sitecore OrderCloud order webhook | T2.1 | H | 🚫 B5 |
+| T4.7 | Transaction webhook, Sitecore OrderCloud first (optional, retail) | T2.1 | H | 🚫 B5 |
 
 ### T4.1: Sitecore CDP REST client
 - **Do:**
-  - `Memorith.Connectors.Sitecore`: authentication, guest lookup by ref or identifier, upsert and delete of the guest data extension, and rate limiting with 429 backoff (`Microsoft.Extensions.Http.Resilience`).
-  - **Check the current CDP REST API docs first**, and record the extension key and type limits in the architecture risks table.
-- **Accept:** contract tests against recorded responses (WireMock.Net, Apache-2.0), plus a manual sandbox check.
+  - `Memorith.Connectors.Sitecore`: authentication, guest lookup by ref or identifier, upsert and delete of the guest data extension, sending a custom event (for T4.2's optional `MEMORY_FACT_LEARNED`), and rate limiting with 429 backoff (`Microsoft.Extensions.Http.Resilience`).
+  - **Check the current CDP REST API docs first** (`/v2.1/guests/{guestRef}/extensions/...`), and record the extension key and type limits in the architecture risks table.
+- **Accept:** contract tests against recorded responses (WireMock.Net, Apache-2.0), plus a manual check on the `ai-memory-demo` environment.
 
 ### T4.2: CDP Sync Worker
-- **Read:** architecture document §6.2, diagram 14.
-- **Do:** a `MemoryChanged` handler that projects facts to `sm_*` traits (configurable set), compares with `cdp_sync_state` and upserts. Synthetic guests are skipped.
-- **Accept:** unchanged traits cause zero CDP calls; a 429 is retried; a sandbox guest shows the traits.
-
-### T4.3: Head integration sample (Next.js)
+- **Read:** architecture document §6.2, diagram 14, [ADR-0015](../adr/0015-vertical-packs.md).
 - **Do:**
-  - `samples/head-integration`: a Next.js route handler and middleware that forward Cloud SDK events server-side to `POST /v1/events`, and a component that renders `GET /v1/recommendations`.
-  - The API key stays server-side only.
-- **Accept:** `npm run build` passes; the README explains how to wire it into a SitecoreAI head.
+  - A `MemoryChanged` handler that projects facts and aggregates to data-extension keys through the pack's **trait map** (`Cdp:Traits`: key, source fact subject / profile field / aggregate, how to reduce it (latest value, top-N list), and the value type).
+  - The key prefix comes from `Cdp:Traits:Prefix` (default `memory_`).
+  - Compare with `cdp_sync_state`, then upsert. A trait whose fact was deleted or superseded is **removed or replaced**, not left behind.
+  - Optionally (`Cdp:Events:FactLearned`), send a `MEMORY_FACT_LEARNED` custom event per added fact.
+  - Synthetic guests are skipped.
+  - The travel trait set: `memory_travelParty`, `memory_diet`, `memory_season`, `memory_maxLayover`, `memory_occasion`, `memory_lastMemoryUpdate`. The retail set keeps preferred brands and categories, price band and active intent under the same prefix.
+- **Accept:** unchanged traits cause zero CDP calls; a 429 is retried; a deleted fact removes its key; a guest on the demo environment shows the keys.
+
+### T4.3: Head integration kit (Content SDK, Next.js)
+- **Read:** [demo document](../demo/travel-skywings.md) (integration points), architecture document §6.3.
+- **Do:** `samples/head-integration`, a kit meant to be copied into a SitecoreAI head built on Content SDK 1.x (pages router, `middleware.ts`), with notes for Content SDK 2.0 (`proxy.ts`, cookie `sc_cid`):
+  - a typed server-side Memorith client (events, memory, recommendations, assistant);
+  - middleware / route handlers that forward Cloud SDK events to `POST /v1/events` with the item id taken from the page's item (`data.sku`), and read facts and recommendations for the guest;
+  - a chat route that proxies to `POST /v1/assistant/{guestRef}/turns`;
+  - a recommendations component and a "Why we suggest this" component that render the explanation key and text.
+
+  The API key stays server-side only.
+- **Accept:** `npm run build` passes; the README explains how to wire it into a SitecoreAI head, using Skywings as the worked example.
 
 ### T4.4: Personalize Connection sample + webhook
 - **Do:**
-  - `samples/personalize/`: the Connection definition, a decision model and a programmable node script that maps the response to offers, with step-by-step setup docs.
+  - **First, check the current Personalize Connection docs**, including timeouts and auth options. In particular, check how the guest can reach Memorith, because a Data Systems connection **cannot use `${guest.*}` in its URL, headers or body**. Record the outcome in the architecture risks table.
+  - If the guest can be passed: `samples/personalize/` with the Connection definition, a decision model and a programmable node script that maps the response to offers, plus step-by-step setup docs.
+  - If not: document the supported path instead (audiences and decision conditions on `memory_*` traits, ranked lists from the head's server-side read), and close the Connection part.
   - `POST /v1/webhooks/personalize` with shared-secret verification; it triggers a profile refresh.
-  - **Check the current Personalize Connection docs**, including timeouts and auth options.
-- **Accept:** in the sandbox, an experience shows Memorith recommendations.
+- **Accept:** on the demo environment, an experience shows Memorith-driven content through the verified path.
 
 ### T4.5: Identity merge
 - **Read:** architecture document §6.4, diagram 15.
@@ -495,9 +655,143 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 - **Do:** a job that reads the CDP batch export (check the format in its docs), maps it to signals with `source=cdp_export` and ingests them through the normal pipeline. It can be resumed.
 - **Accept:** re-running the same export creates no duplicates.
 
-### T4.7: Sitecore OrderCloud order webhook
-- **Do:** `POST /v1/webhooks/ordercloud`, with signature verification as per the OrderCloud docs; order submit and status events are mapped to ORDER signals.
+### T4.7: Transaction webhook, Sitecore OrderCloud first (optional, retail)
+- **Do:**
+  - `POST /v1/webhooks/ordercloud`, with signature verification as per the OrderCloud docs; order submit and status events are mapped to ORDER signals.
+  - Keep the mapping behind a small interface, so that a booking engine's webhook can be added the same way later.
 - **Accept:** an invalid signature returns 401; a recorded payload produces an ORDER signal.
+
+---
+
+## P4d: Travel demo (Skywings)
+
+The demo in [docs/demo/travel-skywings.md](../demo/travel-skywings.md) ([ADR-0016](../adr/0016-travel-demo-skywings.md)). Tasks marked **(team)** need a person with Sitecore Cloud Portal or Vercel access; tasks marked **(Skywings repo)** are done in the separate Skywings repository.
+
+| ID | Task | Depends on | Group | Status |
+|---|---|---|---|---|
+| T4d.1 | Install Skywings on SitecoreAI + Vercel (team) | — | K | 🚫 B9, B10 |
+| T4d.2 | Skywings content changes (Skywings repo) | T4d.1 | — | ⬜ |
+| T4d.3 | Experience Edge catalog source | T3c.4 | K | ⬜ |
+| T4d.4 | Travel tenant configuration and scenario test | T3c.2, T3c.5, T3c.6 | — | ⬜ |
+| T4d.5 | Assistant endpoint (`POST /v1/assistant/{guestRef}/turns`) | T2.1, T2.5, T3c.1 | K | ⬜ |
+| T4d.6 | Skywings head integration (Skywings repo) | T4.3, T4d.2, T4d.5 | — | ⬜ |
+| T4d.7 | Memory Inspector (Admin live view) | T3b.3 | — | ⬜ |
+| T4d.8 | CDP and Personalize setup for the demo (team) | T4.2, T4.4, T4d.1 | — | 🚫 B4 |
+| T4d.9 | Memory insights endpoint and Memorith MCP server | T4.2, T3c.1 | — | ⬜ |
+| T4d.10 | Demo operations: reset, split screen, rehearsals | T5.1, T4d.6, T4d.7, T4d.8 | — | ⬜ |
+
+### T4d.1: Install Skywings on SitecoreAI + Vercel (team)
+- **Read:** [demo document](../demo/travel-skywings.md), section "Installation runbook".
+- **Do:**
+  - Follow runbook steps 0–8: environment `ai-memory-demo`, template repository, `xmcloud.build.json` (travel only), deploy, Analytics identifier, publish, local `.env.local`, Vercel variables, smoke test, then the Memorith side (tenant, API keys).
+  - Record the real, non-secret values and any deviations in the runbook.
+  - Put the CDP client key, point of sale and API credentials in user-secrets or the hosting secret store. This resolves B4.
+- **Accept:** the smoke test passes:
+  - the Cloud SDK cookie is set;
+  - requests go to `edge-platform.sitecorecloud.io`;
+  - a VIEW guest is visible in CDP → Guests;
+  - a test hero variant made in Page builder is visible on Vercel.
+
+### T4d.2: Skywings content changes (Skywings repo)
+- **Do:**
+  - `FlightTime` rewritten for departures from DXB, and `DirectFlights` filled in.
+  - New Hotel template fields `familyFriendly`, `adultsOnly`, `vegetarianFriendly`, `kidsClub`, filled in so each act has a clear winner.
+  - 8–10 destinations, including the Maldives, each with its hotels linked.
+  - Serialize, deploy and publish to Experience Edge.
+- **Accept:** an Experience Edge GraphQL query returns the new fields for every destination and hotel.
+
+### T4d.3: Experience Edge catalog source
+- **Read:** architecture document §7, ADR-0014, ADR-0015. **Check the current Experience Edge Delivery API docs** (GraphQL, auth with the context id or token, page size, rate limits, query complexity) and record the limits in the architecture risks table.
+- **Do:**
+  - `Catalog:Source = edge`, an `ICatalogSource` in a new `Memorith.Connectors.Sitecore.ExperienceEdge` project.
+  - One configured GraphQL query per item kind (by template / path), with cursor paging. Each item is emitted as a raw JSON record that the existing `CatalogFieldMapper` maps with the kind's field map. Field values may be `{ value }` / `jsonValue`, so use dotted paths.
+  - Linked items such as a destination's hotels become a relation attribute (`destinationId`).
+  - Full sync only (no webhooks); missing items are handled by the existing `MissingProducts` policy.
+- **Accept:** WireMock contract tests on recorded responses (paging, an empty page, 429 backoff); a manual `sync-catalog --tenant travel` against the demo environment imports every destination and hotel.
+
+### T4d.4: Travel tenant configuration and scenario test
+- **Do:**
+  - `samples/verticals/travel/appsettings.travel.json`:
+    - pack `travel`, and the catalog kinds and field maps for the Edge source and the fixture;
+    - slots `home-destinations`, `destination-hotels` (`ContextRelation = destinationId`) and `deals`, with co-purchase weight 0 and no stock / price live filter;
+    - explanation texts and the CDP trait map;
+    - `Extraction:Mode = Eager`, `Ingestion:Batch:MaxSignals = 1`.
+  - The persona "Anna, departing DXB" as a fixture.
+  - An integration test (Testcontainers, fake `IChatClient` scripted with the extraction output for each turn) that replays acts 2 → 4 → 5 on the synthetic fixture:
+    - facts added;
+    - `travel_party` superseded;
+    - the vegetarian fact retracted;
+    - the ranking and explanation after each act;
+    - the trait projection after each act (with the CDP client faked).
+- **Accept:** the scenario test passes; changing only `Vertical:Pack` back to `retail` makes the same test infrastructure run the retail persona.
+
+### T4d.5: Assistant endpoint
+- **Read:** ADR-0016, architecture document §3 (conversation path) and §8, CLAUDE.md LLM rules.
+- **Do:**
+  - `POST /v1/assistant/{guestRef}/turns` (scope `assistant:write`), body `{ turnId, sessionId?, text, consent? }`.
+  - The visitor's text is stored as a CHAT signal through the normal intake: consent gate, dedupe on `turnId`, email scrubbing. A refused or erased guest gets no reply from a model and nothing is stored.
+  - The reply comes through the new **`Assistant`** role:
+    - prompt `assistant.v1` plus a pack fragment `assistant.{pack}.v1`, as a consultant for that vertical;
+    - the guest's active facts as context;
+    - the visitor's text only inside `<shopper_text>`;
+    - minimal reasoning effort and a `MaxOutputTokens` cap;
+    - the budget guard. On budget exhaustion the reply is a fixed fallback, and the signal is still stored.
+  - The reply is returned as `{ reply, factsUsed[] }` and is **not** stored as a signal: only the visitor's words become facts.
+  - Rate limit per API client. The endpoint never touches the recommendations read path or its caches.
+- **Accept:**
+  - tests with the fake `IChatClient`;
+  - consent refusal stores nothing and calls no model;
+  - a repeated `turnId` neither stores twice nor calls the model twice;
+  - an architecture test shows that `RecommendationReader` still has no `IChatClient` dependency.
+
+### T4d.6: Skywings head integration (Skywings repo)
+- **Read:** T4.3's kit README, [demo document](../demo/travel-skywings.md), sections "Site changes" and "Demo scenario".
+- **Do:**
+  - Copy the T4.3 kit into `industry-verticals/travel`.
+  - The consultant chat widget, which calls the chat route and then the assistant.
+  - The ranked home "selected destinations" and destination listing (`home-destinations`), and the hotels on a destination page (`destination-hotels`, `context` = destination id).
+  - The "Why we suggest this" block.
+  - VIEW forwarding with the item id.
+  - A demo login (email only) that sends IDENTITY to Cloud SDK and to Memorith.
+  - Rehearse on the production build (`npm run build && npm run next:start`) or Vercel, because Cloud SDK doesn't send events in dev.
+- **Accept:** acts 1–3 and 5 run on the Vercel build against a running Memorith.
+
+### T4d.7: Memory Inspector (Admin live view)
+- **Read:** architecture document §10.1, T3b.3.
+- **Do:**
+  - A live mode of the guest explorer for one guest. It polls `fact_audit` for that guest every ~2 s (`Admin:Inspector:PollInterval`). New, superseded, reinforced and deleted facts are highlighted with their type, subject, `about`, source and time.
+  - A compact layout that fits half of a 1080p screen.
+  - Open it by guest ref or by "follow the latest guest of tenant X", for the demo.
+  - `admin_access_log` is written once per opening, not on every poll.
+  - Read-only, so the `CanView` policy is enough.
+- **Accept:** bUnit test: a fact written after the page opened appears without a reload; one access-log row per opening.
+
+### T4d.8: CDP and Personalize setup for the demo (team)
+- **Do:**
+  - Check that the `memory_*` keys appear on the guest in CDP.
+  - Create the audience `memory_travelParty = family` (and `couple`).
+  - Create a Page builder hero variant for each audience. **Check** that Page builder audiences can use data-extension keys; if not, use a Personalize web experience and record the finding in the risks table.
+  - Document every step in `samples/verticals/travel/sitecore/README.md`.
+- **Accept:** in act 3 the family variant shows; after act 4 the couple variant shows.
+
+### T4d.9: Memory insights endpoint and Memorith MCP server
+- **Read:** architecture document §9 and §13.
+- **Do:**
+  - `GET /v1/insights/segments?trait=&since=` (scope `insights:read`): counts of guests per trait value, plus the change against the previous period, computed from the same trait projection as T4.2.
+    - Groups smaller than `Insights:MinGroupSize` (default 20; the demo tenant may lower it) are never returned.
+    - No guest ids or facts, only aggregates.
+    - Synthetic guests are excluded.
+  - `src/Memorith.Mcp`: a small MCP server with the tools `list_memory_segments` and `segment_trend`, calling the endpoint with an API key. Check the C# MCP SDK licence with `scripts/license-check.ps1`; it must be permissive.
+  - A demo prompt in `samples/verticals/travel/agent/` for Claude with Sitecore Marketer MCP plus Memorith MCP: "From the memory aggregates, create a home-page personalization for the largest new segment".
+- **Accept:** a test shows groups below the minimum are never returned; the MCP tools list and answer against a running stack; the act-6 run is recorded (needs B11).
+
+### T4d.10: Demo operations: reset, split screen, rehearsals
+- **Do:**
+  - `scripts/demo-reset.ps1`: erases the demo guests through the T5.1 erasure, deletes their CDP guests, clears their session cache entries and lists the agent-created Page builder variants to delete by hand.
+  - A split-screen setup: two browser profiles, two guests, one page.
+  - A rehearsal checklist in the demo document, with the timing targets: chat turn to inspector ≤ 10 s, next page view re-ranked.
+  - Pre-recorded fallback videos for each act (team).
+- **Accept:** a full rehearsal of the six acts passes twice in a row, with a reset in between.
 
 ---
 
@@ -507,7 +801,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 |---|---|---|---|---|
 | T5.1 | GDPR erasure flow | T4.2, T3b.3 | I | ⬜ |
 | T5.2 | Retention jobs | T2.3 | I | ⬜ |
-| T5.3 | Security hardening | T2.1, T4.7 | I | ⬜ |
+| T5.3 | Security hardening | T2.1, T4.4, T4d.5 (and T4.7 if built) | I | ⬜ |
 | T5.4 | Brokers, Helm chart, KEDA, Compose | T0.5, T0.3 | I | ⬜ |
 | T5.5 | Observability dashboards and alerts | T0.7 | I | ⬜ |
 | T5.6 | Load tests and L2 comparison | T3.7, T5.4 | — | ⬜ |
@@ -519,7 +813,7 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
   - A tombstone without PII is kept.
   - **Accept:** after erasure, no table contains the guest's PII, verified by a test that scans every table; the CDP delete is called.
 - **T5.2 Retention jobs:** TTLs per signal kind and fact type, plus `OnReturn` pending text. Drop old `signal` partitions. **Accept:** time-travel tests with a fake clock.
-- **T5.3 Security hardening:** API key scopes reviewed, webhook signatures everywhere, rate limiting shared through Valkey when enabled, security headers on Admin. **Accept:** tests for each.
+- **T5.3 Security hardening:** API key scopes reviewed (including `assistant:write` and `insights:read`), webhook signatures everywhere, rate limiting shared through Valkey when enabled, security headers on Admin. **Accept:** tests for each.
 - **T5.4 Brokers, Helm chart, KEDA, Compose:**
   - Implement the RabbitMQ and Azure Service Bus transports from T0.5.
   - `deploy/helm`: API with HPA; Workers per role with KEDA; Admin behind an internal ingress only; optional Valkey.
@@ -531,7 +825,9 @@ This plan breaks the [project plan](../project-plan.md) into tasks, each sized f
 
 ---
 
-## P6: Sitecore OrderCloud connector
+## P6: Sitecore OrderCloud connector (optional, retail pack)
+
+Not needed for the travel demo.
 
 | ID | Task | Depends on | Status |
 |---|---|---|---|
@@ -558,8 +854,12 @@ P1:             T1.1 → T1.2 / T1.3 → T1.4
 P2:  D: T2.1, T2.3  → T2.2 → T2.4 → T2.6 ; T2.5, T2.7 after T2.3
 P3:  E: T3.1, T3.2, T3.3 → T3.4, T3.5 → T3.6, T3.7
 P3b: F: T3b.1 (can start right after T0.4) → T3b.2 → G: T3b.3–T3b.6
+P3c: T3c.1 → J: T3c.2, T3c.4, T3c.6 → T3c.5 ; T3c.3 any time (no code dependency)
 P4:  H: T4.1, T4.3, T4.4, T4.7 ; T4.5 any time after T3.1
-P5:  I: T5.1–T5.5 → T5.6 → T5.7
+P4d: K: T4d.1 (team, from day one), T4d.3, T4d.5 → T4d.2, T4d.4 → T4d.6, T4d.7, T4d.8, T4d.9 → T4d.10
+P5:  I: T5.1–T5.5 → T5.6 → T5.7   (T5.1 is on the demo's critical path: T4d.10 needs it)
 ```
+
+Demo order: see the [critical path](../project-plan.md#critical-path-to-the-demo).
 
 When several agents run at once, give each one its own git worktree. Merge in dependency order, and re-run `dotnet test` after each merge.

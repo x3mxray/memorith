@@ -221,7 +221,7 @@
       "dot": "emerald",
       "title": "What the result shows",
       "items": [
-        "Ranked list with score breakdown: vector, affinity, co-purchase, boosts",
+        "Ranked items with score breakdown: vector, affinity, co-purchase (retail pack), boosts",
         "Filtered-out items with the reason",
         "Latency, and tokens / $ when rerank runs"
       ]
