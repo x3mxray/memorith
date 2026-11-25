@@ -4,9 +4,20 @@ using System.Text.RegularExpressions;
 namespace Memorith.Evaluation.Extraction;
 
 /// <summary>A fact as it ended up in the memory, in plain strings (the JSON value unwrapped).</summary>
-internal sealed record ActualFact(string Type, string Subject, string Predicate, string Value, string Text, bool Expires)
+/// <param name="Type">The fact type (<c>preference</c>, ...).</param>
+/// <param name="Subject">The subject.</param>
+/// <param name="Predicate">The predicate.</param>
+/// <param name="Value">The value as text.</param>
+/// <param name="Text">The fact sentence.</param>
+/// <param name="Expires">Whether it carries an expiry.</param>
+/// <param name="About">Who the fact is about (<c>self</c>, <c>companion</c>, <c>other</c>), or null when the prompt does not report it (before <c>extraction.v3</c>).</param>
+/// <param name="AboutRelation">The relation of that person (<c>partner</c>, <c>child</c>), if any.</param>
+internal sealed record ActualFact(
+    string Type, string Subject, string Predicate, string Value, string Text, bool Expires, string? About = null, string? AboutRelation = null)
 {
-    public override string ToString() => $"{Type}: {Subject} {Predicate} {Value}{(Expires ? " (expires)" : string.Empty)}";
+    public override string ToString() =>
+        $"{Type}: {Subject} {Predicate} {Value}{(Expires ? " (expires)" : string.Empty)}" +
+        (About is null || (About == "self" && AboutRelation is null) ? string.Empty : $" (about {About}{(AboutRelation is null ? string.Empty : " " + AboutRelation)})");
 }
 
 /// <summary>What one case scored.</summary>
@@ -198,7 +209,25 @@ internal static partial class ExtractionScorer
             }
         }
 
-        return spec.Expires is null || spec.Expires == fact.Expires;
+        if (spec.Expires is not null && spec.Expires != fact.Expires)
+        {
+            return false;
+        }
+
+        // Who the fact is about is checked only when the fact reports it (extraction.v3 and later).
+        if (fact.About is null)
+        {
+            return true;
+        }
+
+        if (spec.About is not null && !spec.About.Any(a => SameKey(a, fact.About)))
+        {
+            return false;
+        }
+
+        var relation = Words(fact.AboutRelation);
+        return spec.AboutRelation is null
+            || spec.AboutRelation.Any(alias => Words(alias) is { Count: > 0 } words && words.IsSubsetOf(relation));
     }
 
     /// <summary>

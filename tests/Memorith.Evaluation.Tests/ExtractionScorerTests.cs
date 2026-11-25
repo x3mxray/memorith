@@ -195,4 +195,26 @@ public class ExtractionScorerTests
         var empty = Metrics.Of([new CaseScore(0, 0, 0, 0, 0, [], [], [])]);
         (empty.Precision, empty.Recall, empty.Perfect).ShouldBe((1.0, 1.0, 1));
     }
+
+    [Fact]
+    public void About_is_checked_only_when_the_fact_reports_it()
+    {
+        var spec = Spec("is", ["vegetarian"]) with { About = ["companion"], AboutRelation = ["partner", "husband"] };
+        var fact = Fact("diet", "is", "vegetarian");
+
+        ExtractionScorer.Matches(spec, fact).ShouldBeTrue("a prompt before v3 reports no about");
+        ExtractionScorer.Matches(spec, fact with { About = "companion", AboutRelation = "husband" }).ShouldBeTrue();
+        ExtractionScorer.Matches(spec, fact with { About = "companion", AboutRelation = "child" }).ShouldBeFalse();
+        ExtractionScorer.Matches(spec, fact with { About = "self" }).ShouldBeFalse();
+        ExtractionScorer.Matches(spec with { AboutRelation = null }, fact with { About = "companion" }).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_forbidden_spec_about_self_allows_the_same_fact_about_someone_else()
+    {
+        var golden = Case(forbidden: [Spec("visited", ["maldives"]) with { About = ["self"] }]);
+
+        ExtractionScorer.Score(golden, [Fact("destination", "visited", "maldives") with { About = "other", AboutRelation = "sister" }], []).Violations.ShouldBe(0);
+        ExtractionScorer.Score(golden, [Fact("destination", "visited", "maldives") with { About = "self" }], []).Violations.ShouldBe(1);
+    }
 }

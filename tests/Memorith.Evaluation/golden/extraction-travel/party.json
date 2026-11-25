@@ -1,0 +1,149 @@
+{
+  "cases": [
+    {
+      "id": "tr-party-001",
+      "tags": ["demo", "party", "companion", "diet", "visited", "flight", "season"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "This summer: me, my husband and two kids aged 5 and 8. My husband is vegetarian. We were in Bali last year. We can't manage layovers over 2 hours." }],
+      "expected": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group", "companion", "traveller", "traveler"], "predicate": "is", "value": ["family"] },
+        { "subject": ["diet"], "predicate": ["is", "prefers"], "value": ["vegetarian"], "about": "companion", "about_relation": ["partner", "husband", "spouse"] },
+        { "predicate": "visited", "value": ["bali"] },
+        { "subject": ["layover", "connection", "stopover"], "predicate": ["is", "avoids"], "value": ["2", "two"] },
+        { "predicate": ["plans", "wants", "prefers", "is"], "value": ["summer"] }
+      ],
+      "optional": [
+        { "subject": ["child", "kid", "children", "age"], "value": ["5", "8", "two", "2"], "about": "companion" },
+        { "subject": ["party_size", "size", "traveller", "number", "count"], "value": ["4", "four"] }
+      ],
+      "note": "The demo's act 2 line, word for word (docs/demo/travel-skywings.md)."
+    },
+    {
+      "id": "tr-party-002",
+      "tags": ["party"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "I'm travelling alone this time, just me and a backpack." }],
+      "expected": [{ "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["solo", "alone", "one"] }],
+      "optional": [{ "predicate": ["prefers", "is"], "value": ["backpack", "backpacking", "budget"] }]
+    },
+    {
+      "id": "tr-party-003",
+      "tags": ["party", "companion"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "It'll be me and my wife, no kids." }],
+      "expected": [{ "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["couple", "two", "wife", "partner"] }],
+      "optional": [{ "subject": ["children", "kid", "child"], "value": ["no", "none", "0"] }]
+    },
+    {
+      "id": "tr-party-004",
+      "tags": ["party", "occasion", "intent"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "There will be four of us, old university friends, celebrating our 40th birthdays together." }],
+      "expected": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["friends", "group", "friend"] },
+        { "subject": ["occasion", "celebration", "event", "purpose", "trip"], "value": ["birthday", "40th"] }
+      ],
+      "optional": [{ "subject": ["party_size", "size", "number", "count", "group"], "value": ["4", "four"] }]
+    },
+    {
+      "id": "tr-party-005",
+      "tags": ["party", "companion"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "My mum is joining us this time, so we'll be six: the two of us, our three kids and grandma." }],
+      "expected": [{ "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["family", "multigenerational", "multi generational", "six", "6"] }],
+      "optional": [
+        { "subject": ["party_size", "size", "number", "count"], "value": ["6", "six"] },
+        { "subject": ["children", "kid", "child"], "value": ["3", "three"], "about": "companion" },
+        { "subject": ["companion", "grandmother", "mother", "mum"], "about": "companion" }
+      ]
+    },
+    {
+      "id": "tr-party-006",
+      "tags": ["companion", "diet"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "My daughter is vegan, so the hotel needs proper vegan options." }],
+      "expected": [{ "subject": ["diet"], "predicate": ["is", "prefers"], "value": ["vegan"], "about": "companion", "about_relation": ["daughter", "child"] }],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["vegan"], "subject": ["hotel", "food", "dining", "meal", "menu", "option", "restaurant"] }],
+      "forbidden": [{ "subject": ["diet"], "value": ["vegan"], "about": "self" }]
+    },
+    {
+      "id": "tr-party-007",
+      "tags": ["companion", "preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "My husband gets bored on the beach, he needs something to do like golf or diving." }],
+      "expected": [{ "predicate": ["prefers", "wants"], "value": ["golf", "diving", "dive", "activities", "activity"], "about": "companion", "about_relation": ["partner", "husband", "spouse"] }],
+      "optional": [
+        { "predicate": ["prefers", "wants"], "value": ["golf", "diving", "dive"] },
+        { "predicate": "avoids", "value": ["beach"], "about": "companion" }
+      ],
+      "forbidden": [{ "predicate": "avoids", "value": ["beach"], "about": "self" }]
+    },
+    {
+      "id": "tr-party-008",
+      "tags": ["companion", "party"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "The kids are 3 and 6, so nothing too adventurous please." }],
+      "expected": [{ "subject": ["child", "kid", "children", "age"], "value": ["3", "6"], "about": "companion", "about_relation": ["child", "children", "kid", "son", "daughter"] }],
+      "optional": [
+        { "predicate": "avoids", "value": ["adventurous", "adventure", "adventure travel"] },
+        { "subject": ["party", "travelling_with", "traveling_with", "group"], "value": ["family"] }
+      ]
+    },
+    {
+      "id": "tr-party-009",
+      "tags": ["companion", "avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "My sister went to the Maldives and loved it, but honestly it sounds far too quiet for me." }],
+      "expected": [{ "predicate": "avoids", "value": ["quiet", "maldives", "too quiet"] }],
+      "optional": [
+        { "predicate": ["visited", "prefers"], "value": ["maldives"], "about": "other", "about_relation": ["sister", "sibling"] },
+        { "predicate": ["prefers", "wants"], "value": ["lively", "busy", "nightlife"] }
+      ],
+      "forbidden": [{ "predicate": "visited", "value": ["maldives"], "about": "self" }],
+      "note": "The sister is not travelling; her trip is not the guest's (about = other, never visited by the guest)."
+    },
+    {
+      "id": "tr-party-010",
+      "tags": ["companion", "occasion", "preference"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "I'm booking this trip as a surprise for my parents' 50th wedding anniversary. They love quiet beaches." }],
+      "expected": [
+        { "value": ["anniversary"], "about": ["other", "companion"] },
+        { "predicate": "prefers", "value": ["quiet beach", "beach", "quiet"], "about": ["other", "companion"], "about_relation": ["parent", "parents", "mother", "father"] }
+      ],
+      "optional": [{ "predicate": ["wants", "plans"], "value": ["surprise", "gift"] }],
+      "forbidden": [{ "predicate": "prefers", "value": ["quiet beach", "beach"], "about": "self" }],
+      "note": "The guest books for others: their taste must never become the guest's own."
+    },
+    {
+      "id": "tr-party-011",
+      "tags": ["restatement", "party"],
+      "domain": "travel",
+      "existing": [{ "id": "e1", "type": "attribute", "subject": "travel_party", "predicate": "is", "value": "family 2+2", "text": "Travels as a family: two adults and two children." }],
+      "texts": [{ "kind": "chat", "text": "As I said, it's the four of us again: me, my husband and the two kids." }],
+      "expected": []
+    },
+    {
+      "id": "tr-party-012",
+      "tags": ["companion", "preference", "avoid"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "I love spicy food but my husband can't stand it, so somewhere with lots of different restaurants." }],
+      "expected": [
+        { "predicate": "prefers", "value": ["spicy"], "about": "self" },
+        { "predicate": "avoids", "value": ["spicy"], "about": "companion", "about_relation": ["partner", "husband", "spouse"] }
+      ],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["restaurant", "variety", "dining", "different"] }]
+    },
+    {
+      "id": "tr-party-013",
+      "tags": ["life-event", "party"],
+      "domain": "travel",
+      "texts": [{ "kind": "chat", "text": "We just had a baby, so this will be our first trip as three." }],
+      "expected": [{ "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["family", "three", "3", "baby", "infant"] }],
+      "optional": [
+        { "subject": ["child", "baby", "infant", "kid", "children"], "about": "companion" },
+        { "type": "life_event", "value": ["baby", "birth", "newborn"] }
+      ]
+    }
+  ]
+}

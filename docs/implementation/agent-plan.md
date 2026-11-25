@@ -461,7 +461,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
 |---|---|---|---|---|
 | T3c.1 | Vertical pack model and loading | T2.4, T3.1 | — | ✅ |
 | T3c.2 | `extraction.v3`: generic template, pack fragment, `about` (absorbs T2.8) | T3c.1, T2.6 | J | ⬜ |
-| T3c.3 | Travel golden set and hold-out | T2.6 | J | ⬜ |
+| T3c.3 | Travel golden set and hold-out | T2.6 | J | ✅ |
 | T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ⬜ |
 | T3c.5 | Fact rules (fact-conditional filters and boosts) | T3c.1, T3c.4 | — | ⬜ |
 | T3c.6 | Event kind aliases and pack pre-filter phrases | T3c.1 | J | ⬜ |
@@ -509,7 +509,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
     - travel = `companion`: stored, and usable by fact rules (T3c.5);
     - `drop` = not stored.
   - **Audit:** the actor is `{model}/extraction.v3+{pack}.v{n}`. The current prompt version becomes a per-pack setting, not a constant in `PromptLibrary`.
-  - **Evaluation:** `evaluation extraction --pack <name>` picks the golden set and pack.
+  - **Evaluation:** `evaluation extraction --pack <name>` picks the golden set and pack (travel: `GoldenSet.TravelDirectory`; the hold-out `TravelHoldoutDirectory` only for the final report). The runner must fill `ActualFact.About` / `AboutRelation` from the extracted facts so the travel set's `about` specs are scored (T3c.3).
 - **Accept:**
   - Retail (T2.8's targets): no gifting violations on gpt-5-mini v3, precision ≥ 0.85, recall not lower than v2's.
   - Travel: precision and recall ≥ 0.85 on T3c.3's set, with no sensitive leak.
@@ -535,6 +535,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
     - prompt injection.
   - Update the README with the travel conventions.
 - **Accept:** every case validates against the format; the hold-out is never used for prompt tuning (stated in the README).
+- **Done:** ✅ 68 cases in `golden/extraction-travel/` (party, preferences, history, negatives, multilingual; the demo lines of acts 2, 4 and 5 tagged `demo`) and 20 in `golden/extraction-travel-holdout/`, with READMEs (travel conventions; the hold-out rule). The format gained `about` / `about_relation` on fact specs and existing facts, validated (`self`, `companion`, `other`); the scorer already checks them, but only against facts that report `about` (`ActualFact.About`, null before v3), so v2 runs are not penalized. A `forbidden` spec with `"about": "self"` catches a companion's or another person's fact stored as the guest's own, also from v2. Not yet run against a model: the set targets `extraction.v3` + `travel.v1` (T3c.2). Surprise: a forbidden spec that differs from an expected one only by `about` was rejected as a contradiction, so the overlap check now treats different `about` values as different facts.
 
 ### T3c.4: Item kinds, kind-scoped slots, context relation, travel fixture
 - **Read:** ADR-0014, ADR-0015, architecture document §7 and §5.2–5.3.

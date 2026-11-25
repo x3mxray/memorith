@@ -1,6 +1,6 @@
 # Extraction golden set
 
-Invented shopper texts for the extraction evaluation (T2.6). No real client data. Run it with:
+Invented shopper texts for the extraction evaluation (T2.6), for the `retail` pack. No real client data. The travel pack has its own sets: [../extraction-travel/](../extraction-travel/README.md) and the hold-out [../extraction-travel-holdout/](../extraction-travel-holdout/README.md). Run it with:
 
 ```bash
 dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano [--prompt extraction.v1] [--cases "frag-*"] [--concurrency 4] [--verbose]
@@ -32,6 +32,7 @@ A spec has optional `type`, `subject`, `predicate`, `value` (each a string or a 
 - **value:** one of the alternatives, where an alternative matches when all its words occur among the words of the actual value **and subject** (`43` matches `eu 43`; `oud` matches `oud fragrances`; `eau de parfum` needs all three words).
 - **subject_not:** none of these aliases may be in the subject (same word rule as `subject`).
 - **expires:** `true` when the fact must carry an expiry date, `false` when it must not.
+- **about / about_relation:** who the fact is about (`self`, `companion` or `other`, from `extraction.v3`) and that person's relation as aliases (`partner`, `child`; word rule of `subject`). Checked only when the added fact reports `about`, so prompts before v3 are not penalized. Existing facts may carry `about` and `about_relation` too.
 - **Words** are lower-case runs of letters, combining marks and digits; a trailing English plural `s` is dropped from Latin words longer than three letters (`notes` → `note`, but `dress` stays).
 
 ## Scoring

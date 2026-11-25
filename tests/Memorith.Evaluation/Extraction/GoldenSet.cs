@@ -99,6 +99,13 @@ internal sealed record GoldenExistingFact
 
     [JsonPropertyName("confidence")]
     public double Confidence { get; init; } = 0.9;
+
+    /// <summary><c>self</c> (default), <c>companion</c> or <c>other</c>; used once facts carry <c>about</c> (T3c.2).</summary>
+    [JsonPropertyName("about")]
+    public string? About { get; init; }
+
+    [JsonPropertyName("about_relation")]
+    public string? AboutRelation { get; init; }
 }
 
 /// <summary>
@@ -139,13 +146,27 @@ internal sealed record FactSpec
     [JsonPropertyName("expires")]
     public bool? Expires { get; init; }
 
+    /// <summary>
+    /// Who the fact is about: <c>self</c>, <c>companion</c> or <c>other</c> (<c>extraction.v3</c>, ADR-0015). Checked
+    /// only against a fact that reports <c>about</c>, so prompts before v3 are not penalized.
+    /// </summary>
+    [JsonPropertyName("about")]
+    [JsonConverter(typeof(StringOrArrayConverter))]
+    public IReadOnlyList<string>? About { get; init; }
+
+    /// <summary>The relation of the person the fact is about (<c>partner</c>, <c>child</c>), as aliases (word rule of <see cref="Subject"/>).</summary>
+    [JsonPropertyName("about_relation")]
+    [JsonConverter(typeof(StringOrArrayConverter))]
+    public IReadOnlyList<string>? AboutRelation { get; init; }
+
     /// <summary>A one-line description for reports.</summary>
     public override string ToString()
     {
         static string Show(IReadOnlyList<string>? values) => values is null ? "*" : string.Join("|", values);
         var expires = Expires switch { true => " (expires)", false => " (no expiry)", _ => string.Empty };
         var not = SubjectNot is null ? string.Empty : $" (subject not {Show(SubjectNot)})";
-        return $"{Show(Type)}: {Show(Subject)} {Show(Predicate)} {Show(Value)}{expires}{not}";
+        var about = About is null && AboutRelation is null ? string.Empty : $" (about {Show(About)} {Show(AboutRelation)})";
+        return $"{Show(Type)}: {Show(Subject)} {Show(Predicate)} {Show(Value)}{expires}{not}{about}";
     }
 }
 
@@ -194,6 +215,15 @@ internal static class GoldenSet
     public static readonly DateOnly DefaultToday = new(2026, 11, 6);
 
     public static readonly IReadOnlyList<string> Kinds = ["chat", "review", "support_note"];
+
+    /// <summary>Who a fact is about (<c>memory_fact.about</c>).</summary>
+    public static readonly IReadOnlyList<string> AboutValues = ["self", "companion", "other"];
+
+    /// <summary>The travel pack's golden set (T3c.3).</summary>
+    public static string TravelDirectory => Path.Combine(AppContext.BaseDirectory, "golden", "extraction-travel");
+
+    /// <summary>The travel hold-out set: never used while tuning a prompt (see its README).</summary>
+    public static string TravelHoldoutDirectory => Path.Combine(AppContext.BaseDirectory, "golden", "extraction-travel-holdout");
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -308,6 +338,13 @@ internal static class GoldenSet
             return "an expected, optional or forbidden fact needs at least one field";
         }
 
+        var abouts = c.Expected.Concat(c.Optional).Concat(c.Forbidden).SelectMany(s => s.About ?? [])
+            .Concat(c.Existing.Select(e => e.About).OfType<string>());
+        if (abouts.FirstOrDefault(a => !AboutValues.Contains(a)) is { } badAbout)
+        {
+            return $"unknown about '{badAbout}' (use {string.Join(", ", AboutValues)})";
+        }
+
         if (c.Forbidden.FirstOrDefault(f => c.Expected.Any(e => Overlaps(e, f))) is { } clash)
         {
             return $"forbidden spec '{clash}' has the same predicate and value alternatives as an expected one";
@@ -321,7 +358,8 @@ internal static class GoldenSet
         expected.Predicate is not null && forbidden.Predicate is not null && expected.Value is not null && forbidden.Value is not null
         && expected.Predicate.Intersect(forbidden.Predicate, StringComparer.OrdinalIgnoreCase).Any()
         && expected.Value.Intersect(forbidden.Value, StringComparer.OrdinalIgnoreCase).Any()
-        && forbidden.SubjectNot is null;
+        && forbidden.SubjectNot is null
+        && (expected.About is null || forbidden.About is null || expected.About.Intersect(forbidden.About, StringComparer.OrdinalIgnoreCase).Any());
 
     private static Regex Glob(string pattern) =>
         new("^" + Regex.Escape(pattern).Replace(@"\*", ".*", StringComparison.Ordinal).Replace(@"\?", ".", StringComparison.Ordinal) + "$",

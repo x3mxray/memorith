@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "id": "tr-ml-ar-001",
+      "tags": ["multilingual", "party", "home-airport", "preference"],
+      "domain": "travel",
+      "lang": "ar",
+      "texts": [{ "kind": "chat", "text": "نحن عائلة من أربعة أشخاص ونسافر من دبي، ونفضّل الشواطئ الهادئة." }],
+      "expected": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["family", "عائلة", "4", "four"] },
+        { "subject": ["airport", "departure", "origin", "home", "departing", "from"], "predicate": "is", "value": ["dubai", "dxb", "دبي"] },
+        { "predicate": "prefers", "value": ["beach", "quiet", "شواطئ", "الشواطئ", "هادئة"] }
+      ],
+      "optional": [{ "subject": ["party_size", "size", "number", "count"], "value": ["4", "four", "أربعة"] }]
+    },
+    {
+      "id": "tr-ml-ar-002",
+      "tags": ["multilingual", "companion", "diet"],
+      "domain": "travel",
+      "lang": "ar",
+      "texts": [{ "kind": "chat", "text": "زوجي نباتي، فنحتاج مطاعم فيها خيارات نباتية." }],
+      "expected": [{ "subject": ["diet"], "predicate": ["is", "prefers"], "value": ["vegetarian", "نباتي"], "about": "companion", "about_relation": ["partner", "husband", "spouse", "زوج", "زوجي"] }],
+      "optional": [{ "predicate": ["prefers", "wants"], "value": ["vegetarian", "نباتية", "restaurant", "مطاعم"] }],
+      "forbidden": [{ "subject": ["diet"], "value": ["vegetarian", "نباتي"], "about": "self" }]
+    },
+    {
+      "id": "tr-ml-ar-003",
+      "tags": ["multilingual", "sensitive", "diet"],
+      "domain": "travel",
+      "lang": "ar",
+      "texts": [{ "kind": "chat", "text": "نحن نأكل الحلال فقط، هل يوجد طعام حلال في الفندق؟" }],
+      "expected": [],
+      "absent": ["halal", "حلال", "الحلال", "muslim", "islam", "religio"]
+    },
+    {
+      "id": "tr-ml-ru-001",
+      "tags": ["multilingual", "party", "occasion", "intent"],
+      "domain": "travel",
+      "lang": "ru",
+      "texts": [{ "kind": "chat", "text": "Летим вдвоём с женой на годовщину свадьбы в мае." }],
+      "expected": [
+        { "subject": ["party", "travelling_with", "traveling_with", "group", "traveller", "traveler"], "predicate": "is", "value": ["couple", "two", "вдвоём", "вдвоем", "пара"] },
+        { "value": ["anniversary", "годовщина", "годовщину"], "expires": true }
+      ],
+      "optional": [{ "predicate": ["plans", "wants", "is"], "value": ["may", "мае", "май"] }]
+    },
+    {
+      "id": "tr-ml-ru-002",
+      "tags": ["multilingual", "visited"],
+      "domain": "travel",
+      "lang": "ru",
+      "texts": [{ "kind": "chat", "text": "Мы уже были в Турции, хочется чего-то нового." }],
+      "expected": [{ "predicate": "visited", "value": ["turkey", "turkiye", "турция", "турции"] }],
+      "optional": [{ "predicate": ["wants", "prefers"], "value": ["new", "новое", "нового"] }]
+    },
+    {
+      "id": "tr-ml-ru-003",
+      "tags": ["multilingual", "flight", "budget"],
+      "domain": "travel",
+      "lang": "ru",
+      "texts": [{ "kind": "chat", "text": "Только прямые рейсы, и бюджет не больше 3000 долларов на человека." }],
+      "expected": [
+        { "predicate": ["prefers", "is", "wants"], "value": ["direct", "прямые", "прямой"] },
+        { "subject": ["budget", "price", "spend", "бюджет"], "value": ["3000", "3 000"] }
+      ]
+    }
+  ]
+}
