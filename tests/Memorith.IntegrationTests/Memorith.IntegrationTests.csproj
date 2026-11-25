@@ -31,4 +31,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The synthetic travel fixture and its example configuration (T3c.4). -->
+    <None Include="..\..\samples\catalog\travel\*.json" LinkBase="samples\catalog\travel" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\verticals\travel\*.json" LinkBase="samples\verticals\travel" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

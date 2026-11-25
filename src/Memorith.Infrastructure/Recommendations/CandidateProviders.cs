@@ -43,6 +43,126 @@ internal abstract class ScopedCandidateProvider(IServiceScopeFactory scopes) : I
     protected abstract Task<IReadOnlyList<Candidate>> GetAsync(IServiceProvider services, CandidateQuery query, CancellationToken cancellationToken);
 
     protected static IProductSnapshotLoader Loader(IServiceProvider services) => services.GetRequiredService<IProductSnapshotLoader>();
+
+    /// <summary>The slot's kinds as stored (lower case); empty for every kind.</summary>
+    internal static string[] KindsOf(RecommendationSettings settings) =>
+        [.. settings.Kinds.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal)];
+}
+
+/// <summary>
+/// Items related to the context item through the slot's <see cref="RecommendationSettings.ContextRelation"/> (a
+/// destination's hotels, T3c.4), so they are candidates however they rank by vector. With a profile embedding each
+/// carries its vector similarity.
+/// </summary>
+internal sealed class RelatedCandidateProvider(IServiceScopeFactory scopes) : ScopedCandidateProvider(scopes)
+{
+    public override string Name => "related";
+
+    public override CandidateSource Source => CandidateSource.Related;
+
+    protected override bool AppliesTo(CandidateQuery query) =>
+        !string.IsNullOrWhiteSpace(query.Settings.ContextRelation) && !string.IsNullOrWhiteSpace(query.ContextSku);
+
+    protected override async Task<IReadOnlyList<Candidate>> GetAsync(IServiceProvider services, CandidateQuery query, CancellationToken cancellationToken)
+    {
+        var profile = query.Profile is { HasEmbedding: true } p && p.Embedding.Length == ProductEmbedding.EmbeddingDimensions ? p.Embedding : (ReadOnlyMemory<float>?)null;
+        var rows = await services.GetRequiredService<RelatedItemsQuery>()
+            .FindAsync(query.TenantId, query.Settings.ContextRelation!, query.ContextSku!.Trim(), KindsOf(query.Settings), query.Limit, profile, cancellationToken)
+            .ConfigureAwait(false);
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var products = await Loader(services).LoadAsync(query.TenantId, rows.Select(r => r.Sku), cancellationToken).ConfigureAwait(false);
+        var candidates = new List<Candidate>(rows.Count);
+        foreach (var row in rows)
+        {
+            if (products.TryGetValue(row.Sku, out var product))
+            {
+                candidates.Add(new Candidate
+                {
+                    Product = product,
+                    Sources = CandidateSource.Related,
+                    VectorSimilarity = row.Distance is { } distance ? 1.0 - distance : null,
+                });
+            }
+        }
+
+        return candidates;
+    }
+}
+
+/// <summary>
+/// Finds the tenant's recommendable items whose relation attribute holds an id: a value equal to
+/// it, or an array containing it (attribute name and value compared ignoring case, as the hard filter does).
+/// Scoped, on the scope's <see cref="MemorithDbContext"/>. Used by <see cref="RelatedCandidateProvider"/> and by the
+/// read path for a guest without a profile.
+/// </summary>
+public sealed class RelatedItemsQuery(MemorithDbContext db)
+{
+    public async Task<IReadOnlyList<RelatedItemRow>> FindAsync(
+        Guid tenantId, string relation, string contextId, string[] kinds, int limit, ReadOnlyMemory<float>? profile, CancellationToken cancellationToken)
+    {
+        if (limit <= 0)
+        {
+            return [];
+        }
+
+        // The relation's key is matched ignoring case (attributes keep the source's spelling); $$ keeps the jsonb path
+        // literal '{}' out of the interpolation holes.
+        if (profile is { } embedding)
+        {
+            var vector = new Vector(embedding);
+            return await db.Database
+                .SqlQuery<RelatedItemRow>($$"""
+                    SELECT p.sku AS "Sku", (e.embedding <=> {{vector}}) AS "Distance"
+                    FROM product p
+                    LEFT JOIN product_embedding e ON e.product_id = p.id
+                    WHERE p.tenant_id = {{tenantId}}
+                      AND p.removed_at IS NULL AND p.is_active IS DISTINCT FROM FALSE AND p.in_stock IS DISTINCT FROM FALSE
+                      AND (cardinality({{kinds}}) = 0 OR p.kind = ANY({{kinds}}))
+                      AND EXISTS (
+                        SELECT 1 FROM jsonb_each(p.attributes) a
+                        WHERE lower(a.key) = lower({{relation}})
+                          AND (lower(a.value #>> '{}') = lower({{contextId}})
+                               OR (jsonb_typeof(a.value) = 'array'
+                                   AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(a.value) x WHERE lower(x) = lower({{contextId}})))))
+                    ORDER BY (e.embedding <=> {{vector}}) NULLS LAST, p.sku
+                    LIMIT {{limit}}
+                    """)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return await db.Database
+            .SqlQuery<RelatedItemRow>($$"""
+                SELECT p.sku AS "Sku", NULL::double precision AS "Distance"
+                FROM product p
+                WHERE p.tenant_id = {{tenantId}}
+                  AND p.removed_at IS NULL AND p.is_active IS DISTINCT FROM FALSE AND p.in_stock IS DISTINCT FROM FALSE
+                  AND (cardinality({{kinds}}) = 0 OR p.kind = ANY({{kinds}}))
+                  AND EXISTS (
+                    SELECT 1 FROM jsonb_each(p.attributes) a
+                    WHERE lower(a.key) = lower({{relation}})
+                      AND (lower(a.value #>> '{}') = lower({{contextId}})
+                           OR (jsonb_typeof(a.value) = 'array'
+                               AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(a.value) x WHERE lower(x) = lower({{contextId}})))))
+                ORDER BY p.sku
+                LIMIT {{limit}}
+                """)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+}
+
+/// <summary>A row of <see cref="RelatedItemsQuery"/> (an unmapped <c>SqlQuery</c> type).</summary>
+public sealed class RelatedItemRow
+{
+    public string Sku { get; set; } = string.Empty;
+
+    /// <summary>Cosine distance to the profile embedding; null without a profile embedding or an item embedding.</summary>
+    public double? Distance { get; set; }
 }
 
 /// <summary>
@@ -66,6 +186,9 @@ internal sealed class VectorCandidateProvider(IServiceScopeFactory scopes) : Sco
         var vector = new Vector(query.Profile!.Embedding);
         var tenantId = query.TenantId;
         var limit = query.Limit;
+
+        // A kind-scoped slot (T3c.4) searches only its kinds, so other kinds never crowd its candidates out.
+        var kinds = KindsOf(query.Settings);
         var rows = await db.Database
             .SqlQuery<ProductDistance>($"""
                 SELECT p.sku AS "Sku", (e.embedding <=> {vector}) AS "Distance"
@@ -73,6 +196,7 @@ internal sealed class VectorCandidateProvider(IServiceScopeFactory scopes) : Sco
                 JOIN product p ON p.id = e.product_id
                 WHERE e.tenant_id = {tenantId} AND p.tenant_id = {tenantId}
                   AND p.removed_at IS NULL AND p.is_active IS DISTINCT FROM FALSE AND p.in_stock IS DISTINCT FROM FALSE
+                  AND (cardinality({kinds}) = 0 OR p.kind = ANY({kinds}))
                 ORDER BY e.embedding <=> {vector}
                 LIMIT {limit}
                 """)

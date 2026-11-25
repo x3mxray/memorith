@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Memorith.Core.Recommendations;
 using Memorith.Infrastructure.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -69,7 +71,7 @@ public enum SessionComputeMode
     WarmUp,
 }
 
-/// <summary>The outcome of <see cref="RecommendationSessionCache.GetOrComputeAsync"/>.</summary>
+/// <summary>The outcome of a <c>RecommendationSessionCache.GetOrComputeAsync</c> lookup.</summary>
 /// <param name="List">The list to serve.</param>
 /// <param name="Outcome">Whether it came from the cache or was computed.</param>
 /// <param name="Result">The engine run, when this lookup computed the list (its products are freshly loaded).</param>
@@ -102,17 +104,35 @@ public sealed partial class RecommendationSessionCache(
     RecommendationServingTelemetry telemetry,
     ILogger<RecommendationSessionCache> logger)
 {
-    /// <summary>The cache key of a guest's list for one slot and profile version.</summary>
-    public static string Key(Guid tenantId, Guid guestId, string slot, string? profileHash) =>
-        CacheKeys.ForTenant(tenantId, "reco", guestId.ToString("N"), slot, string.IsNullOrEmpty(profileHash) ? "none" : profileHash);
+    /// <summary>
+    /// The cache key of a guest's list for one slot and profile version, and for a slot with a context relation
+    /// (T3c.4) the context item: <c>...:{slot}:{profileHash}</c>, plus <c>:c:{hash of the context id}</c>.
+    /// </summary>
+    public static string Key(Guid tenantId, Guid guestId, string slot, string? profileHash, string? relatedContext = null)
+    {
+        var profile = string.IsNullOrEmpty(profileHash) ? "none" : profileHash;
+        return string.IsNullOrWhiteSpace(relatedContext)
+            ? CacheKeys.ForTenant(tenantId, "reco", guestId.ToString("N"), slot, profile)
+            : CacheKeys.ForTenant(tenantId, "reco", guestId.ToString("N"), slot, profile, "c", ContextPart(relatedContext));
+    }
 
     /// <summary>
     /// The guest's list for <paramref name="slot"/> from the cache, or computed by the engine and cached. A hit on
     /// an entry due for it renews the sliding TTL.
     /// </summary>
     /// <exception cref="TimeoutException">An inline run exceeded <see cref="RecommendationSessionOptions.InlineTimeout"/>.</exception>
+    public Task<SessionLookup> GetOrComputeAsync(
+        Guid tenantId, GuestProfile profile, string slot, SessionComputeMode mode, CancellationToken cancellationToken = default) =>
+        GetOrComputeAsync(tenantId, profile, slot, mode, contextSku: null, cancellationToken);
+
+    /// <summary>
+    /// As the overload without context, for a request with a context item. The context matters only for a slot with a
+    /// <see cref="RecommendationSettings.ContextRelation"/>: its list holds only items related to that context item,
+    /// so it is computed with the context and cached under its own key. Any other slot's list does not depend on the
+    /// context (the read path blends context neighbours in afterwards), so the context is ignored here.
+    /// </summary>
     public async Task<SessionLookup> GetOrComputeAsync(
-        Guid tenantId, GuestProfile profile, string slot, SessionComputeMode mode, CancellationToken cancellationToken = default)
+        Guid tenantId, GuestProfile profile, string slot, SessionComputeMode mode, string? contextSku, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);
@@ -122,9 +142,12 @@ public sealed partial class RecommendationSessionCache(
         var caller = mode == SessionComputeMode.Inline ? "read" : "warmup";
 
         var o = options.CurrentValue;
-        var key = Key(tenantId, profile.GuestId, slot, profile.ProfileHash);
+        var related = !string.IsNullOrWhiteSpace(contextSku) && !string.IsNullOrWhiteSpace(settings.Get(tenantId, slot).ContextRelation)
+            ? contextSku.Trim()
+            : null;
+        var key = Key(tenantId, profile.GuestId, slot, profile.ProfileHash, related);
         var entryOptions = EntryOptions(o);
-        var state = new ComputeState(this, tenantId, profile, slot, mode);
+        var state = new ComputeState(this, tenantId, profile, slot, mode, related);
         SessionRecommendationList list;
         try
         {
@@ -225,6 +248,7 @@ public sealed partial class RecommendationSessionCache(
             TenantId = state.TenantId,
             Slot = state.Slot,
             Limit = Math.Min(o.CachedItems, slotSettings.MaxLimit),
+            ContextSku = state.RelatedContext,
             Profile = state.Profile,
             Settings = slotSettings,
             // The read path never calls an LLM (CLAUDE.md, ADR-0011): rerank only runs during warm-up (T3.6).
@@ -278,9 +302,17 @@ public sealed partial class RecommendationSessionCache(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Degraded recommendation run for tenant {TenantId}, slot {Slot} (not cached): {Failures}")]
     private static partial void LogDegraded(ILogger logger, Guid tenantId, string slot, string failures);
 
-    private sealed class ComputeState(RecommendationSessionCache owner, Guid tenantId, GuestProfile profile, string slot, SessionComputeMode mode)
+    /// <summary>The context id in a cache key: 16 hex characters of its SHA-256 (ids may hold any character).</summary>
+    private static string ContextPart(string context) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(context.Trim().ToLowerInvariant())))[..16];
+
+    private sealed class ComputeState(
+        RecommendationSessionCache owner, Guid tenantId, GuestProfile profile, string slot, SessionComputeMode mode, string? relatedContext)
     {
         public RecommendationSessionCache Owner { get; } = owner;
+
+        /// <summary>The context item of a slot with a context relation; null otherwise.</summary>
+        public string? RelatedContext { get; } = relatedContext;
 
         public Guid TenantId { get; } = tenantId;
 

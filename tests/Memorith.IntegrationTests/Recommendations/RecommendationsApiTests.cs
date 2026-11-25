@@ -28,6 +28,14 @@ public sealed class RecommendationsApiFixture(PostgresFixture postgres) : IAsync
         {
             ["Recommendations:Slots:pdp:Rerank:Enabled"] = "true",
             ["Cache:Postgres:CleanupEnabled"] = "false",
+
+            // Kind-scoped travel slots (T3c.4), as in samples/verticals/travel/catalog.settings.json.
+            ["Recommendations:Slots:home-destinations:Kinds:0"] = "destination",
+            ["Recommendations:Slots:destination-hotels:Kinds:0"] = "hotel",
+            ["Recommendations:Slots:destination-hotels:ContextRelation"] = "destinationId",
+
+            // Few vector candidates, so a related hotel far from the profile can only come from the related provider.
+            ["Recommendations:Slots:destination-hotels:Candidates:Vector"] = "2",
         });
         Data = new RecoServingData(Host.Services, Host.ConnectionString);
     }
@@ -270,6 +278,66 @@ public sealed class RecommendationsApiTests(RecommendationsApiFixture fixture) :
         response.Degraded.ShouldBeTrue();
         response.Items.Select(i => i.Sku).ShouldBe(["P"]);
         (await data.CacheKeysOfAsync(tenantId, guestId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_kind_scoped_slot_returns_only_its_kind_and_a_related_slot_only_the_context_items_relatives()
+    {
+        var (tenantId, client) = await TenantAsync("kinds");
+        await TravelCatalogAsync(tenantId);
+        var guestId = await Data.GuestAsync(tenantId, "anna");
+        var hash = await Data.ProfileAsync(tenantId, guestId, RecoServingData.Vec((0, 1)));
+
+        var destinations = await GetAsync(client, "/v1/recommendations/anna?slot=home-destinations&limit=10");
+        destinations.Source.ShouldBe("computed");
+        destinations.Items.Select(i => i.Sku).ShouldBe(["dst-a", "dst-b"]);
+        destinations.Items.ShouldAllBe(i => i.Kind == "destination" && i.ItemId == i.Sku);
+
+        var hotelsOfA = await GetAsync(client, "/v1/recommendations/anna?slot=destination-hotels&context=dst-a&limit=10");
+        hotelsOfA.Items.Select(i => i.Sku).ShouldBe(["htl-a1", "htl-a2", "htl-a3"], ignoreOrder: true);
+        hotelsOfA.Items.ShouldAllBe(i => i.Kind == "hotel");
+
+        // htl-b1 is far from the profile, so only the related provider brings it in.
+        var hotelsOfB = await GetAsync(client, "/v1/recommendations/anna?slot=destination-hotels&context=dst-b&limit=10");
+        hotelsOfB.Items.Select(i => i.Sku).ShouldBe(["htl-b1"]);
+
+        // Each context item has its own cached list; a repeat is a hit.
+        (await GetAsync(client, "/v1/recommendations/anna?slot=destination-hotels&context=dst-a&limit=10")).Source.ShouldBe("cache");
+        var keys = await WaitForKeysAsync(tenantId, guestId, 3);
+        keys.ShouldContain(Memorith.Infrastructure.Recommendations.RecommendationSessionCache.Key(tenantId, guestId, "destination-hotels", hash, "dst-a"));
+        keys.ShouldContain(Memorith.Infrastructure.Recommendations.RecommendationSessionCache.Key(tenantId, guestId, "destination-hotels", hash, "dst-b"));
+
+        // A slot without kinds still serves every kind (retail behaviour).
+        (await GetAsync(client, "/v1/recommendations/anna?limit=20")).Items.Select(i => i.Kind).Distinct().ShouldBe(["destination", "hotel"], ignoreOrder: true);
+        NoChatCalls();
+    }
+
+    [Fact]
+    public async Task A_visitor_without_a_profile_gets_the_context_items_relatives()
+    {
+        var (tenantId, client) = await TenantAsync("kinds-anon");
+        await TravelCatalogAsync(tenantId);
+        await Data.PopularAsync(tenantId, PopularScope.Global, ("dst-b", 9), ("htl-b1", 8), ("htl-a2", 5));
+
+        var hotels = await GetAsync(client, "/v1/recommendations/nobody?slot=destination-hotels&context=dst-a&limit=10");
+
+        hotels.Source.ShouldBe("popular");
+        hotels.Items[0].Sku.ShouldBe("htl-a2", "the popular one first");
+        hotels.Items.Select(i => i.Sku).ShouldBe(["htl-a2", "htl-a1", "htl-a3"]);
+
+        var destinations = await GetAsync(client, "/v1/recommendations/nobody?slot=home-destinations");
+        destinations.Items.Select(i => i.Sku).ShouldBe(["dst-b"]);
+    }
+
+    /// <summary>Two destinations and their hotels: dst-a's hotels near a profile of e0, htl-b1 far from it.</summary>
+    private async Task TravelCatalogAsync(Guid tenantId)
+    {
+        await Data.ProductAsync(tenantId, "dst-a", RecoServingData.Vec((0, 1)), kind: "destination");
+        await Data.ProductAsync(tenantId, "dst-b", RecoServingData.Vec((0, 1), (1, 1)), kind: "destination");
+        await Data.ProductAsync(tenantId, "htl-a1", RecoServingData.Vec((0, 1), (2, 0.2f)), kind: "hotel", attributes: """{"destinationId":"dst-a"}""");
+        await Data.ProductAsync(tenantId, "htl-a2", RecoServingData.Vec((0, 1), (2, 0.4f)), kind: "hotel", attributes: """{"destinationId":"dst-a"}""");
+        await Data.ProductAsync(tenantId, "htl-a3", RecoServingData.Vec((0, 1), (2, 0.6f)), kind: "hotel", attributes: """{"destinationId":"dst-a"}""");
+        await Data.ProductAsync(tenantId, "htl-b1", RecoServingData.Vec((9, 1)), kind: "hotel", attributes: """{"destinationId":"dst-b"}""");
     }
 
     /// <summary>A..E along e0 → e1 (A closest to a profile of e0), all in stock at 50 EUR.</summary>

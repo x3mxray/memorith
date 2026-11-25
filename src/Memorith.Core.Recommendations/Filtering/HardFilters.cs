@@ -37,6 +37,12 @@ public enum FilterReasonCode
 
     /// <summary>The product lists sizes and none of them is one the guest wears.</summary>
     SizeUnavailable,
+
+    /// <summary>The item's kind is not one the slot recommends (<see cref="RecommendationSettings.Kinds"/>).</summary>
+    WrongKind,
+
+    /// <summary>The item is not related to the context item through the slot's <see cref="RecommendationSettings.ContextRelation"/>.</summary>
+    Unrelated,
 }
 
 /// <summary>A filter decision: the code plus a human-readable detail for the playground, e.g. <c>brand = Nike</c>.</summary>
@@ -67,7 +73,11 @@ public sealed class FilterContext
         ConsumableCategories = new HashSet<string>(settings.ConsumableCategories.Select(c => c.Trim()), StringComparer.OrdinalIgnoreCase);
         AlreadyBought = new HashSet<string>(Filters.AlreadyBought, StringComparer.Ordinal);
         Exclusions = [.. Filters.Exclusions.Where(e => !string.IsNullOrWhiteSpace(e.Value) && IsUsableField(e.Field))];
+        Kinds = new HashSet<string>(settings.Kinds.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()), StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>The kinds the slot recommends; empty for every kind.</summary>
+    public IReadOnlySet<string> Kinds { get; }
 
     public Guid TenantId { get; }
 
@@ -124,6 +134,46 @@ public sealed class VisibilityFilter : IHardFilter
         }
 
         return null;
+    }
+}
+
+/// <summary>Keeps only the item kinds the slot recommends; a slot without kinds keeps every item.</summary>
+public sealed class KindFilter : IHardFilter
+{
+    public FilterReason? Check(ProductSnapshot product, FilterContext context)
+    {
+        if (context.Kinds.Count == 0 || (product.Kind is { } kind && context.Kinds.Contains(kind.Trim())))
+        {
+            return null;
+        }
+
+        return new(FilterReasonCode.WrongKind, $"kind {product.Kind ?? "(none)"} is not {string.Join(" or ", context.Kinds.Order(StringComparer.Ordinal))}");
+    }
+}
+
+/// <summary>
+/// For a slot with a <see cref="RecommendationSettings.ContextRelation"/> and a request with a context item: keeps only
+/// items whose relation attribute holds the context item's id (one value or one of several; ignoring case). Without a
+/// context the slot is not restricted.
+/// </summary>
+public sealed class ContextRelationFilter : IHardFilter
+{
+    public FilterReason? Check(ProductSnapshot product, FilterContext context)
+    {
+        if (context.Settings.ContextRelation is not { Length: > 0 } relation || context.ContextSku is not { } contextSku)
+        {
+            return null;
+        }
+
+        foreach (var value in product.AttributeValues(relation))
+        {
+            if (string.Equals(value.Trim(), contextSku, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+        }
+
+        return new(FilterReasonCode.Unrelated, $"{relation} is not {contextSku}");
     }
 }
 
@@ -283,9 +333,11 @@ public static class HardFilters
     public static IReadOnlyList<IHardFilter> Default { get; } =
     [
         new VisibilityFilter(),
+        new KindFilter(),
         new ActiveFilter(),
         new InStockFilter(),
         new ContextProductFilter(),
+        new ContextRelationFilter(),
         new AlreadyBoughtFilter(),
         new BudgetFilter(),
         new ExclusionFilter(),

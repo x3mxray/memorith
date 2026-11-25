@@ -32,6 +32,9 @@ public sealed record ProductData
 
     public bool? InStock { get; init; }
 
+    /// <summary>The item kind (<c>destination</c>, <c>hotel</c>), lower case; null when the catalog has no kinds.</summary>
+    public string? Kind { get; init; }
+
     /// <summary>Every other source field as a canonical JSON object (sorted keys, no nulls or empty strings).</summary>
     public string Attributes { get; init; } = "{}";
 
@@ -104,6 +107,9 @@ public sealed class Product : ITenantOwned
 
     /// <summary>Null means unknown, which counts as available.</summary>
     public bool? InStock { get; private set; }
+
+    /// <summary>The item kind (<c>product.kind</c>, T3c.4); null when the catalog has no kinds.</summary>
+    public string? Kind { get; private set; }
 
     /// <summary>Every non-promoted source field, as a JSON object (stored as <c>jsonb</c>).</summary>
     public string Attributes { get; private set; }
@@ -182,5 +188,6 @@ public sealed class Product : ITenantOwned
         ImageUrl = data.ImageUrl;
         IsActive = data.IsActive;
         InStock = data.InStock;
+        Kind = data.Kind;
     }
 }

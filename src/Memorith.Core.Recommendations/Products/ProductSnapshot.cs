@@ -49,6 +49,9 @@ public sealed record ProductSnapshot
     /// <summary>When the product became available, for the recency factor; null gives no recency score.</summary>
     public DateTimeOffset? PublishedAt { get; init; }
 
+    /// <summary>The item kind (<c>product.kind</c>, T3c.4); null when the catalog has no kinds.</summary>
+    public string? Kind { get; init; }
+
     /// <summary>
     /// Scalar attributes (strings, numbers, booleans and arrays of them) as string lists, keyed case-insensitively
     /// by source name. Nested objects are not included.
@@ -88,6 +91,7 @@ public sealed record ProductSnapshot
             InStock = product.InStock,
             RemovedAt = product.RemovedAt,
             PublishedAt = product.CreatedAt,
+            Kind = product.Kind,
             Attributes = ParseAttributes(product.Attributes),
         };
     }

@@ -27,6 +27,9 @@ public sealed class CatalogFieldMapper
     /// <summary>Longest SKU accepted (the column is <c>varchar(256)</c>).</summary>
     public const int MaxSkuLength = 256;
 
+    /// <summary>Longest item kind accepted (the column is <c>varchar(64)</c>).</summary>
+    public const int MaxKindLength = 64;
+
     private static readonly JsonWriterOptions WriterOptions = new()
     {
         // Attributes are stored in jsonb and never rendered as HTML; keep non-ASCII text (e.g. Arabic) readable.
@@ -45,6 +48,11 @@ public sealed class CatalogFieldMapper
     private readonly FieldPath? _image;
     private readonly FieldPath? _isActive;
     private readonly FieldPath? _inStock;
+    private readonly FieldPath? _kind;
+    private readonly string? _defaultKind;
+
+    /// <summary>A mapper per configured item kind (<see cref="CatalogOptions.ForKind"/>); empty without kinds.</summary>
+    private readonly Dictionary<string, CatalogFieldMapper> _byKind = new(StringComparer.Ordinal);
 
     private readonly HashSet<string> _promotedTopLevel = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _split;
@@ -69,12 +77,23 @@ public sealed class CatalogFieldMapper
         _image = FieldPath.Parse(map.Image);
         _isActive = FieldPath.Parse(map.IsActive);
         _inStock = FieldPath.Parse(map.InStock);
+        _kind = FieldPath.Parse(map.Kind);
+        _defaultKind = NormalizeKind(options.DefaultKind);
 
         _ignore = new HashSet<string>(Clean(options.Ignore), StringComparer.OrdinalIgnoreCase);
         _split = new HashSet<string>(Clean(options.Split?.Fields ?? []), StringComparer.OrdinalIgnoreCase);
         _separator = string.IsNullOrEmpty(options.Split?.Separator) ? "," : options.Split.Separator;
 
-        FieldPath?[] promoted = [_id, _name, _description, _brand, _categories, _price, _salePrice, _currency, _url, _image, _isActive, _inStock];
+        foreach (var kind in options.Kinds.Keys)
+        {
+            if (NormalizeKind(kind) is { } name)
+            {
+                // ForKind returns options without kinds of their own, so this never recurses further.
+                _byKind[name] = new CatalogFieldMapper(options.ForKind(kind));
+            }
+        }
+
+        FieldPath?[] promoted = [_id, _name, _description, _brand, _categories, _price, _salePrice, _currency, _url, _image, _isActive, _inStock, _kind];
         foreach (var path in promoted)
         {
             // Only a top-level mapping consumes its source field; a nested path leaves the parent object in attributes.
@@ -107,11 +126,17 @@ public sealed class CatalogFieldMapper
     {
         ArgumentNullException.ThrowIfNull(record);
         return record.Value is { } value
-            ? Map(value, record.Location)
+            ? Map(value, record.Location, record.Kind)
             : new CatalogMapResult(record.Location, null, null, [record.Error ?? "unreadable record"]);
     }
 
-    public CatalogMapResult Map(JsonElement record, string location = "")
+    public CatalogMapResult Map(JsonElement record, string location = "") => Map(record, location, sourceKind: null);
+
+    /// <summary>
+    /// Finds the item kind (the record's kind field, else <paramref name="sourceKind"/>, else
+    /// <see cref="CatalogOptions.DefaultKind"/>), then maps with that kind's options when it has any.
+    /// </summary>
+    private CatalogMapResult Map(JsonElement record, string location, string? sourceKind)
     {
         if (record.ValueKind != JsonValueKind.Object)
         {
@@ -119,6 +144,18 @@ public sealed class CatalogFieldMapper
         }
 
         var errors = new List<string>();
+        var kind = NormalizeKind(ReadString(record, _kind, errors)) ?? NormalizeKind(sourceKind) ?? _defaultKind;
+        if (kind is { Length: > MaxKindLength })
+        {
+            errors.Add($"{_kind?.ToString() ?? "kind"}: item kind is longer than {MaxKindLength} characters");
+        }
+
+        var mapper = kind is not null && _byKind.TryGetValue(kind, out var forKind) ? forKind : this;
+        return mapper.MapAs(record, location, kind, errors);
+    }
+
+    private CatalogMapResult MapAs(JsonElement record, string location, string? kind, List<string> errors)
+    {
         var sku = ReadId(record, errors);
         var product = new ProductData
         {
@@ -134,6 +171,7 @@ public sealed class CatalogFieldMapper
             ImageUrl = ReadString(record, _image, errors),
             IsActive = ReadBool(record, _isActive, errors),
             InStock = ReadBool(record, _inStock, errors),
+            Kind = kind,
             ContentHash = string.Empty,
         };
 
@@ -414,6 +452,9 @@ public sealed class CatalogFieldMapper
         Add(canonical, "imageUrl", product.ImageUrl);
         Add(canonical, "isActive", product.IsActive);
         Add(canonical, "inStock", product.InStock);
+
+        // Only when set, so a catalog without kinds keeps the hashes it had before item kinds existed.
+        Add(canonical, "kind", product.Kind);
         canonical["attributes"] = attributes.DeepClone();
 
         var bytes = Encoding.UTF8.GetBytes(ToCanonicalJson(canonical));
@@ -486,6 +527,10 @@ public sealed class CatalogFieldMapper
         : $"a JSON {Kind(value)}";
 
     private static string Truncate(string text) => text.Length <= 40 ? text : text[..40] + "...";
+
+    /// <summary>An item kind as stored: trimmed, lower case; null when empty.</summary>
+    public static string? NormalizeKind(string? kind) =>
+        string.IsNullOrWhiteSpace(kind) ? null : kind.Trim().ToLowerInvariant();
 
     private static IEnumerable<string> Clean(IEnumerable<string> names) =>
         names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim());

@@ -39,7 +39,8 @@ public sealed record PopularListItem(
     decimal? SalePrice,
     string? Currency,
     string? Url,
-    string? ImageUrl)
+    string? ImageUrl,
+    string? Kind = null)
 {
     /// <summary>The captured copy as a snapshot (degraded mode only: the id and attributes are unknown).</summary>
     public ProductSnapshot ToSnapshot(Guid tenantId) => new()
@@ -55,6 +56,7 @@ public sealed record PopularListItem(
         Currency = Currency,
         Url = Url,
         ImageUrl = ImageUrl,
+        Kind = Kind,
         IsActive = true,
         InStock = true,
     };
@@ -105,7 +107,7 @@ public sealed class PopularLists(
             if (products.TryGetValue(item.Sku, out var p) && p.IsActive != false && p.InStock != false && p.RemovedAt is null)
             {
                 items.Add(new PopularListItem(
-                    p.Sku, best > 0 ? Math.Round(item.Score / best, 6) : 0, p.Name, p.Brand, p.Categories, p.Price, p.SalePrice, p.Currency, p.Url, p.ImageUrl));
+                    p.Sku, best > 0 ? Math.Round(item.Score / best, 6) : 0, p.Name, p.Brand, p.Categories, p.Price, p.SalePrice, p.Currency, p.Url, p.ImageUrl, p.Kind));
             }
         }
 

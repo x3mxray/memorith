@@ -23,8 +23,10 @@ public static class RecommendationTestData
         DateTimeOffset? publishedAt = null,
         DateTimeOffset? removedAt = null,
         string? currency = null,
-        Dictionary<string, IReadOnlyList<string>>? attributes = null) => new()
+        Dictionary<string, IReadOnlyList<string>>? attributes = null,
+        string? kind = null) => new()
         {
+            Kind = kind,
             Id = IdFor(sku, tenantId ?? TenantId),
             TenantId = tenantId ?? TenantId,
             Sku = sku,

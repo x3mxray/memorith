@@ -48,6 +48,7 @@ internal sealed class ProductSnapshotLoader(MemorithDbContext db) : IProductSnap
                 p.InStock,
                 p.RemovedAt,
                 p.CreatedAt,
+                p.Kind,
                 p.Attributes,
             })
             .ToListAsync(cancellationToken)
@@ -74,6 +75,7 @@ internal sealed class ProductSnapshotLoader(MemorithDbContext db) : IProductSnap
                 RemovedAt = p.RemovedAt,
                 // As ProductSnapshot.From: the row's creation time stands in for the publish time (recency factor).
                 PublishedAt = p.CreatedAt,
+                Kind = p.Kind,
                 Attributes = ProductSnapshot.ParseAttributes(p.Attributes),
             };
         }

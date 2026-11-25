@@ -74,6 +74,7 @@ public sealed partial class RecommendationReader(
     PopularLists popular,
     ICoPurchaseStore coPurchase,
     IProductSnapshotLoader loader,
+    RelatedItemsQuery related,
     IRecommendationSettingsProvider settingsProvider,
     IOptionsMonitor<RecommendationSessionOptions> options,
     RecommendationServingTelemetry telemetry,
@@ -134,7 +135,8 @@ public sealed partial class RecommendationReader(
         {
             try
             {
-                var lookup = await sessions.GetOrComputeAsync(tenantId, profile, request.Slot, SessionComputeMode.Inline, cancellationToken).ConfigureAwait(false);
+                var lookup = await sessions.GetOrComputeAsync(tenantId, profile, request.Slot, SessionComputeMode.Inline, context, cancellationToken)
+                    .ConfigureAwait(false);
                 source = lookup.Outcome == SessionLookupOutcome.Hit ? RecommendationSource.Cache : RecommendationSource.Computed;
                 degraded |= lookup.Outcome == SessionLookupOutcome.Degraded;
                 keepOrder = lookup.List.Reranked;
@@ -180,6 +182,25 @@ public sealed partial class RecommendationReader(
             {
                 LogDegraded(logger, ex, "popular items", tenantId);
                 return new RecommendationReadResult(request.Slot, RecommendationSource.Popular, Degraded: true, Items: null, FilteredOut: 0);
+            }
+
+            // A slot with a context relation (a destination's hotels, T3c.4): popular items rarely cover the context
+            // item's related items, so they are added after the popular ones.
+            if (settings.ContextRelation is { Length: > 0 } relation && context is not null)
+            {
+                try
+                {
+                    var rows = await related.FindAsync(
+                            tenantId, relation, context, ScopedCandidateProvider.KindsOf(settings), settings.Candidates.Related, profile: null, cancellationToken)
+                        .ConfigureAwait(false);
+                    var listed = baseItems.Select(b => b.Sku).ToHashSet(StringComparer.Ordinal);
+                    baseItems = [.. baseItems, .. rows.Where(r => listed.Add(r.Sku)).Select(r => new BaseItem(r.Sku, 0, ExplanationTemplates.Default, NoArgs))];
+                }
+                catch (Exception ex) when (IsFailure(ex, cancellationToken))
+                {
+                    degraded = true;
+                    LogDegraded(logger, ex, "related items", tenantId);
+                }
             }
         }
 

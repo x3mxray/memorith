@@ -17,6 +17,12 @@ public enum CandidateSource
 
     /// <summary>Tenant-wide popular items: the cold-start and degraded-mode fallback (<c>popular_items</c>, global scope).</summary>
     Popular = 8,
+
+    /// <summary>
+    /// Items related to the context item through the slot's <see cref="RecommendationSettings.ContextRelation"/>
+    /// (a destination's hotels, T3c.4).
+    /// </summary>
+    Related = 16,
 }
 
 /// <summary>A short reference to another product, e.g. the product a co-purchase candidate was bought with.</summary>

@@ -49,10 +49,11 @@ public static class RecommendationExtensions
                 $"ContextWeight not negative, and every slot name {RecommendationSlots.Rule}.")
             .ValidateOnStart();
 
-        // Catalog:FilterableAttributes is owned by the catalog; read it once without binding CatalogOptions again
-        // (a second Bind would append to its lists).
+        // Catalog:FilterableAttributes (and every item kind's, T3c.4) is owned by the catalog; read it once into a fresh
+        // instance rather than binding the registered CatalogOptions again (a second Bind would append to its lists).
         var catalog = new CatalogOptions();
-        catalog.FilterableAttributes.AddRange(configuration.GetSection("Catalog:FilterableAttributes").Get<string[]>() ?? []);
+        catalog.FilterableAttributes.AddRange(
+            (configuration.GetSection(CatalogOptions.SectionName).Get<CatalogOptions>() ?? new CatalogOptions()).AllFilterableAttributes);
         services.AddMemorithVerticals();
         services.TryAddSingleton<IRecommendationSettingsProvider>(sp =>
         {
@@ -65,7 +66,9 @@ public static class RecommendationExtensions
         services.TryAddSingleton<RecommendationServingTelemetry>();
 
         services.TryAddScoped<IProductSnapshotLoader, ProductSnapshotLoader>();
+        services.TryAddScoped<RelatedItemsQuery>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICandidateProvider, VectorCandidateProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICandidateProvider, RelatedCandidateProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICandidateProvider, CoPurchaseCandidateProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICandidateProvider, CategoryCandidateProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICandidateProvider, PopularCandidateProvider>());
