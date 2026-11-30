@@ -4,7 +4,6 @@ Memorith is a self-hosted, permissively licensed shopper-memory and product-reco
 
 - Architecture: [docs/architecture/solution-architecture.md](docs/architecture/solution-architecture.md)
 - Decisions: [docs/adr/](docs/adr/)
-- Implementation plan: [docs/implementation/agent-plan.md](docs/implementation/agent-plan.md)
 
 ## Prerequisites
 
