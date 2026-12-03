@@ -16,6 +16,8 @@ public sealed class VerticalPack
         string? description,
         string? promptFragment,
         string extractionPrompt,
+        string assistantPrompt,
+        string? assistantFragment,
         PredicateVocabulary predicates,
         AboutPolicy aboutOthers,
         PackFeatures features,
@@ -31,6 +33,8 @@ public sealed class VerticalPack
         Description = description;
         PromptFragment = promptFragment;
         ExtractionPrompt = extractionPrompt;
+        AssistantPrompt = assistantPrompt;
+        AssistantFragment = assistantFragment;
         Predicates = predicates;
         AboutOthers = aboutOthers;
         Features = features;
@@ -63,6 +67,19 @@ public sealed class VerticalPack
     /// with the fragment: <c>{model}/extraction.v3+travel.v1</c>.
     /// </summary>
     public string ExtractionPrompt { get; }
+
+    /// <summary>
+    /// The assistant prompt version (default <see cref="VerticalPackCompiler.DefaultAssistantPrompt"/>) for the site's
+    /// consultant chat (T4d.5). A per-pack setting, like <see cref="ExtractionPrompt"/>.
+    /// </summary>
+    public string AssistantPrompt { get; }
+
+    /// <summary>
+    /// The assistant fragment's version name (e.g. <c>assistant.travel.v1</c>, the file
+    /// <c>Ai/Prompts/verticals/assistant.travel.v1.md</c>): who the consultant is on this site. Optional; without one the
+    /// assistant template gets the pack's <see cref="Description"/>.
+    /// </summary>
+    public string? AssistantFragment { get; }
 
     /// <summary>The allowed predicates and what each means.</summary>
     public PredicateVocabulary Predicates { get; }

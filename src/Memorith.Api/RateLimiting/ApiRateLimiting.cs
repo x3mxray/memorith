@@ -29,18 +29,24 @@ public static class ApiRateLimiting
     /// <summary>The policy on <c>GET /v1/recommendations/{guestRef}</c> (<c>RateLimiting:Recommendations</c>).</summary>
     public const string RecommendationsPolicy = "recommendations";
 
+    /// <summary>The policy on <c>POST /v1/assistant/{guestRef}/turns</c> (<c>RateLimiting:Assistant</c>): every turn is a model call.</summary>
+    public const string AssistantPolicy = "assistant";
+
     public static IServiceCollection AddMemorithRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var events = Read(configuration, "Events", new TokenBucketSettings());
         // One call per page view per placement (Personalize decisions, head): a higher default than events.
         var recommendations = Read(configuration, "Recommendations", new TokenBucketSettings { TokenLimit = 1000, TokensPerPeriod = 500 });
+        // Every turn is a model call billed to the tenant, and one head client carries all its visitors' chats.
+        var assistant = Read(configuration, "Assistant", new TokenBucketSettings { TokenLimit = 50, TokensPerPeriod = 10 });
 
         return services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(EventsPolicy, context => PerClient(context, events));
             options.AddPolicy(RecommendationsPolicy, context => PerClient(context, recommendations));
+            options.AddPolicy(AssistantPolicy, context => PerClient(context, assistant));
         });
     }
 

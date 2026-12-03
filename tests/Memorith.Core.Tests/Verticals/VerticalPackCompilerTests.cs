@@ -206,6 +206,31 @@ public class VerticalPackCompilerTests
             .Errors.ShouldBe(["extractionPrompt 'extraction.v9' is not an embedded prompt."]);
     }
 
+    [Fact]
+    public void The_assistant_prompt_defaults_and_its_fragment_is_optional_but_checked()
+    {
+        var definition = new VerticalPackDefinition
+        {
+            Name = "demo",
+            Version = 1,
+            AboutOthers = "drop",
+            Predicates = { ["is"] = new PredicateDefinitionOptions { Semantics = "state" } },
+            ItemKinds = [new ItemKindOptions { Name = "product" }],
+        };
+
+        var pack = VerticalPackCompiler.Compile(definition);
+        pack.AssistantPrompt.ShouldBe(VerticalPackCompiler.DefaultAssistantPrompt);
+        pack.AssistantFragment.ShouldBeNull();
+
+        definition.AssistantPrompt = "assistant.v9";
+        definition.AssistantFragment = "assistant.demo.v9";
+        Should.Throw<VerticalPackException>(() => VerticalPackCompiler.Compile(definition, fragmentExists: _ => false, promptExists: v => v != "assistant.v9"))
+            .Errors.ShouldBe([
+                "assistantPrompt 'assistant.v9' is not an embedded prompt.",
+                "assistantFragment 'assistant.demo.v9' is not an embedded prompt fragment.",
+            ]);
+    }
+
     private static string Pack(string? predicates = null, string? kinds = null, string? aliases = null, string? rules = null) => $$"""
         {
           "name": "demo",

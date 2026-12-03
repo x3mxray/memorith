@@ -36,7 +36,7 @@ return command switch
 static int Usage()
 {
     Console.Error.WriteLine("Usage:");
-    Console.Error.WriteLine("  ping --role <Extraction|Consolidation|Rerank|Embedding|Playground> [--tenant <id>] [--prompt <text>]");
+    Console.Error.WriteLine("  ping --role <Extraction|Consolidation|Rerank|Embedding|Playground|Assistant> [--tenant <id>] [--prompt <text>]");
     Console.Error.WriteLine("      Sends a tiny request through the role resolver and prints the model, tokens and estimated cost.");
     Console.Error.WriteLine("  extraction [--model <id>] [--consolidation-model <id>] [--pack <retail|travel>] [--holdout] [--prompt <extraction.vN>] [--cases <glob>]");
     Console.Error.WriteLine("             [--concurrency <n>] [--out <dir>] [--golden <dir>] [--verbose]");

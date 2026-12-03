@@ -4,6 +4,8 @@
   "description": "A travel site: visitors plan trips to destinations and choose hotel options, often for a travel party. Facts are about who travels, their needs, past trips, dates, budget and flight constraints.",
   "promptFragment": "travel.v1",
   "extractionPrompt": "extraction.v3",
+  "assistantPrompt": "assistant.v1",
+  "assistantFragment": "assistant.travel.v1",
   "predicates": {
     "is": { "semantics": "state" },
     "prefers": { "semantics": "positive" },

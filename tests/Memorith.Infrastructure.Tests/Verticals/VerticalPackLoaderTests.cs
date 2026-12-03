@@ -164,6 +164,8 @@ public sealed class VerticalPackLoaderTests : IDisposable
             var pack = loader.Load(name);
             pack.ExtractionPrompt.ShouldBe("extraction.v3");
             pack.PromptFragment.ShouldBe($"{name}.v1");
+            pack.AssistantPrompt.ShouldBe("assistant.v1");
+            pack.AssistantFragment.ShouldBe($"assistant.{name}.v1");
         }
     }
 

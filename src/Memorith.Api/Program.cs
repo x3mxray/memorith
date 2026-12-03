@@ -1,3 +1,4 @@
+using Memorith.Api.Assistant;
 using Memorith.Api.Authentication;
 using Memorith.Api.Events;
 using Memorith.Api.Memory;
@@ -45,6 +46,9 @@ builder.Services.AddMemorithConsent(builder.Configuration);
 builder.Services.AddMemorithEvents(builder.Configuration);
 builder.Services.AddMemorithMemoryApi(builder.Configuration);
 
+// The conversation path: the visitor's turn through the event intake, the reply from the Assistant role (never the read path).
+builder.Services.AddMemorithAssistant(builder.Configuration);
+
 // The read path: the engine (inline compute on a session-cache miss, no LLM), the session cache and the live re-check.
 builder.AddMemorithRecommendations();
 
@@ -63,6 +67,7 @@ v1.MapGet("/", () => Results.Ok(new { service = "memorith-api" })).ExcludeFromDe
 v1.MapEvents(builder.Configuration);
 v1.MapMemory();
 v1.MapRecommendations();
+v1.MapAssistant();
 
 app.Run();
 

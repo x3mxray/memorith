@@ -590,14 +590,15 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 - The stable system prompt and schema come first in every request, so providers can bill them at the cheaper cached-input rate.
 - Every call is wrapped in retry (429, 5xx, timeouts) and per-attempt timeout policies (Polly, in the `IChatClient` pipeline rather than at the HTTP layer, so they apply to any provider; the OpenAI SDK's own retries are off) and records tokens and cost through OpenTelemetry. Streaming calls are not retried.
 - If the budget is exceeded or the provider is down, extraction pauses (signals queue up), recommendations continue without LLM rerank, and the assistant answers with a fixed fallback text (the visitor's message is still stored).
-- **The `Assistant` role** (T4d.5) answers the site's chat on the conversation path (§3):
-  - prompt `assistant.v1` plus the pack's fragment `assistant.{pack}.v1`;
-  - the guest's active facts as context;
-  - the visitor's text only inside `<shopper_text>`;
-  - minimal reasoning effort and a hard `MaxOutputTokens` cap;
-  - the same daily budget as the other roles.
+- **The `Assistant` role** (T4d.5) answers the site's chat on the conversation path (§3), through `AssistantResponder` (Infrastructure):
+  - prompt `assistant.v1`, a generic template, with the pack's fragment (`verticals/assistant.{pack}.v1.md`) inserted at `{{vertical}}`. Which template and fragment a pack uses are the pack values `assistantPrompt` (default `assistant.v1`) and `assistantFragment`; a pack without a fragment gets its `description` there instead. The system message is fixed per pack, so prompt caching applies;
+  - the guest's active, unexpired facts as context, newest first, at most `Assistant:MaxFacts` (default 50), numbered `F1`, `F2`, … with companions named, all defused like extraction's input;
+  - the visitor's text only inside `<shopper_text>`, after email redaction (the same text that is stored);
+  - strict structured output `{ reply, facts_used }`, where `facts_used` are fact numbers, mapped back to fact ids (unknown numbers are dropped);
+  - minimal reasoning effort and a hard `MaxOutputTokens` cap (400);
+  - the same daily budget as the other roles. On `BudgetExceededException`, an unusable answer, or any provider failure after retries, the reply is the fixed `Assistant:FallbackReply` (outcome `fallback`); the visitor's message is already stored by then.
 
-  It is never called on the recommendations read path.
+  It is never called on the recommendations read path: `RecommendationReader` has no model access, and a test enforces it.
 - **Prompt versions per pack** (T3c.2): `extraction.v3` is a generic template, and the pack's fragment (`verticals/{pack}.v{n}.md`) is inserted into the system message. The prefix is constant per pack, so prompt caching still works. `fact_audit.actor` records both, for example `gpt-5-mini/extraction.v3+travel.v1`.
 - Changing the embedding model triggers a background re-embed. Vectors store their `model`, so two models can coexist during a migration.
 
@@ -609,7 +610,7 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 |---|---|---|
 | `POST /v1/events` | Head (server-side), external assistant | Single or batched signals. Idempotent via `eventId` |
 | `GET /v1/recommendations/{guestRef}?slot&limit&context&guestRefKind` | Head, Sitecore Personalize Connection (§6.1) | Read path (§5.3). Scope `recommendations:read`; `slot` default `home`, `limit` 1–`MaxLimit` (default 10); unknown guests get popular items |
-| `POST /v1/assistant/{guestRef}/turns` | Head (server-side chat route) | Conversation path (§3, T4d.5). Scope `assistant:write`. Body `{ turnId, sessionId?, text, consent? }`; stores the text as a CHAT signal (idempotent on `turnId`) and returns `{ reply, factsUsed[] }` |
+| `POST /v1/assistant/{guestRef}/turns?guestRefKind` | Head (server-side chat route) | Conversation path (§3, T4d.5). Scope `assistant:write`, rate limited per client (`RateLimiting:Assistant`). Body `{ turnId, sessionId?, text, consent? }`; stores the text as a CHAT signal (idempotent on `turnId`) and returns `{ turnId, outcome, reason?, reply, factsUsed[] }` |
 | `GET /v1/guests/{guestRef}/facts` | Admin, head, assistant | List active facts, with provenance |
 | `POST /v1/guests/{guestRef}/facts` | Head, assistant | Explicit facts ("remember my size is 43", "we always fly from DXB") |
 | `DELETE /v1/guests/{guestRef}/facts/{id}` | Admin, visitor self-service | Forget one fact |
@@ -623,7 +624,7 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 
 Authentication is by API key per client (scoped to tenant and permissions) for machine callers, and OAuth2 client credentials for admin. The API is described by OpenAPI (built into ASP.NET Core, served at `/openapi/v1.json`) and versioned through the URL prefix.
 
-API keys (T2.1): a key is `mk_` plus 32 random bytes in base64url, sent as `X-Api-Key` (or `Authorization: Bearer`). The `api_client` row holds only the key's SHA-256. A slow password hash adds nothing for a 256-bit random secret, and SHA-256 keeps the per-request lookup to one indexed equality match. That lookup is the one tenant-owned query that skips the tenant filter, because the key is what decides the tenant. The authentication handler then sets the request's `ITenantContext`, and nothing in the request can choose another tenant. Scopes: `events:write` (`POST /v1/events`), `memory:read` (list and search facts), `memory:write` (add and forget facts) and `recommendations:read` (`GET /v1/recommendations/{guestRef}`, rate limited per client by `RateLimiting:Recommendations`); a missing scope returns 403, and a wrong, unknown or revoked key returns 401. Planned: `assistant:write` (T4d.5) and `insights:read` (T4d.9). Development keys come from `Memorith.Workers create-api-key --tenant <name> --name <client>`, which prints the key once.
+API keys (T2.1): a key is `mk_` plus 32 random bytes in base64url, sent as `X-Api-Key` (or `Authorization: Bearer`). The `api_client` row holds only the key's SHA-256. A slow password hash adds nothing for a 256-bit random secret, and SHA-256 keeps the per-request lookup to one indexed equality match. That lookup is the one tenant-owned query that skips the tenant filter, because the key is what decides the tenant. The authentication handler then sets the request's `ITenantContext`, and nothing in the request can choose another tenant. Scopes: `events:write` (`POST /v1/events`), `memory:read` (list and search facts), `memory:write` (add and forget facts), `recommendations:read` (`GET /v1/recommendations/{guestRef}`, rate limited per client by `RateLimiting:Recommendations`) and `assistant:write` (`POST /v1/assistant/{guestRef}/turns`, rate limited per client by `RateLimiting:Assistant`, default a burst of 50 and 10 per second); a missing scope returns 403, and a wrong, unknown or revoked key returns 401. Planned: `insights:read` (T4d.9). Development keys come from `Memorith.Workers create-api-key --tenant <name> --name <client>`, which prints the key once.
 
 Memory API (T2.5), `/v1/guests/{guestRef}/...`:
 - **Guest lookup:** `guestRef` with the `guestRefKind` query parameter (`browser_id` by default, `cdp_guest_ref`, `ordercloud_user`), looked up only in the key's tenant through `IGuestFinder` (read-only, follows one merge hop). An unknown guest, or one being erased, is 404 and is never created. Responses carry fact ids but never the internal guest id.
@@ -633,6 +634,16 @@ Memory API (T2.5), `/v1/guests/{guestRef}/...`:
 - **`POST .../search`:** body `query`, `limit` (1–50, default 10), optional `minScore` (cosine similarity 0–1). The query is embedded through the `Embedding` role (billed to the tenant), then raw SQL `ORDER BY embedding <=> @q` over the guest's active facts. A used-up AI budget or a missing Embedding configuration returns 503.
 - Both writes run inside `CreateExecutionStrategy().ExecuteAsync` with a DI scope per attempt (§6.3).
 - **Telemetry:** spans `memory.facts.list|add|delete`, `memory.search` (source `Memorith.MemoryApi`) and `memory.facts.add_explicit|erase|search` (source `Memorith.Memory`); counters `memorith.memory_api.requests` (`operation`, `outcome`) and `memorith.memory.facts.written` (`action`, `source`); histogram `memorith.memory_api.search.hits`.
+
+Assistant API (T4d.5), `POST /v1/assistant/{guestRef}/turns`:
+- **Intake:** the turn becomes an event `{ eventId: "assistant:{turnId}", kind: CHAT, text, sessionId, consent }` and goes through the same `EventIntake` as `POST /v1/events`: consent gate, guest resolved or created, email addresses redacted, the signal and its `SignalReceived` in one transaction. The `assistant:` prefix keeps turn ids apart from the caller's event ids. `turnId` is at most 240 characters, `text` at most `Assistant:MaxTextLength` (default 2,000).
+- **Outcomes** (always 200 once the request is valid):
+  - `answered`: stored, and the reply comes from the `Assistant` role (§8), with `factsUsed` (id, type, subject, predicate, value, text) for the facts the model says it relied on;
+  - `fallback`: stored, but no model answer; `reply` is `Assistant:FallbackReply` and `reason` is `budget_exceeded`, `invalid_output` or `ai_unavailable`;
+  - `duplicate`: a repeated `turnId`; nothing is stored, no model is called, and `reply` is null (the head shows the reply it already has);
+  - `dropped`: no personalization consent (`no_consent`) or an erased guest (`guest_erased`); nothing is stored (without consent not even a new guest), no model is called, and `reply` is null.
+- **Not stored:** the reply. Only the visitor's words become facts, through the memory path. The endpoint reads facts but no recommendation cache, and the history of the conversation is not sent to the model: each turn is answered from the facts and the new message.
+- **Telemetry:** span `assistant.turn` (source `Memorith.Assistant`) with the outcome, reason and fact counts; counter `memorith.assistant.turns` (`outcome`, `reason`) and histogram `memorith.assistant.reply.duration`. Tokens and cost are the AI pipeline's metrics with `role = Assistant`. The intake counts the turn in `memorith.events.received` as a CHAT event.
 
 ---
 

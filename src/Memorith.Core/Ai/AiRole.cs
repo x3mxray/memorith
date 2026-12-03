@@ -20,4 +20,10 @@ public enum AiRole
 
     /// <summary>Admin playground runs. Counted against the tenant budget, reported separately.</summary>
     Playground,
+
+    /// <summary>
+    /// The site's consultant chat (<c>POST /v1/assistant/{guestRef}/turns</c>, the conversation path). Never used on
+    /// the recommendations read path.
+    /// </summary>
+    Assistant,
 }
