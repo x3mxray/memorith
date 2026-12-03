@@ -2,7 +2,8 @@
   "name": "travel",
   "version": 1,
   "description": "A travel site: visitors plan trips to destinations and choose hotel options, often for a travel party. Facts are about who travels, their needs, past trips, dates, budget and flight constraints.",
-  "promptFragment": null,
+  "promptFragment": "travel.v1",
+  "extractionPrompt": "extraction.v3",
   "predicates": {
     "is": { "semantics": "state" },
     "prefers": { "semantics": "positive" },
@@ -18,7 +19,35 @@
     "budget": true,
     "sizes": false
   },
-  "preFilterPhrases": [],
+  "preFilterPhrases": [
+    "booking status",
+    "status of my booking",
+    "status of the booking",
+    "booking reference",
+    "booking number",
+    "booking confirmation",
+    "confirmation email",
+    "cancel my booking",
+    "cancelled booking",
+    "canceled booking",
+    "flight status",
+    "flight delayed",
+    "flight is delayed",
+    "flight was delayed",
+    "flight cancelled",
+    "flight canceled",
+    "flight is cancelled",
+    "flight was cancelled",
+    "refund",
+    "refund status",
+    "check-in time",
+    "check in time",
+    "online check-in",
+    "boarding pass",
+    "baggage allowance",
+    "lost luggage",
+    "lost baggage"
+  ],
   "itemKinds": [
     {
       "name": "destination",
@@ -29,7 +58,11 @@
       "attributes": [ "destinationId", "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub" ]
     }
   ],
-  "eventKindAliases": {},
+  "eventKindAliases": {
+    "BOOKING": "ORDER",
+    "ORDER_CHECKOUT": "ORDER",
+    "CONFIRM": "CHECKOUT"
+  },
   "factRules": {
     "family-party": {
       "match": { "subject": "travel_party", "values": [ "family" ] },

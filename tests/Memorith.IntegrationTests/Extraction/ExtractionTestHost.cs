@@ -262,7 +262,9 @@ internal sealed class ExtractionTestHost : IAsyncDisposable
         int source = 1,
         string sensitiveCategory = "none",
         string? expiresAt = null,
-        bool retracts = false) => new Dictionary<string, object?>
+        bool retracts = false,
+        string about = "self",
+        string? aboutRelation = null) => new Dictionary<string, object?>
         {
             ["source"] = source,
             ["type"] = type,
@@ -274,5 +276,7 @@ internal sealed class ExtractionTestHost : IAsyncDisposable
             ["sensitive_category"] = sensitiveCategory,
             ["expires_at"] = expiresAt,
             ["retracts"] = retracts,
+            ["about"] = about,
+            ["about_relation"] = aboutRelation,
         };
 }

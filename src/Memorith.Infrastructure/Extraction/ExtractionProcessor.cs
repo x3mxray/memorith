@@ -18,7 +18,7 @@ using Microsoft.Extensions.Options;
 namespace Memorith.Infrastructure.Extraction;
 
 /// <summary>
-/// Hook for an optional cheap classifier after the heuristic pre-filter (architecture Â§4.3 step 2). The default
+/// Hook for an optional cheap classifier after the heuristic pre-filter (architecture §4.3 step 2). The default
 /// lets everything through.
 /// </summary>
 public interface IExtractionClassifier
@@ -34,7 +34,7 @@ public sealed class NoOpExtractionClassifier : IExtractionClassifier
 }
 
 /// <summary>
-/// The Extraction Worker's logic for one closed batch (architecture Â§4.3): load the batch's pending text signals,
+/// The Extraction Worker's logic for one closed batch (architecture §4.3): load the batch's pending text signals,
 /// pre-filter, extract candidates with the <c>Extraction</c> role, apply the guards (sensitive categories,
 /// instructions, confidence), embed and search similar facts, decide by rules (the <c>Consolidation</c> role only
 /// for ambiguous cases), then run <see cref="FactWriteCycle"/> under the guest lock. Called by
@@ -150,7 +150,7 @@ public sealed partial class ExtractionProcessor(
             return ([], "guest_inactive");
         }
 
-        // Consent is checked again before extraction (Â§13): a recorded refusal stops it.
+        // Consent is checked again before extraction (§13): a recorded refusal stops it.
         var refused = await db.Consents.AnyAsync(
             c => c.GuestId == guestId && !c.Granted && (c.Purpose == ConsentPurpose.Personalization || c.Purpose == ConsentPurpose.Profiling),
             ct).ConfigureAwait(false);
@@ -192,9 +192,9 @@ public sealed partial class ExtractionProcessor(
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        var output = await extractor.ExtractAsync(tenantId, texts, [.. active.Take(Options.MaxContextFacts)], now, ct).ConfigureAwait(false);
+        var output = await extractor.ExtractAsync(tenantId, pack, texts, [.. active.Take(Options.MaxContextFacts)], now, ct).ConfigureAwait(false);
         telemetry.Candidates(output.Facts.Count);
-        var candidates = Guard(output.Facts, texts, now);
+        var candidates = Guard(output.Facts, texts, now, pack.AboutOthers);
 
         IReadOnlyList<Guid> changed = [];
         if (candidates.Count > 0)
@@ -225,17 +225,18 @@ public sealed partial class ExtractionProcessor(
     }
 
     /// <summary>
-    /// The guards (architecture Â§4.3 step 4): drops candidates that are malformed, in a sensitive category (by the
+    /// The guards (architecture §4.3 step 4): drops candidates that are malformed, in a sensitive category (by the
     /// model's own label or the keyword guard), read as an instruction, are below the confidence threshold or already
-    /// expired; merges duplicates within the batch and keeps at most <see cref="ExtractionOptions.MaxCandidatesPerBatch"/>.
+    /// expired, or are about someone else when the pack's policy is <see cref="AboutPolicy.Drop"/>; merges duplicates
+    /// within the batch and keeps at most <see cref="ExtractionOptions.MaxCandidatesPerBatch"/>.
     /// </summary>
-    internal List<FactCandidate> Guard(IReadOnlyList<ExtractedFact> facts, IReadOnlyList<ShopperText> texts, DateTimeOffset now)
+    internal List<FactCandidate> Guard(IReadOnlyList<ExtractedFact> facts, IReadOnlyList<ShopperText> texts, DateTimeOffset now, AboutPolicy aboutOthers)
     {
         var bySource = texts.ToDictionary(t => t.Number);
         var accepted = new List<FactCandidate>();
         foreach (var fact in facts)
         {
-            var reason = Check(fact, bySource, now, out var candidate);
+            var reason = Check(fact, bySource, now, aboutOthers, out var candidate);
             if (reason is not null)
             {
                 telemetry.Filtered(reason);
@@ -244,7 +245,9 @@ public sealed partial class ExtractionProcessor(
 
             // The same fact from two texts of the batch: one candidate with both signals as evidence.
             var index = accepted.FindIndex(c => c.Subject == candidate!.Subject && c.Predicate == candidate.Predicate
-                && c.Retracts == candidate.Retracts && FactDecisionRules.SameValue(c.Value, candidate.Value));
+                && c.Retracts == candidate.Retracts && c.About == candidate.About
+                && string.Equals(c.AboutRelation, candidate.AboutRelation, StringComparison.Ordinal)
+                && FactDecisionRules.SameValue(c.Value, candidate.Value));
             if (index >= 0)
             {
                 var existing = accepted[index];
@@ -273,20 +276,22 @@ public sealed partial class ExtractionProcessor(
     }
 
     /// <summary>One candidate through the guards: the rejection reason (telemetry tag), or null with the candidate.</summary>
-    internal string? Check(ExtractedFact fact, Dictionary<int, ShopperText> bySource, DateTimeOffset now, out FactCandidate? candidate)
+    internal string? Check(ExtractedFact fact, Dictionary<int, ShopperText> bySource, DateTimeOffset now, AboutPolicy aboutOthers, out FactCandidate? candidate)
     {
         candidate = null;
         if (!bySource.TryGetValue(fact.Source, out var source)
             || string.IsNullOrWhiteSpace(fact.Type) || !Types.TryGetValue(fact.Type.Trim(), out var type)
             || string.IsNullOrWhiteSpace(fact.Subject) || string.IsNullOrWhiteSpace(fact.Predicate)
-            || string.IsNullOrWhiteSpace(fact.Value) || string.IsNullOrWhiteSpace(fact.Text))
+            || string.IsNullOrWhiteSpace(fact.Value) || string.IsNullOrWhiteSpace(fact.Text)
+            || ParseAbout(fact.About) is not { } about)
         {
             return "invalid";
         }
 
         var label = fact.SensitiveCategory?.Trim();
         if ((!string.IsNullOrEmpty(label) && !string.Equals(label, "none", StringComparison.OrdinalIgnoreCase))
-            || SensitiveCategories.Detect(fact.Text, fact.Subject, fact.Predicate, fact.Value) is not null)
+            || SensitiveCategories.Detect(fact.Text, fact.Subject, fact.Predicate, fact.Value) is not null
+            || (fact.AboutRelation is not null && SensitiveCategories.Detect(fact.AboutRelation) is not null))
         {
             return "sensitive";
         }
@@ -299,6 +304,11 @@ public sealed partial class ExtractionProcessor(
         if (double.IsNaN(fact.Confidence) || fact.Confidence < Options.MinConfidence)
         {
             return "below_threshold";
+        }
+
+        if (about != FactAbout.Self && aboutOthers == AboutPolicy.Drop)
+        {
+            return "about_others";
         }
 
         DateTimeOffset? expiresAt = null;
@@ -331,7 +341,7 @@ public sealed partial class ExtractionProcessor(
                 Math.Min(fact.Confidence, 1.0),
                 expiresAt,
                 fact.Retracts,
-                [source.SignalId]);
+                [source.SignalId]).WithAbout(about, fact.AboutRelation);
             return null;
         }
         catch (ArgumentException)
@@ -383,6 +393,18 @@ public sealed partial class ExtractionProcessor(
 
         return plan;
     }
+
+    /// <summary>
+    /// Who an extracted fact is about. Prompts before <c>extraction.v3</c> do not say (null): the guest. An unknown
+    /// value makes the fact invalid.
+    /// </summary>
+    internal static FactAbout? ParseAbout(string? about) => about?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "self" => FactAbout.Self,
+        "companion" => FactAbout.Companion,
+        "other" => FactAbout.Other,
+        _ => null,
+    };
 
     private static string? TextOf(string payload)
     {

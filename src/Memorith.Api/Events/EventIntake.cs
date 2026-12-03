@@ -36,8 +36,20 @@ internal sealed class EventIntake(
     public const string ReasonNoConsent = "no_consent";
     public const string ReasonGuestErased = "guest_erased";
 
-    public async Task<EventsAcceptedResponse> IngestAsync(Guid tenantId, IReadOnlyList<EventRequest> events, CancellationToken cancellationToken)
+    /// <param name="tenantId">The caller's tenant.</param>
+    /// <param name="events">The validated events.</param>
+    /// <param name="kinds">Each event's signal kind, resolved by <see cref="EventKinds.Resolve"/> (aliases applied).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    public async Task<EventsAcceptedResponse> IngestAsync(
+        Guid tenantId, IReadOnlyList<EventRequest> events, IReadOnlyList<SignalKind> kinds, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(kinds);
+        if (kinds.Count != events.Count)
+        {
+            throw new ArgumentException("One kind per event is needed.", nameof(kinds));
+        }
+
         using var activity = EventsTelemetry.ActivitySource.StartActivity("events.ingest");
         activity?.SetTag("memorith.tenant_id", tenantId);
         activity?.SetTag("memorith.events.count", events.Count);
@@ -45,7 +57,7 @@ internal sealed class EventIntake(
 
         var receivedAt = clock.GetUtcNow();
         var results = new EventResult?[events.Count];
-        var admitted = new List<(int Index, EventRequest Event)>(events.Count);
+        var admitted = new List<(int Index, EventRequest Event, SignalKind Kind)>(events.Count);
         for (var i = 0; i < events.Count; i++)
         {
             var e = events[i];
@@ -54,7 +66,7 @@ internal sealed class EventIntake(
                 cancellationToken).ConfigureAwait(false);
             if (granted)
             {
-                admitted.Add((i, e));
+                admitted.Add((i, e, kinds[i]));
             }
             else
             {
@@ -79,7 +91,7 @@ internal sealed class EventIntake(
         var final = results.Select(r => r!).ToList();
         for (var i = 0; i < final.Count; i++)
         {
-            telemetry.Record(events[i].Kind!.Value, final[i].Outcome, final[i].Reason);
+            telemetry.Record(kinds[i], final[i].Outcome, final[i].Reason);
         }
 
         var response = new EventsAcceptedResponse(
@@ -95,7 +107,7 @@ internal sealed class EventIntake(
 
     private async Task<List<(int Index, EventResult Result)>> StoreAsync(
         Guid tenantId,
-        List<(int Index, EventRequest Event)> admitted,
+        List<(int Index, EventRequest Event, SignalKind Kind)> admitted,
         DateTimeOffset receivedAt,
         CancellationToken cancellationToken)
     {
@@ -112,7 +124,7 @@ internal sealed class EventIntake(
 
         var results = new List<(int, EventResult)>(admitted.Count);
         var resolved = new Dictionary<(IdentityKind, string), GuestResolution>();
-        foreach (var (index, e) in admitted)
+        foreach (var (index, e, kind) in admitted)
         {
             var refKind = EventRequest.ToIdentityKind(e.GuestRefKind);
             var guestRef = e.GuestRef!.Trim();
@@ -132,7 +144,7 @@ internal sealed class EventIntake(
                 Guid.CreateVersion7(receivedAt),
                 tenantId,
                 guest.GuestId,
-                EventRequest.ToSignalKind(e.Kind!.Value),
+                kind,
                 e.EventId!,
                 Source,
                 BuildPayload(e),

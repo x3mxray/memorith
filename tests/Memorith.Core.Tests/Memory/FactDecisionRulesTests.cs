@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Memorith.Core.Memory;
+using Memorith.Core.Verticals;
 using Memorith.TestKit.Verticals;
 using Shouldly;
 
@@ -128,6 +129,70 @@ public class FactDecisionRulesTests
         Decide(Candidate("shoe_size", "is", "eu 43"), [old], [new SimilarFact(old, 1.0)]).Action.ShouldBe(FactAction.Add);
     }
 
+    [Fact]
+    public void A_companion_fact_does_not_supersede_the_guests_own()
+    {
+        // "I am vegan" and "my husband is vegetarian": both "diet is ...", with "is" single-valued.
+        var own = Active("diet", "is", "vegan");
+
+        var decision = Decide(Candidate("diet", "is", "vegetarian").WithAbout(FactAbout.Companion, "husband"), [own], [new SimilarFact(own, 0.9)]);
+
+        decision.Action.ShouldBe(FactAction.Add);
+        decision.Reason.ShouldBe("new", "a neighbour about someone else is not ambiguous either");
+    }
+
+    [Fact]
+    public void A_new_value_for_the_same_companion_supersedes_it()
+    {
+        var husband = Active("diet", "is", "vegetarian", FactAbout.Companion, "husband");
+        var own = Active("diet", "is", "vegan");
+
+        var decision = Decide(Candidate("diet", "is", "pescatarian").WithAbout(FactAbout.Companion, "husband"), [own, husband]);
+
+        decision.Action.ShouldBe(FactAction.Update);
+        decision.Target.ShouldBe(husband);
+    }
+
+    [Fact]
+    public void Different_relations_are_different_people_and_an_unnamed_one_may_be_anyone()
+    {
+        var son = Active("child_age", "is", "5", FactAbout.Companion, "son");
+
+        Decide(Candidate("child_age", "is", "8").WithAbout(FactAbout.Companion, "daughter"), [son]).Action.ShouldBe(FactAction.Add);
+        Decide(Candidate("child_age", "is", "6").WithAbout(FactAbout.Companion, null), [son]).Action.ShouldBe(FactAction.Update);
+        Decide(Candidate("child_age", "is", "6").WithAbout(FactAbout.Companion, " Son "), [son]).Target.ShouldBe(son);
+    }
+
+    [Fact]
+    public void A_retraction_deletes_only_the_fact_about_that_person()
+    {
+        var husband = Active("diet", "is", "vegetarian", FactAbout.Companion, "husband");
+        var own = Active("diet", "is", "vegetarian");
+
+        var decision = Decide(Candidate("diet", "is", "vegetarian", retracts: true).WithAbout(FactAbout.Companion, "husband"), [own, husband]);
+
+        decision.Action.ShouldBe(FactAction.Delete);
+        decision.Target.ShouldBe(husband);
+        Decide(Candidate("diet", "is", "vegetarian", retracts: true), [husband]).Reason.ShouldBe("retraction_no_match", "the guest's own was never stored");
+    }
+
+    [Fact]
+    public void A_fact_about_the_guest_ignores_facts_about_others()
+    {
+        var wife = Active("fragrance_note", "prefers", "rose", FactAbout.Other, "wife");
+
+        Decide(Candidate("fragrance_note", "prefers", "rose"), [wife], [new SimilarFact(wife, 0.99)]).Action.ShouldBe(FactAction.Add);
+        Decide(Candidate("fragrance_note", "avoids", "rose"), [wife]).Action.ShouldBe(FactAction.Add, "not a contradiction: a different person");
+    }
+
+    [Fact]
+    public void The_relation_is_normalized_and_dropped_for_the_guest()
+    {
+        Candidate("diet", "is", "vegan").WithAbout(FactAbout.Companion, "  Husband ").AboutRelation.ShouldBe("husband");
+        Candidate("diet", "is", "vegan").WithAbout(FactAbout.Self, "husband").AboutRelation.ShouldBeNull();
+        Candidate("diet", "is", "vegan").About.ShouldBe(FactAbout.Self);
+    }
+
     [Theory]
     [InlineData("\"Nike\"", "\" nike \"", true)]
     [InlineData("{\"eu\": 43}", "{\"eu\":43}", true)]
@@ -151,11 +216,12 @@ public class FactDecisionRulesTests
     private static FactCandidate Candidate(string subject, string predicate, string value, bool retracts = false) =>
         FactCandidate.Create(FactType.Preference, subject, predicate, Json(value), $"{subject} {predicate} {value}", 0.9, retracts: retracts);
 
-    private static MemoryFact Active(string subject, string predicate, string value)
+    private static MemoryFact Active(string subject, string predicate, string value, FactAbout about = FactAbout.Self, string? relation = null)
     {
         var fact = MemoryFact.CreateCandidate(
             Guid.CreateVersion7(), Tenant, Guest, FactType.Preference, subject, predicate, Json(value), $"{subject} {predicate} {value}", 0.8,
             FactSource.Extraction, T0);
+        fact.SetAbout(about, relation);
         fact.Validate(T0);
         fact.Activate(T0);
         return fact;

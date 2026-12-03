@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Memory;
 
@@ -32,6 +33,46 @@ public sealed record FactCandidate(
     bool Retracts,
     IReadOnlyList<Guid> SignalIds)
 {
+    /// <summary>
+    /// Who the fact is about (<c>memory_fact.about</c>): the guest, a companion, or someone else. Part of the fact's
+    /// identity: "I am vegan" and "my husband is vegetarian" are both <c>diet is ...</c> but different facts.
+    /// </summary>
+    public FactAbout About { get; init; } = FactAbout.Self;
+
+    /// <summary>The relation of the person the fact is about (<c>partner</c>, <c>child</c>); always null for the guest.</summary>
+    public string? AboutRelation { get; init; }
+
+    /// <summary>Longest relation stored (<c>memory_fact.about_relation</c>).</summary>
+    public const int MaxAboutRelationLength = 64;
+
+    /// <summary>A copy about <paramref name="about"/>, with the relation trimmed, lower case and dropped for the guest.</summary>
+    public FactCandidate WithAbout(FactAbout about, string? relation) => this with
+    {
+        About = about,
+        AboutRelation = about == FactAbout.Self || string.IsNullOrWhiteSpace(relation)
+            ? null
+            : Truncate(relation.Trim().ToLower(CultureInfo.InvariantCulture), MaxAboutRelationLength),
+    };
+
+    /// <summary>
+    /// Whether <paramref name="fact"/> is about the same person as this candidate: the same <see cref="About"/>, and
+    /// for someone other than the guest, the same relation when both name one ("partner" and an unnamed companion
+    /// may be the same person; "son" and "daughter" are not).
+    /// </summary>
+    public bool SameAbout(MemoryFact fact)
+    {
+        ArgumentNullException.ThrowIfNull(fact);
+        if (fact.About != About)
+        {
+            return false;
+        }
+
+        return About == FactAbout.Self
+            || fact.AboutRelation is null
+            || AboutRelation is null
+            || string.Equals(fact.AboutRelation, AboutRelation, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Longest subject stored (<c>memory_fact.subject</c>).</summary>
     public const int MaxSubjectLength = 128;
 

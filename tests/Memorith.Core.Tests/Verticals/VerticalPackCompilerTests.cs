@@ -183,7 +183,7 @@ public class VerticalPackCompilerTests
         Should.Throw<VerticalPackException>(() => TestVerticals.FromJson(Patch(Pack(), patch), "demo")).Errors.ShouldBe([error]);
 
     [Fact]
-    public void A_missing_prompt_fragment_fails_when_prompts_are_checked()
+    public void A_missing_prompt_fragment_or_extraction_prompt_fails_when_prompts_are_checked()
     {
         var definition = new VerticalPackDefinition
         {
@@ -195,9 +195,15 @@ public class VerticalPackCompilerTests
             ItemKinds = [new ItemKindOptions { Name = "product" }],
         };
 
-        VerticalPackCompiler.Compile(definition, promptExists: null).PromptFragment.ShouldBe("demo.v9");
-        Should.Throw<VerticalPackException>(() => VerticalPackCompiler.Compile(definition, promptExists: _ => false))
-            .Errors.ShouldBe(["promptFragment 'demo.v9' is not an embedded prompt."]);
+        var pack = VerticalPackCompiler.Compile(definition);
+        pack.PromptFragment.ShouldBe("demo.v9");
+        pack.ExtractionPrompt.ShouldBe(VerticalPackCompiler.DefaultExtractionPrompt);
+        Should.Throw<VerticalPackException>(() => VerticalPackCompiler.Compile(definition, fragmentExists: _ => false, promptExists: _ => true))
+            .Errors.ShouldBe(["promptFragment 'demo.v9' is not an embedded prompt fragment."]);
+
+        definition.ExtractionPrompt = "extraction.v9";
+        Should.Throw<VerticalPackException>(() => VerticalPackCompiler.Compile(definition, fragmentExists: _ => true, promptExists: v => v != "extraction.v9"))
+            .Errors.ShouldBe(["extractionPrompt 'extraction.v9' is not an embedded prompt."]);
     }
 
     private static string Pack(string? predicates = null, string? kinds = null, string? aliases = null, string? rules = null) => $$"""

@@ -251,6 +251,7 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
 
         // Candidate → Validated → Active: the guards (sensitive categories, confidence, instructions) ran before
         // the candidate reached the write cycle; only candidates that passed them are planned.
+        fact.SetAbout(c.About, c.AboutRelation);
         fact.SetEmbedding(item.Embedding, now);
         fact.Validate(now);
         fact.Activate(now);

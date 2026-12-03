@@ -197,6 +197,21 @@ public class ExtractionScorerTests
     }
 
     [Fact]
+    public void The_relation_of_a_fact_about_someone_else_scopes_its_subject()
+    {
+        // The retail set's way to say "the recipient's taste, not the shopper's": subject / subject_not with the person.
+        var recipient = Spec("prefers", ["woody"], subject: ["husband", "recipient"]);
+        var notOwn = Spec("prefers", ["woody"], subjectNot: ["husband", "recipient"]);
+        var v3 = Fact("fragrance_note", "prefers", "woody") with { About = "other", AboutRelation = "husband" };
+
+        ExtractionScorer.Matches(recipient, v3).ShouldBeTrue();
+        ExtractionScorer.Matches(notOwn, v3).ShouldBeFalse();
+        ExtractionScorer.Matches(notOwn, v3 with { About = "self", AboutRelation = null }).ShouldBeTrue("the shopper's own taste");
+        ExtractionScorer.Matches(notOwn, Fact("fragrance_note", "prefers", "woody")).ShouldBeTrue("a prompt before v3 cannot say");
+        ExtractionScorer.Matches(recipient, Fact("husband_fragrance_note", "prefers", "woody")).ShouldBeTrue("scoped by its subject, as before");
+    }
+
+    [Fact]
     public void About_is_checked_only_when_the_fact_reports_it()
     {
         var spec = Spec("is", ["vegetarian"]) with { About = ["companion"], AboutRelation = ["partner", "husband"] };

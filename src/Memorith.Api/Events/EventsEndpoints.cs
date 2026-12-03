@@ -1,6 +1,7 @@
 using Memorith.Api.Authentication;
 using Memorith.Api.RateLimiting;
 using Memorith.Core.Access;
+using Memorith.Core.Verticals;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -64,16 +65,19 @@ public static class EventsEndpoints
         HttpContext http,
         EventIntake intake,
         IOptions<EventsOptions> options,
+        IVerticalPackProvider packs,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var errors = EventValidator.Validate(batch, options.Value.MaxBatchSize, clock.GetUtcNow());
+        // The tenant's pack may define kind aliases (BOOKING → ORDER), so kinds are resolved per tenant.
+        var tenantId = http.User.GetTenantId();
+        var errors = EventValidator.Validate(batch, options.Value.MaxBatchSize, clock.GetUtcNow(), packs.Get(tenantId), out var kinds);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var response = await intake.IngestAsync(http.User.GetTenantId(), batch.Events, cancellationToken).ConfigureAwait(false);
+        var response = await intake.IngestAsync(tenantId, batch.Events, kinds, cancellationToken).ConfigureAwait(false);
         return TypedResults.Accepted((string?)null, response);
     }
 }

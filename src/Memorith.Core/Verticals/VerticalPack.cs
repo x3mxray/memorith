@@ -15,6 +15,7 @@ public sealed class VerticalPack
         int version,
         string? description,
         string? promptFragment,
+        string extractionPrompt,
         PredicateVocabulary predicates,
         AboutPolicy aboutOthers,
         PackFeatures features,
@@ -29,6 +30,7 @@ public sealed class VerticalPack
         Version = version;
         Description = description;
         PromptFragment = promptFragment;
+        ExtractionPrompt = extractionPrompt;
         Predicates = predicates;
         AboutOthers = aboutOthers;
         Features = features;
@@ -49,10 +51,18 @@ public sealed class VerticalPack
     public string? Description { get; }
 
     /// <summary>
-    /// The prompt fragment's version name (e.g. <c>travel.v1</c>), inserted into the extraction template from
-    /// <c>extraction.v3</c> (T3c.2). Null until the pack has one.
+    /// The prompt fragment's version name (e.g. <c>travel.v1</c>, the file <c>Ai/Prompts/verticals/travel.v1.md</c>),
+    /// inserted into the extraction template from <c>extraction.v3</c> on. Null for a pack whose extraction prompt
+    /// takes no fragment (<c>extraction.v2</c> and earlier).
     /// </summary>
     public string? PromptFragment { get; }
+
+    /// <summary>
+    /// The extraction prompt version the pack's tenants use (default <see cref="VerticalPackCompiler.DefaultExtractionPrompt"/>).
+    /// A per-pack setting, so a pack can move to a new prompt (or back) by configuration. The audit actor records it
+    /// with the fragment: <c>{model}/extraction.v3+travel.v1</c>.
+    /// </summary>
+    public string ExtractionPrompt { get; }
 
     /// <summary>The allowed predicates and what each means.</summary>
     public PredicateVocabulary Predicates { get; }

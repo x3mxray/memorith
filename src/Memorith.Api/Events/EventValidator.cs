@@ -1,5 +1,7 @@
 using System.Globalization;
 using Memorith.Core.Intake;
+using Memorith.Core.Signals;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Api.Events;
 
@@ -12,8 +14,15 @@ internal static class EventValidator
     public const int MaxTextLength = 16_000;
     public static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
 
-    public static Dictionary<string, string[]> Validate(EventBatch? batch, int maxBatchSize, DateTimeOffset now)
+    /// <summary>
+    /// Validates <paramref name="batch"/> and resolves each event's kind with the tenant's <paramref name="pack"/>
+    /// (<see cref="EventKinds.Resolve"/>); <paramref name="kinds"/> has one entry per event when there are no errors.
+    /// </summary>
+    public static Dictionary<string, string[]> Validate(
+        EventBatch? batch, int maxBatchSize, DateTimeOffset now, VerticalPack pack, out IReadOnlyList<SignalKind> kinds)
     {
+        ArgumentNullException.ThrowIfNull(pack);
+        kinds = [];
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (batch is null || batch.Events.Count == 0)
         {
@@ -27,6 +36,7 @@ internal static class EventValidator
             return errors;
         }
 
+        var resolved = new SignalKind[batch.Events.Count];
         for (var i = 0; i < batch.Events.Count; i++)
         {
             var e = batch.Events[i];
@@ -42,9 +52,20 @@ internal static class EventValidator
                 Add("eventId", $"At most {MaxEventIdLength} characters.");
             }
 
-            if (e.Kind is null)
+            SignalKind? kind = null;
+            if (string.IsNullOrWhiteSpace(e.Kind))
             {
                 Add("kind", "Required.");
+            }
+            else if (EventKinds.Resolve(e.Kind, pack) is { } known)
+            {
+                kind = known;
+                resolved[i] = known;
+            }
+            else
+            {
+                var aliases = pack.EventKindAliases.Count == 0 ? string.Empty : $", or an alias: {string.Join(", ", pack.EventKindAliases.Keys.Order(StringComparer.Ordinal))}";
+                Add("kind", $"Unknown kind '{Shorten(e.Kind)}'; expected {string.Join(", ", EventKinds.BuiltInNames)}{aliases}.");
             }
 
             if (string.IsNullOrWhiteSpace(e.GuestRef))
@@ -60,9 +81,9 @@ internal static class EventValidator
                 Add("guestRef", "Must not be an email address; send the email in 'email' instead (only its hash is stored).");
             }
 
-            if (e.Kind is EventKind.Chat or EventKind.Review && string.IsNullOrWhiteSpace(e.Text))
+            if (kind is { } k && EventKinds.IsText(k) && string.IsNullOrWhiteSpace(e.Text))
             {
-                Add("text", "Required for CHAT and REVIEW events.");
+                Add("text", $"Required for {EventKinds.Name(k)} events.");
             }
             else if (e.Text is { Length: > MaxTextLength })
             {
@@ -85,6 +106,14 @@ internal static class EventValidator
             }
         }
 
+        if (errors.Count == 0)
+        {
+            kinds = resolved;
+        }
+
         return errors;
     }
+
+    // The kind is echoed in the error; a long one is cut so the response stays small.
+    private static string Shorten(string value) => value.Length <= 64 ? value : value[..64] + "...";
 }

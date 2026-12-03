@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Memorith.Core.Signals;
 
 namespace Memorith.Api.Events;
 
@@ -37,28 +38,16 @@ public sealed class EventsTelemetry
 
     internal void RecordBatch(int size) => _batchSize.Record(size);
 
-    internal void Record(EventKind kind, EventOutcome outcome, string? reason)
+    internal void Record(SignalKind kind, EventOutcome outcome, string? reason)
     {
-        var kindTag = new KeyValuePair<string, object?>("kind", KindTag(kind));
+        // The resolved kind (an alias such as BOOKING is counted as ORDER), so the tag set stays small.
+        var kindTag = new KeyValuePair<string, object?>("kind", EventKinds.Name(kind));
         _received.Add(1, kindTag, new KeyValuePair<string, object?>("outcome", OutcomeTag(outcome)));
         if (outcome == EventOutcome.Dropped)
         {
             _dropped.Add(1, kindTag, new KeyValuePair<string, object?>("reason", reason));
         }
     }
-
-    private static string KindTag(EventKind kind) => kind switch
-    {
-        EventKind.View => "VIEW",
-        EventKind.Add => "ADD",
-        EventKind.Checkout => "CHECKOUT",
-        EventKind.Search => "SEARCH",
-        EventKind.Identity => "IDENTITY",
-        EventKind.Order => "ORDER",
-        EventKind.Chat => "CHAT",
-        EventKind.Review => "REVIEW",
-        _ => "UNKNOWN",
-    };
 
     private static string OutcomeTag(EventOutcome outcome) => outcome switch
     {

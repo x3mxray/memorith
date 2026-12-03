@@ -194,9 +194,13 @@ internal static class ExtractionReport
                 violations = r.Score.ViolationDetails,
                 missing = r.Score.Missing,
                 spurious = r.Score.Spurious,
-                added = r.Outcome.Added.Select(f => new { f.Type, f.Subject, f.Predicate, f.Value, f.Text, f.Expires }),
+                added = r.Outcome.Added.Select(f => new { f.Type, f.Subject, f.Predicate, f.Value, f.Text, f.Expires, f.About, f.AboutRelation }),
                 removed = r.Outcome.RemovedIds,
                 candidates = r.Outcome.Candidates.Count,
+
+                // The model's own answer (before the guards), kept for the cases that were not perfect so a miss can be
+                // explained without another paid run.
+                raw = r.Score.Perfect ? null : r.Outcome.Candidates,
                 filtered = r.Outcome.Filtered,
                 decisions = r.Outcome.Decisions,
                 preFiltered = r.Outcome.PreFiltered,

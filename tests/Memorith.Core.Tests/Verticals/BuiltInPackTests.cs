@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Memorith.Core.Memory;
 using Memorith.Core.Recommendations;
+using Memorith.Core.Signals;
 using Memorith.Core.Verticals;
 using Memorith.TestKit.Verticals;
 using Shouldly;
@@ -97,6 +98,38 @@ public class BuiltInPackTests
         ExtractionPreFilter.IsWorthExtracting(text, TestVerticals.Retail.PreFilterPhrases).ShouldBeTrue();
         ExtractionPreFilter.IsWorthExtracting(text, ["booking status"]).ShouldBeFalse();
         ExtractionPreFilter.IsWorthExtracting("What is my booking status? I love beach resorts", ["booking status"]).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("What's the status of my booking? The reference is SKW4821.")]
+    [InlineData("My flight is delayed by three hours, what are my options?")]
+    [InlineData("When will I get the refund for the cancelled hotel?")]
+    [InlineData("Can you resend my booking confirmation email?")]
+    [InlineData("What is the check-in time at the hotel?")]
+    [InlineData("Where can I download the boarding pass?")]
+    public void Travel_service_status_talk_is_not_worth_extracting(string text)
+    {
+        ExtractionPreFilter.IsWorthExtracting(text, TestVerticals.Travel.PreFilterPhrases).ShouldBeFalse();
+        ExtractionPreFilter.IsWorthExtracting(text, []).ShouldBeTrue("only the pack's phrases skip it");
+    }
+
+    [Theory]
+    [InlineData("What's my booking status? Also, I love quiet beaches.")]
+    [InlineData("I want a hotel with a free refund policy and a kids' club.")]
+    [InlineData("This summer: me, my husband and two kids aged 5 and 8.")]
+    [InlineData("Is the room refundable?")]
+    public void Travel_texts_with_a_statement_still_reach_the_model(string text) =>
+        ExtractionPreFilter.IsWorthExtracting(text, TestVerticals.Travel.PreFilterPhrases).ShouldBeTrue();
+
+    [Fact]
+    public void The_travel_pack_maps_booking_events()
+    {
+        var aliases = TestVerticals.Travel.EventKindAliases;
+
+        aliases["BOOKING"].ShouldBe(SignalKind.Order);
+        aliases["order_checkout"].ShouldBe(SignalKind.Order, "aliases ignore case");
+        aliases["CONFIRM"].ShouldBe(SignalKind.Checkout);
+        TestVerticals.Retail.EventKindAliases.ShouldBeEmpty();
     }
 
     private static readonly Regex OldOrderStatusPattern = new(
