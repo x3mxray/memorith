@@ -378,7 +378,7 @@ public sealed class RecommendationsApiTests(RecommendationsApiFixture fixture) :
         }
     }
 
-    /// <summary>The read path never calls a chat model (CLAUDE.md: no LLM on the read path), whatever the slot settings.</summary>
+    /// <summary>The read path never calls a chat model (ADR-0011: no LLM on the read path), whatever the slot settings.</summary>
     private void NoChatCalls()
     {
         foreach (var role in Enum.GetValues<AiRole>().Where(r => r != AiRole.Embedding))

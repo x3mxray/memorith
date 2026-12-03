@@ -2,7 +2,7 @@
 
   <!--
     BenchmarkDotNet (MIT) benchmarks of the recommendation engine without I/O. Run manually in Release, never in CI
-    (command in CLAUDE.md). Not a test project, so `dotnet test` skips it.
+    (command in README.md). Not a test project, so `dotnet test` skips it.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

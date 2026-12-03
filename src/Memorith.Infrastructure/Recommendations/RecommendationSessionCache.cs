@@ -251,7 +251,7 @@ public sealed partial class RecommendationSessionCache(
             ContextSku = state.RelatedContext,
             Profile = state.Profile,
             Settings = slotSettings,
-            // The read path never calls an LLM (CLAUDE.md, ADR-0011): rerank only runs during warm-up (T3.6).
+            // The read path never calls an LLM (ADR-0011): rerank only runs during warm-up (T3.6).
             Rerank = state.Mode == SessionComputeMode.Inline ? false : null,
         };
 

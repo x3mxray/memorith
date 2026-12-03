@@ -4,7 +4,7 @@ Memorith is a self-hosted, permissively licensed visitor-memory and recommendati
 
 - Architecture: [docs/architecture/solution-architecture.md](docs/architecture/solution-architecture.md)
 - Decisions: [docs/adr/](docs/adr/)
-- Implementation plan: [docs/implementation/agent-plan.md](docs/implementation/agent-plan.md)
+- Phases and exit criteria: [docs/project-plan.md](docs/project-plan.md)
 - Demo (travel, SitecoreAI Skywings site): [docs/demo/travel-skywings.md](docs/demo/travel-skywings.md)
 
 ## Prerequisites
@@ -24,6 +24,40 @@ dotnet --version
 dotnet build Memorith.slnx     # warnings are errors
 dotnet test Memorith.slnx      # integration tests need Docker running
 ```
+
+Tests use xUnit v3 on Microsoft.Testing.Platform, so filter with `--filter-class` / `--filter-method` / `--filter-query`:
+
+```bash
+dotnet test --project tests/Memorith.Core.Tests --filter-class "*WriteCycle*"
+```
+
+## Developer commands
+
+The commands below that touch the database need `ConnectionStrings__memorith` (copy it from a resource's environment in the Aspire dashboard).
+
+```bash
+# Database
+dotnet run --project src/Memorith.Workers -- migrate                     # apply the EF Core migrations and exit
+dotnet ef migrations add <Name> --project src/Memorith.Infrastructure    # new migration (design-time factory, no startup project needed)
+dotnet run --project src/Memorith.Admin -- migrate                       # apply the admin identity migrations (schema admin_identity) and exit
+dotnet ef migrations add <Name> --project src/Memorith.Admin --context AdminIdentityDbContext --output-dir Identity/Migrations
+
+# Tenants, keys and data
+dotnet run --project src/Memorith.Workers -- create-api-key --tenant <name> --name <client> [--scope events:write|memory:read|memory:write]...   # printed once; creates the tenant if new
+dotnet run --project src/Memorith.Workers -- sync-catalog --tenant <name>          # one catalog sync now, print counts, exit
+dotnet run --project src/Memorith.Workers -- compute-reco-data [--tenant <name>]   # recompute co_purchase + popular_items once
+
+# LLM evaluation (real model calls, costs cents; never in CI)
+dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction
+dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano [--prompt extraction.v1] [--cases "frag-*"] --verbose
+
+# Recommendation engine benchmarks (manual, never in CI)
+dotnet run -c Release --project tests/Memorith.Recommendations.Benchmarks -- --filter "*"
+```
+
+`Memorith.Evaluation` has its own user-secrets store for the model key: `dotnet user-secrets set "Ai:Providers:openai:ApiKey" <key> --project tests/Memorith.Evaluation` (or the environment variable `Ai__Providers__openai__ApiKey`). The golden-set format is described in [tests/Memorith.Evaluation/golden/extraction/README.md](tests/Memorith.Evaluation/golden/extraction/README.md).
+
+The scheduled catalog sync is the CatalogSync worker role: set `Catalog__Sync__Enabled=true` and `Catalog__Sync__Tenant=<name>` on the Workers (interval `Catalog:Sync:Interval`, default 1 h).
 
 ## License check
 
@@ -134,6 +168,8 @@ src/     application projects (AppHost, Api, Workers, Admin, Core, Infrastructur
 tests/   unit, integration, admin and evaluation projects, plus the shared TestKit
 docs/    architecture, ADRs, plans and diagrams
 ```
+
+`CLAUDE.md` (AI-agent guidance) and `docs/implementation/agent-plan.md` (the task-by-task implementation plan) are kept locally and are not in the repository (see `.gitignore`).
 
 ## License
 

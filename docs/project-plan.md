@@ -46,7 +46,7 @@ Effort figures are rough estimates in team-weeks. They will be refined after arc
 - ServiceDefaults (OpenTelemetry, health checks, resilience).
 - An EF Core model with migrations for the core tables, Wolverine wired up with the Postgres transport, and HybridCache with the Postgres UNLOGGED L2.
 - CI: build, tests, the license scan from [ADR-0008](adr/0008-license-guardrail.md), and a container build.
-- `CLAUDE.md` and a developer README.
+- A developer README.
 
 **Exit criterion:** `dotnet run --project src/Memorith.AppHost` starts the whole stack on the Windows dev machine, and `/health/ready` is green.
 

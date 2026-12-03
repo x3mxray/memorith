@@ -38,7 +38,6 @@ Memorith is a self-hosted, permissively licensed memory service for SitecoreAI s
 | [Solution architecture](architecture/solution-architecture.md) | Goals, components, vertical packs, memory model, data model, recommendations, integrations, API, deployment, scalability, privacy, risks |
 | [Travel demo (Skywings)](demo/travel-skywings.md) | The demo scenario (six acts), integration points, the Skywings content model, the installation runbook and the site changes. Original notes: [ai-memory-demo-context.md](ai-memory-demo-context.md) |
 | [LLM & recommendation cost analysis](llm-cost-analysis.md) | Model price comparison, monthly cost scenarios (100k / 1M / 3M guests), vertical sensitivity, and the reasoning behind lazy recommendations |
-| [Implementation plan for agents](implementation/agent-plan.md) | Step-by-step tasks (T0.1–T7.2, including P3c vertical packs and P4d travel demo) with dependencies, acceptance checks, blockers and parallel groups |
 | [Project plan](project-plan.md) | Phases P0–P7, deliverables, exit criteria, effort, dependencies, the critical path to the demo |
 | [ADRs](adr/) | One record per key decision (0001–0016; 0009 is superseded by 0011) |
 

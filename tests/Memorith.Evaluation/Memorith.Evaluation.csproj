@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- Real model keys for manual runs are kept in user-secrets for this project (see CLAUDE.md, Commands). -->
+    <!-- Real model keys for manual runs are kept in user-secrets for this project (see README.md, Developer commands). -->
     <UserSecretsId>memorith-evaluation-6f0c2b1e</UserSecretsId>
   </PropertyGroup>
 

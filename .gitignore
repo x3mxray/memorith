@@ -64,3 +64,6 @@ desktop.ini
 # --- Claude Code local state ---
 .claude/worktrees/
 .claude/settings.local.json
+# Agent guidance and the agent task plan are local only
+CLAUDE.md
+docs/implementation/agent-plan.md

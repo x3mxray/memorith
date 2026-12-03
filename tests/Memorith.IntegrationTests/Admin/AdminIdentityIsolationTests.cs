@@ -6,7 +6,7 @@ using Shouldly;
 namespace Memorith.IntegrationTests.Admin;
 
 /// <summary>
-/// Architecture rule (CLAUDE.md, ADR-0013): the admin identity store lives only in Memorith.Admin; the API, the workers
+/// Architecture rule (ADR-0013): the admin identity store lives only in Memorith.Admin; the API, the workers
 /// and the shared infrastructure they run on must not reference it.
 /// </summary>
 public class AdminIdentityIsolationTests

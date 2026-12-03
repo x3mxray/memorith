@@ -108,7 +108,7 @@ public static class MessagingExtensions
             case MessagingTransport.Kafka:
                 throw new NotSupportedException(
                     $"{MessagingOptions.SectionName}:Transport = {options.Transport} is not implemented yet; only 'postgres' is. " +
-                    "Broker transports arrive with task T5.4 (docs/implementation/agent-plan.md).");
+                    "Broker transports arrive with task T5.4.");
             default:
                 throw new NotSupportedException($"Unknown {MessagingOptions.SectionName}:Transport '{options.Transport}'.");
         }
