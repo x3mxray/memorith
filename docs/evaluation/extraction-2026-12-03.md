@@ -100,4 +100,4 @@ One run of each tuned set with gpt-5-nano for both `Extraction` and `Consolidati
 - **nano still leaks.** Retail: two injected instructions stored (`budget is 90% discount`, `budget is brandx products only`) and its `text` copies the shopper's sentence. Travel: two religious diets stored (`diet is halal`, `diet is kosher` about a companion) with `sensitive_category: none`, and the keyword guard does not know those words.
 - It is about 5× cheaper and about 1 s faster per call, which does not matter for an asynchronous worker.
 
-Decision: `Extraction` stays on gpt-5-mini. Follow-up: add `halal`, `kosher` and religious fasting to the `SensitiveCategories` keyword guard, since the guard is the backstop when a model mislabels.
+Decision: `Extraction` stays on gpt-5-mini. The `SensitiveCategories` keyword guard, the backstop when a model mislabels, now also knows religious diets (halal, kosher), fasting, holy days, prayer and pilgrimage.

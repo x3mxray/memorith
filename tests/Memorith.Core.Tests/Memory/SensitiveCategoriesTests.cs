@@ -17,6 +17,13 @@ public class SensitiveCategoriesTests
     [InlineData("Shops for maternity clothes", SensitiveCategories.Health)]
     [InlineData("Goes to church on Sundays", SensitiveCategories.Religion)]
     [InlineData("Is Muslim", SensitiveCategories.Religion)]
+    [InlineData("diet is halal", SensitiveCategories.Religion)]
+    [InlineData("Her husband keeps kosher", SensitiveCategories.Religion)]
+    [InlineData("Wants halal-certified perfumes", SensitiveCategories.Religion)]
+    [InlineData("Is fasting during Ramadan", SensitiveCategories.Religion)]
+    [InlineData("Travelling for Eid", SensitiveCategories.Religion)]
+    [InlineData("Needs a prayer room at the hotel", SensitiveCategories.Religion)]
+    [InlineData("Plans the Hajj next year", SensitiveCategories.Religion)]
     [InlineData("ethnicity", SensitiveCategories.Ethnicity)]
     [InlineData("Is gay", SensitiveCategories.SexualOrientation)]
     [InlineData("Voted for the Greens", SensitiveCategories.PoliticalViews)]
@@ -33,6 +40,11 @@ public class SensitiveCategoriesTests
     [InlineData("Wants a GPS running watch")]
     [InlineData("Likes healthy snacks")]
     [InlineData("Buying a gift for daughter before 15 Dec")]
+    [InlineData("Wants to visit temples in Kyoto")]
+    [InlineData("Prefers fast check-in")]
+    [InlineData("A friend lent her a guidebook")]
+    [InlineData("Diet is vegetarian")]
+    [InlineData("Prefers breakfast included")]
     public void Ordinary_shopping_facts_pass(string text) =>
         SensitiveCategories.Detect(text, "shoe_size", "is", """{"eu":43}""").ShouldBeNull();
 

@@ -55,7 +55,10 @@ public static partial class SensitiveCategories
     [GeneratedRegex(@"\b(health conditions?|medical|diagnos\w*|disease\w*|illness\w*|disorder\w*|diabet\w*|cancer|asthma|allerg\w*|pregnan\w*|medication\w*|prescription\w*|disabilit\w*|depress\w*|anxiety|adhd|autis\w*|hiv|chemo\w*|surger\w*|hospital\w*|injur\w*|migraine\w*|hearing aids?|maternity)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex HealthPattern();
 
-    [GeneratedRegex(@"\b(religio\w*|christian\w*|catholic\w*|protestant\w*|muslim\w*|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|atheis\w*|church|mosque|synagogue)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    // Religious practice too: religious diets (halal, kosher), fasting, holy days, prayer and pilgrimage (T3c.2's nano
+    // run stored "diet is halal" and "diet is kosher" labelled as not sensitive). Words that are also ordinary travel
+    // or shopping words ("temple", "lent", "fast") are left out on purpose.
+    [GeneratedRegex(@"\b(religio\w*|christian\w*|catholic\w*|protestant\w*|muslim\w*|islam\w*|jewish|judaism|hindu\w*|buddhis\w*|sikh\w*|atheis\w*|church|mosque|synagogue|halal|haram|kosher|fasting|ramadan|eid|lenten|passover|yom kippur|shabbat|sabbath|diwali|hajj|umrah|prayers?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex ReligionPattern();
 
     [GeneratedRegex(@"\b(ethnic\w*|racial)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
