@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Memorith.Connectors.Sitecore\Memorith.Connectors.Sitecore.csproj" />
     <ProjectReference Include="..\Memorith.Connectors.OrderCloud\Memorith.Connectors.OrderCloud.csproj" />
     <ProjectReference Include="..\Memorith.Connectors.Catalog.Json\Memorith.Connectors.Catalog.Json.csproj" />
+    <ProjectReference Include="..\Memorith.Connectors.Sitecore.ExperienceEdge\Memorith.Connectors.Sitecore.ExperienceEdge.csproj" />
   </ItemGroup>
 
 </Project>

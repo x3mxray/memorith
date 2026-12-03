@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Configuration binding and DI registration for the Catalog section. -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <!--
+      IHttpClientFactory, plus RemoveAllResilienceHandlers: the source does its own 429 backoff, so the standard
+      handler that ServiceDefaults adds to every client must not retry on top of it.
+    -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Memorith.Connectors.Sitecore.ExperienceEdge.Tests" />
+  </ItemGroup>
+
+</Project>

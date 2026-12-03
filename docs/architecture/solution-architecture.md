@@ -443,7 +443,7 @@ Data flow: [17-catalog-sync-dataflow.html](../diagrams/17-catalog-sync-dataflow.
 ```
 ICatalogSource
  ├─ JsonFileCatalogSource          (today: folder of JSON files, watched or scheduled)
- ├─ ExperienceEdgeCatalogSource    (T4d.3: Sitecore Experience Edge GraphQL, one query per item kind; travel: destinations, hotels)
+ ├─ ExperienceEdgeCatalogSource    (T4d.3: Sitecore Experience Edge Delivery GraphQL, one search per item kind; travel: destinations, hotels)
  └─ OrderCloudCatalogSource        (optional, retail, P6: Sitecore OrderCloud Products, PriceSchedules, Inventory + webhooks)
 IProductContentSource
  └─ ContentHubContentSource        (Sitecore Content Hub descriptions, attributes, images; or pre-merged in the JSON)
@@ -489,27 +489,31 @@ Example field map, **retail pack**: the first client feed, a flat JSON array of 
 }
 ```
 
-Example, **travel pack**: Skywings destinations and hotels from Experience Edge. The shape is illustrative; T4d.3 fixes the query and path syntax after checking the Edge docs:
+Example, **travel pack**: Skywings destinations and hotels from Experience Edge (T4d.3; the full file is `samples/verticals/travel/catalog.edge.settings.json`). The Edge source camel-cases Sitecore field names and unwraps `{ value }`, so the kinds' embedding fields and filterable attributes are the same as for the JSON fixture:
 
 ```jsonc
 "Catalog": {
   "Source": "edge",
   "Edge": {
+    // Secrets, never in a file: Catalog:Edge:ApiKey (sc_apikey header) or Catalog:Edge:ContextId.
+    "Language": "en",
+    "PageSize": 50,
     "Queries": [
-      { "Kind": "destination", "Template": "DestinationPage", "Root": "/sitecore/content/industry-verticals/skywings/home/Destinations" },
-      { "Kind": "hotel",       "Template": "Hotel",           "Root": "/sitecore/content/industry-verticals/skywings" }
+      { "Kind": "destination", "Root": "<Destinations item id>", "Template": "<destination template id>", "LinkLabelField": "Title",
+        "Links": [ { "Field": "Hotels", "Attribute": "destinationId" } ] },
+      { "Kind": "hotel", "Root": "<Data/Hotels item id>", "Template": "<hotel template id>", "LinkLabelField": "Title" }
     ]
   },
-  "FieldMap": { "Id": "id", "Name": "title.value", "Url": "url.path", "InStock": null },
-  // No FieldMap:Kind here: each Edge query names its kind (CatalogRecord.Kind).
+  // No FieldMap:Kind: each Edge query names its kind (CatalogRecord.Kind).
+  "FieldMap": { "Id": "id", "Kind": null, "Name": "title", "Description": "description", "Price": "priceFromUsd", "Url": "url", "Image": "image.src", "InStock": null /* others null */ },
+  "Ignore": [ "content", "hotels" ],
   "Kinds": {
     "destination": {
-      "FieldMap": { "Description": "shortDescription.value", "Categories": "label.value", "Price": "priceFromUsd.value" },
-      "Embedding": { "Fields": [ "name", "categories", "continent", "activities", "description" ] },
+      "FieldMap": { "Description": "shortDescription", "Categories": "label" },
+      "Embedding": { "Fields": [ "name", "categories", "continent", "country", "activities", "description" ] },
       "FilterableAttributes": [ "directFromDXB", "seasons", "familyFriendly", "romantic", "continent", "label" ]
     },
     "hotel": {
-      "FieldMap": { "Description": "description.value" },
       "Embedding": { "Fields": [ "name", "popularOptions", "description" ] },
       "FilterableAttributes": [ "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub", "destinationId" ]
     }
@@ -524,6 +528,17 @@ How the map is applied (`CatalogFieldMapper` in `Memorith.Core.Catalog`; `Embedd
 - **Normalization:** strings are trimmed, and nulls, empty strings, empty arrays and empty objects are dropped at every level. Numbers lose trailing zeros (`85.0` → `85`). `categories` is an array: a string is split only if `categories` is listed in `Split`.
 - **`content_hash`:** SHA-256 of canonical JSON (keys sorted ordinally at every level) over the SKU, the promoted fields and the attributes. Field order, whitespace and number formatting in the feed don't change it.
 - **`Json`:** `Path` (relative to the working directory), `Pattern` (several allowed, separated by `;`, for example `*.json;*.jsonl`) and `Recursive`. A file is either one JSON array, read incrementally so a large file is never loaded whole, or JSON Lines (`.jsonl` / `.ndjson`, or any file whose first character is `{`). A bad line or array item is reported with its location (`feed.jsonl:40`, `products.json[12]`). A syntax error inside an array ends that file, but the records before it and the other files still come through. A missing folder fails the sync.
+
+How the Experience Edge source reads (`ExperienceEdgeCatalogSource` in `Memorith.Connectors.Sitecore.ExperienceEdge`, T4d.3):
+
+- **Endpoint and authentication:** `Catalog:Edge:ApiKey` is sent as the `sc_apikey` header to `https://edge.sitecorecloud.io/api/graphql/v1`. Alternatively, `Catalog:Edge:ContextId` is sent as the `sitecoreContextId` query parameter to `https://edge-platform.sitecorecloud.io/v1/content/api/graphql/v1`. Exactly one of the two is set; `Endpoint` overrides the URL. Both are secrets (user-secrets, the environment, or the AppHost's `Catalog:Edge:*` user-secrets, which it forwards to the workers only).
+- **One query per kind** (`Queries`): a `search` for items under `Root` (`_path` CONTAINS) whose template or a base template is `Template` (`_templates` CONTAINS), in `Language` (`_language`), selecting `id name path url { path } fields { name jsonValue }`. Root and template ids are passed as written in the configuration. A kind may instead give its own GraphQL document (`Query`), which receives `$first`, `$after`, `$language` (plus `$root` / `$template` when set) and must return `search { pageInfo results }`.
+- **Paging:** `first` = `PageSize` (default 50; at most 1,000), then `after` = the last `pageInfo.endCursor` while `hasNext`. An empty page ends the kind. A cursor that is missing or repeats while `hasNext` is true fails the read instead of looping.
+- **Normalization:** `id` → the item id as a lower-case GUID with dashes (`IdFormat` `D`, as the Content SDK gives a page's item id; or `N`); `name` / `path` → `itemName` / `itemPath`; `url { path }` → `url`; each field → a property named after the field, camel-cased by default (`DirectFromDXB` → `directFromDXB`; `CamelCaseFieldNames`). Values are unwrapped: `{ "value": x }` → `x` (image → `{ src, alt, ... }`), and a linked item (multilist, droplink) → its label (`LinkLabelField`, else its display name, else its name). A field never replaces `id`.
+- **Relations:** a kind's `Links` write the linking item's id into each linked item, under `Attribute` (a destination's `Hotels` → `destinationId` on each hotel option). An item linked from several items gets an array, which `ContextRelation` matches too. Kinds with links are read first.
+- **Failures:** 429, 408, 5xx, timeouts (`Timeout`, default 30 s per attempt) and network errors are retried with exponential backoff and jitter, or after `Retry-After` (`Retry:MaxAttempts` 6, `BaseDelay` 1 s, `MaxDelay` 30 s). The source's HTTP client has no standard resilience handler, so retries don't stack. Any other HTTP error, GraphQL `errors` in a response (for example "query is too complex": lower `PageSize`) or retries running out fail the whole read with `ExperienceEdgeException`, so the sync fails before missing-product handling and nothing is deactivated after a partial read.
+- **Full sync only:** no webhooks. Items removed in Sitecore are handled by `Catalog:Sync:MissingProducts`.
+- **Telemetry:** span `catalog.edge.page` and counters `memorith.catalog.edge.requests` (`http.response.status_code`) and `memorith.catalog.edge.retries`, all tagged with `memorith.catalog.kind` (source `Memorith.Catalog.Edge`), next to the sync's own `catalog.sync` span and HttpClient instrumentation.
 
 How the sync runs (`CatalogSync` in `Memorith.Infrastructure.Catalog`, T1.3):
 
@@ -790,6 +805,7 @@ src/
 tests/
   Memorith.Core.Tests/             xUnit
   Memorith.Connectors.Catalog.Json.Tests/  JSON catalog source on the synthetic samples/catalog fixture (+ local-only client feed check)
+  Memorith.Connectors.Sitecore.ExperienceEdge.Tests/  Edge source against a stub Edge over HTTP (paging, relations, 429 backoff, errors)
   Memorith.IntegrationTests/       Testcontainers (Postgres; Valkey for the optional L2)
   Memorith.Admin.Tests/            bUnit component tests, dry-run guarantee tests
   Memorith.TestKit/                fakes (IChatClient, IEmbeddingGenerator, clock, in-memory candidate providers) and test data builders
@@ -831,7 +847,7 @@ The Skywings site itself lives in its own repository, created from `Sitecore/sai
 | 10 | Product name "Memorith" | A web search found no conflicting product. A formal trademark and domain check is still needed before public use |
 | 14 | A Personalize Data Systems connection cannot use `${guest.*}` in its URL, headers or body | The guest may not reach Memorith from a decision model. T4.4 verifies it first; the fallback is `memory_*` traits in audiences plus the head's server-side read (§6, integration points). The demo relies on the fallback |
 | 15 | Page builder audiences on data-extension keys | Not yet confirmed that Page builder (embedded personalization) audiences can use guest data-extension keys. T4d.8 checks; if not, the variant comes from a Personalize web experience |
-| 16 | Sitecore Experience Edge limits (rate, page size, query complexity, token scope) | T4d.3 checks the docs and records the numbers here. Full syncs page with a cursor and back off on 429 |
+| 16 | Sitecore Experience Edge limits (rate, page size, query complexity, token scope) | From the Experience Edge docs (checked 2026-12-03, T4d.3): 80 uncached requests per second on the Delivery API, then 429; at most 1,000 entities per request; a query complexity limit (documented as 250) that can only be seen when a query is rejected, computed differently on the Preview endpoint; Delivery `EQ` is exact while Preview tokenizes. The source pages 50 items at a time (configurable), backs off on 429 (honouring `Retry-After`) and fails the read on GraphQL errors. Not verified against a live tenant yet (T4d.1): whether `_path` / `_templates` want ids with or without braces and dashes, the exact `jsonValue` shape of multilist and image fields, and whether 50 items with all fields stay under the complexity limit. The manual `sync-catalog --tenant travel` checks these and replaces the synthetic test responses with recorded ones |
 | 17 | Cloud SDK sends events only in production builds (normal mode) | Rehearse on `npm run build && npm run next:start` or Vercel, never `npm run dev` |
 | 18 | Skywings is on Content SDK 1.x (pages router, `middleware.ts`); Content SDK 2.0 moves to `proxy.ts` | Don't upgrade before the demo. The T4.3 kit targets 1.x and notes the 2.0 changes |
 | 19 | Sensitive diets in a Gulf-region demo (halal, kosher) | The guard drops them as religion, by design; the demo script uses "vegetarian". The travel golden set asserts it (T3c.3) |

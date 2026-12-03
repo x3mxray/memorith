@@ -1,0 +1,32 @@
+{
+  "data": {
+    "search": {
+      "total": 3,
+      "pageInfo": { "endCursor": "ZGVzdC0z", "hasNext": false },
+      "results": [
+        {
+          "id": "11111111AAAA4BBB8CCC000000000003",
+          "name": "Lisbon",
+          "path": "/sitecore/content/industry-verticals/skywings/home/Destinations/Lisbon",
+          "url": { "path": "/Destinations/Lisbon" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Lisbon" } },
+            { "name": "ShortDescription", "jsonValue": { "value": "Hilly city of trams and tiled facades." } },
+            { "name": "Continent", "jsonValue": { "value": "Europe" } },
+            { "name": "Label", "jsonValue": { "id": "33333333-aaaa-4bbb-8ccc-000000000002", "url": "/Data/Labels/City", "name": "city", "displayName": "City label", "fields": { "Title": { "value": "City" } } } },
+            { "name": "PriceFromUsd", "jsonValue": { "value": 980 } },
+            { "name": "DirectFromDXB", "jsonValue": { "value": true } },
+            { "name": "FamilyFriendly", "jsonValue": { "value": true } },
+            { "name": "Romantic", "jsonValue": { "value": false } },
+            {
+              "name": "Hotels",
+              "jsonValue": [
+                { "id": "22222222-aaaa-4bbb-8ccc-000000000004", "url": "/Data/Hotels/Lisbon/Boutique-Hotels", "name": "Boutique Hotels", "displayName": "Boutique Hotels", "fields": { "Title": { "value": "Boutique Hotels" } } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "Vertical": { "Pack": "travel" },
+  "Catalog": {
+    "Source": "edge",
+    "Edge": {
+      "Language": "en",
+      "PageSize": 50,
+      "Queries": [
+        {
+          "Kind": "destination",
+          "Root": "<id of /sitecore/content/industry-verticals/skywings/home/Destinations>",
+          "Template": "<id of the destination page template>",
+          "LinkLabelField": "Title",
+          "Links": [ { "Field": "Hotels", "Attribute": "destinationId" } ]
+        },
+        {
+          "Kind": "hotel",
+          "Root": "<id of /sitecore/content/industry-verticals/skywings/Data/Hotels>",
+          "Template": "<id of the hotel template>",
+          "LinkLabelField": "Title"
+        }
+      ]
+    },
+    "FieldMap": {
+      "Id": "id",
+      "Kind": null,
+      "Name": "title",
+      "Description": "description",
+      "Brand": null,
+      "Categories": null,
+      "Price": "priceFromUsd",
+      "SalePrice": null,
+      "Currency": null,
+      "Url": "url",
+      "Image": "image.src",
+      "IsActive": null,
+      "InStock": null
+    },
+    "Ignore": [ "content", "hotels" ],
+    "Kinds": {
+      "destination": {
+        "FieldMap": { "Description": "shortDescription", "Categories": "label" },
+        "Embedding": { "Fields": [ "name", "categories", "continent", "country", "activities", "description" ] },
+        "FilterableAttributes": [ "directFromDXB", "seasons", "familyFriendly", "romantic", "continent", "label" ]
+      },
+      "hotel": {
+        "Embedding": { "Fields": [ "name", "popularOptions", "description" ] },
+        "FilterableAttributes": [ "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub", "destinationId" ]
+      }
+    }
+  }
+}

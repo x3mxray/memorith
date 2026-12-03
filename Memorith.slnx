@@ -5,6 +5,7 @@
     <Project Path="src/Memorith.AppHost/Memorith.AppHost.csproj" />
     <Project Path="src/Memorith.Connectors.Catalog.Json/Memorith.Connectors.Catalog.Json.csproj" />
     <Project Path="src/Memorith.Connectors.OrderCloud/Memorith.Connectors.OrderCloud.csproj" />
+    <Project Path="src/Memorith.Connectors.Sitecore.ExperienceEdge/Memorith.Connectors.Sitecore.ExperienceEdge.csproj" />
     <Project Path="src/Memorith.Connectors.Sitecore/Memorith.Connectors.Sitecore.csproj" />
     <Project Path="src/Memorith.Core.Recommendations/Memorith.Core.Recommendations.csproj" />
     <Project Path="src/Memorith.Core/Memorith.Core.csproj" />
@@ -15,6 +16,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Memorith.Admin.Tests/Memorith.Admin.Tests.csproj" />
     <Project Path="tests/Memorith.Connectors.Catalog.Json.Tests/Memorith.Connectors.Catalog.Json.Tests.csproj" />
+    <Project Path="tests/Memorith.Connectors.Sitecore.ExperienceEdge.Tests/Memorith.Connectors.Sitecore.ExperienceEdge.Tests.csproj" />
     <Project Path="tests/Memorith.Core.Tests/Memorith.Core.Tests.csproj" />
     <Project Path="tests/Memorith.Evaluation/Memorith.Evaluation.csproj" />
     <Project Path="tests/Memorith.Evaluation.Tests/Memorith.Evaluation.Tests.csproj" />

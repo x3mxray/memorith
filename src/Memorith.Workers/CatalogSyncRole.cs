@@ -1,4 +1,5 @@
 using Memorith.Connectors.Catalog.Json;
+using Memorith.Connectors.Sitecore.ExperienceEdge;
 using Memorith.Core.Catalog;
 using Memorith.Infrastructure.Catalog;
 
@@ -18,12 +19,20 @@ internal static class CatalogSyncRole
     {
         var catalog = builder.Configuration.GetSection(CatalogOptions.SectionName);
         var source = catalog[nameof(CatalogOptions.Source)] ?? JsonFileCatalogSource.SourceName;
-        if (!string.Equals(source, JsonFileCatalogSource.SourceName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(source, JsonFileCatalogSource.SourceName, StringComparison.OrdinalIgnoreCase))
         {
-            throw new NotSupportedException($"Catalog:Source '{source}' is not supported yet; only '{JsonFileCatalogSource.SourceName}' is.");
+            builder.Services.AddJsonCatalogSource(catalog);
+        }
+        else if (string.Equals(source, ExperienceEdgeCatalogSource.SourceName, StringComparison.OrdinalIgnoreCase))
+        {
+            builder.Services.AddExperienceEdgeCatalogSource(catalog);
+        }
+        else
+        {
+            throw new NotSupportedException(
+                $"Catalog:Source '{source}' is not supported; use '{JsonFileCatalogSource.SourceName}' or '{ExperienceEdgeCatalogSource.SourceName}'.");
         }
 
-        builder.Services.AddJsonCatalogSource(catalog);
         builder.Services.AddMemorithAi(builder.Configuration);
         builder.Services.AddMemorithCatalogSync(builder.Configuration, scheduled);
     }

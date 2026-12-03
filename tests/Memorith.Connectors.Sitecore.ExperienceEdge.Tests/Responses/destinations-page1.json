@@ -1,0 +1,75 @@
+{
+  "data": {
+    "search": {
+      "total": 3,
+      "pageInfo": { "endCursor": "ZGVzdC0y", "hasNext": true },
+      "results": [
+        {
+          "id": "11111111AAAA4BBB8CCC000000000001",
+          "name": "Bali",
+          "path": "/sitecore/content/industry-verticals/skywings/home/Destinations/Bali",
+          "url": { "path": "/Destinations/Bali" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Bali" } },
+            { "name": "ShortDescription", "jsonValue": { "value": "Volcanic island of rice terraces and calm bays." } },
+            { "name": "Content", "jsonValue": { "value": "<p>Long rich text.</p>" } },
+            { "name": "Country", "jsonValue": { "value": "Indonesia" } },
+            { "name": "Continent", "jsonValue": { "value": "Asia" } },
+            { "name": "Label", "jsonValue": { "id": "33333333-aaaa-4bbb-8ccc-000000000001", "url": "/Data/Labels/Beach", "name": "beach", "displayName": "Beach label", "fields": { "Title": { "value": "Beach" } } } },
+            { "name": "Price", "jsonValue": { "value": "from $899" } },
+            { "name": "PriceFromUsd", "jsonValue": { "value": 899 } },
+            { "name": "DirectFromDXB", "jsonValue": { "value": true } },
+            { "name": "FlightHoursFromDXB", "jsonValue": { "value": 9 } },
+            { "name": "FamilyFriendly", "jsonValue": { "value": true } },
+            { "name": "Romantic", "jsonValue": { "value": true } },
+            { "name": "Image", "jsonValue": { "value": { "src": "https://edge.sitecorecloud.io/media/bali.jpg", "alt": "Bali", "width": 1200, "height": 800 } } },
+            {
+              "name": "Seasons",
+              "jsonValue": [
+                { "id": "44444444-aaaa-4bbb-8ccc-000000000001", "url": "/Data/Seasons/Spring", "name": "spring", "displayName": "Spring", "fields": { "Title": { "value": "spring" } } },
+                { "id": "44444444-aaaa-4bbb-8ccc-000000000002", "url": "/Data/Seasons/Summer", "name": "summer", "displayName": "Summer", "fields": { "Title": { "value": "summer" } } }
+              ]
+            },
+            {
+              "name": "Activities",
+              "jsonValue": [
+                { "id": "55555555-aaaa-4bbb-8ccc-000000000001", "url": "/Data/Activities/Surfing", "name": "surfing", "displayName": "Surfing", "fields": { "Title": { "value": "surfing" } } },
+                { "id": "55555555-aaaa-4bbb-8ccc-000000000002", "url": "/Data/Activities/Temples", "name": "temples", "displayName": "Temples", "fields": { "Title": { "value": "temples" } } }
+              ]
+            },
+            {
+              "name": "Hotels",
+              "jsonValue": [
+                { "id": "22222222-aaaa-4bbb-8ccc-000000000001", "url": "/Data/Hotels/Bali/Family-Resorts", "name": "Family Resorts", "displayName": "Family Resorts", "fields": { "Title": { "value": "Family Resorts" } } },
+                { "id": "22222222-aaaa-4bbb-8ccc-000000000002", "url": "/Data/Hotels/Shared/Adults-only-Retreats", "name": "Adults-only Retreats", "displayName": "Adults-only Retreats", "fields": { "Title": { "value": "Adults-only Retreats" } } }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "11111111AAAA4BBB8CCC000000000002",
+          "name": "Maldives",
+          "path": "/sitecore/content/industry-verticals/skywings/home/Destinations/Maldives",
+          "url": { "path": "/Destinations/Maldives" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Maldives" } },
+            { "name": "ShortDescription", "jsonValue": { "value": "Coral atolls with overwater villas." } },
+            { "name": "Continent", "jsonValue": { "value": "Asia" } },
+            { "name": "Label", "jsonValue": { "id": "33333333-aaaa-4bbb-8ccc-000000000001", "url": "/Data/Labels/Beach", "name": "beach", "displayName": "Beach label", "fields": { "Title": { "value": "Beach" } } } },
+            { "name": "PriceFromUsd", "jsonValue": { "value": "1890" } },
+            { "name": "DirectFromDXB", "jsonValue": { "value": true } },
+            { "name": "FamilyFriendly", "jsonValue": { "value": false } },
+            { "name": "Romantic", "jsonValue": { "value": true } },
+            {
+              "name": "Hotels",
+              "jsonValue": [
+                { "id": "22222222-aaaa-4bbb-8ccc-000000000003", "url": "/Data/Hotels/Maldives/Luxury-Hotels", "name": "Luxury Hotels", "displayName": "Luxury Hotels", "fields": { "Title": { "value": "Luxury Hotels" } } },
+                { "id": "22222222-aaaa-4bbb-8ccc-000000000002", "url": "/Data/Hotels/Shared/Adults-only-Retreats", "name": "Adults-only Retreats", "displayName": "Adults-only Retreats", "fields": { "Title": { "value": "Adults-only Retreats" } } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

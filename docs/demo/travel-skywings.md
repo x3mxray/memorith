@@ -130,8 +130,9 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
 8. **Memorith side** (after the smoke test):
    - record the CDP client key, point of sale and API credentials as secrets (resolves blocker B4);
    - create the `travel` tenant and its API keys (`create-api-key`);
-   - point `Catalog:Source = edge` at the environment (T4d.3);
-   - run `sync-catalog`;
+   - point `Catalog:Source = edge` at the environment (T4d.3): start from `samples/verticals/travel/catalog.edge.settings.json`, fill in the ids of the `Destinations` item, the `Data/Hotels` item and the two templates, and set the Delivery API key (`Catalog:Edge:ApiKey`) or the live context ID (`Catalog:Edge:ContextId`) as a secret, never in the file;
+   - run `sync-catalog --tenant travel`, and check that every destination and hotel option is imported and each hotel option has its `destinationId`;
+   - record a few Edge responses (no secrets) and replace the synthetic ones in `tests/Memorith.Connectors.Sitecore.ExperienceEdge.Tests/Responses/`;
    - load `samples/verticals/travel/appsettings.travel.json` (T4d.4).
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)

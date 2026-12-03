@@ -1,0 +1,70 @@
+{
+  "data": {
+    "search": {
+      "total": 5,
+      "pageInfo": { "endCursor": "aG90ZWwtNQ==", "hasNext": false },
+      "results": [
+        {
+          "id": "22222222AAAA4BBB8CCC000000000001",
+          "name": "Family Resorts",
+          "path": "/sitecore/content/industry-verticals/skywings/Data/Hotels/Bali/Family Resorts",
+          "url": { "path": "/Data/Hotels/Bali/Family-Resorts" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Family Resorts" } },
+            { "name": "Description", "jsonValue": { "value": "Garden villas around a shallow lagoon pool and a supervised kids club." } },
+            { "name": "PopularOptions", "jsonValue": { "value": "family villa, connecting rooms" } },
+            { "name": "PriceRange", "jsonValue": { "value": "IDR 2,500,000 - 4,000,000" } },
+            { "name": "FamilyFriendly", "jsonValue": { "value": true } },
+            { "name": "AdultsOnly", "jsonValue": { "value": false } },
+            { "name": "VegetarianFriendly", "jsonValue": { "value": true } },
+            { "name": "KidsClub", "jsonValue": { "value": true } }
+          ]
+        },
+        {
+          "id": "22222222AAAA4BBB8CCC000000000002",
+          "name": "Adults-only Retreats",
+          "path": "/sitecore/content/industry-verticals/skywings/Data/Hotels/Shared/Adults-only Retreats",
+          "url": { "path": "/Data/Hotels/Shared/Adults-only-Retreats" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Adults-only Retreats" } },
+            { "name": "Description", "jsonValue": { "value": "Quiet pool suites for guests over sixteen." } },
+            { "name": "FamilyFriendly", "jsonValue": { "value": false } },
+            { "name": "AdultsOnly", "jsonValue": { "value": true } },
+            { "name": "VegetarianFriendly", "jsonValue": { "value": true } },
+            { "name": "KidsClub", "jsonValue": { "value": false } }
+          ]
+        },
+        {
+          "id": "22222222AAAA4BBB8CCC000000000003",
+          "name": "Luxury Hotels",
+          "path": "/sitecore/content/industry-verticals/skywings/Data/Hotels/Maldives/Luxury Hotels",
+          "url": { "path": "/Data/Hotels/Maldives/Luxury-Hotels" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Luxury Hotels" } },
+            { "name": "Description", "jsonValue": { "value": "Overwater villas with a house reef." } },
+            { "name": "AdultsOnly", "jsonValue": { "value": false } }
+          ]
+        },
+        {
+          "id": "22222222AAAA4BBB8CCC000000000004",
+          "name": "Boutique Hotels",
+          "path": "/sitecore/content/industry-verticals/skywings/Data/Hotels/Lisbon/Boutique Hotels",
+          "url": { "path": "/Data/Hotels/Lisbon/Boutique-Hotels" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Boutique Hotels" } },
+            { "name": "Description", "jsonValue": { "value": "Small hotels in Alfama townhouses." } }
+          ]
+        },
+        {
+          "id": "22222222AAAA4BBB8CCC000000000005",
+          "name": "Budget Options",
+          "path": "/sitecore/content/industry-verticals/skywings/Data/Hotels/Unlinked/Budget Options",
+          "url": { "path": "/Data/Hotels/Unlinked/Budget-Options" },
+          "fields": [
+            { "name": "Title", "jsonValue": { "value": "Budget Options" } }
+          ]
+        }
+      ]
+    }
+  }
+}

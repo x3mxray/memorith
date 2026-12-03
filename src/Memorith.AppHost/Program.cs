@@ -60,8 +60,19 @@ builder.AddProject<Projects.Memorith_Api>("api")
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
     .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
 
-builder.AddProject<Projects.Memorith_Workers>("workers")
+var workers = builder.AddProject<Projects.Memorith_Workers>("workers")
     .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
+
+// Experience Edge credentials for Catalog:Source = edge (T4d.3), workers only:
+// `dotnet user-secrets set "Catalog:Edge:ApiKey" <key> --project src/Memorith.AppHost` (or Catalog:Edge:ContextId).
+foreach (var (key, parameter) in new[] { ("ApiKey", "edge-api-key"), ("ContextId", "edge-context-id") })
+{
+    var value = builder.Configuration[$"Catalog:Edge:{key}"];
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        workers.WithEnvironment($"Catalog__Edge__{key}", builder.AddParameter(parameter, value, secret: true));
+    }
+}
 
 // Applies the admin identity migrations (schema admin_identity, `Memorith.Admin migrate`), then exits. A separate
 // resource because the workers must not reference the admin identity store; it runs after the main migrator, whose
