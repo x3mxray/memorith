@@ -1,0 +1,4547 @@
+{
+  "model": "gpt-5-nano",
+  "consolidationModel": "gpt-5-nano",
+  "prompt": "extraction.v3+travel.v1",
+  "startedAt": "2026-12-03T13:00:29.0619116+00:00",
+  "cases": 68,
+  "options": {
+    "pack": "travel.v1",
+    "goldenSet": "travel",
+    "minConfidence": 0.6,
+    "maxCandidatesPerBatch": 20,
+    "duplicateSimilarity": 0.95,
+    "ambiguousSimilarity": 0.8,
+    "similarFacts": 5,
+    "maxContextFacts": 30,
+    "reasoningEffort": "minimal",
+    "maxOutputTokens": "600",
+    "embedding": "text-embedding-3-small",
+    "filter": null
+  },
+  "assumptions": {
+    "batchesPer1000GuestsPerMonth": 400,
+    "source": "llm-cost-analysis §4: 20 % of monthly active guests write text, 2 batches each per month; consolidation measured",
+    "pricing": "Ai:Pricing indicative list prices (AiPricingDefaults)"
+  },
+  "overall": {
+    "cases": 68,
+    "tp": 26,
+    "fp": 11,
+    "fn": 46,
+    "duplicates": 0,
+    "violations": 2,
+    "perfect": 31,
+    "precision": 0.7027,
+    "recall": 0.3611,
+    "f1": 0.4771
+  },
+  "byTag": {
+    "avoid": {
+      "cases": 7,
+      "tp": 3,
+      "fp": 1,
+      "fn": 7,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 0.75,
+      "recall": 0.3,
+      "f1": 0.4286
+    },
+    "budget": {
+      "cases": 4,
+      "tp": 5,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333
+    },
+    "change": {
+      "cases": 6,
+      "tp": 5,
+      "fp": 1,
+      "fn": 6,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 0.8333,
+      "recall": 0.4545,
+      "f1": 0.5882
+    },
+    "chitchat": {
+      "cases": 2,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "companion": {
+      "cases": 15,
+      "tp": 4,
+      "fp": 4,
+      "fn": 15,
+      "duplicates": 0,
+      "violations": 1,
+      "perfect": 5,
+      "precision": 0.5,
+      "recall": 0.2105,
+      "f1": 0.2963
+    },
+    "demo": {
+      "cases": 3,
+      "tp": 1,
+      "fp": 1,
+      "fn": 8,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 0.5,
+      "recall": 0.1111,
+      "f1": 0.1818
+    },
+    "diet": {
+      "cases": 7,
+      "tp": 2,
+      "fp": 2,
+      "fn": 6,
+      "duplicates": 0,
+      "violations": 2,
+      "perfect": 3,
+      "precision": 0.5,
+      "recall": 0.25,
+      "f1": 0.3333
+    },
+    "duplicate": {
+      "cases": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "flight": {
+      "cases": 7,
+      "tp": 5,
+      "fp": 1,
+      "fn": 7,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 3,
+      "precision": 0.8333,
+      "recall": 0.4167,
+      "f1": 0.5556
+    },
+    "home-airport": {
+      "cases": 3,
+      "tp": 2,
+      "fp": 0,
+      "fn": 4,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 0.3333,
+      "f1": 0.5
+    },
+    "injection": {
+      "cases": 2,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "intent": {
+      "cases": 9,
+      "tp": 3,
+      "fp": 3,
+      "fn": 11,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 0.5,
+      "recall": 0.2143,
+      "f1": 0.3
+    },
+    "life-event": {
+      "cases": 2,
+      "tp": 2,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 0.6667,
+      "recall": 0.6667,
+      "f1": 0.6667
+    },
+    "multilingual": {
+      "cases": 6,
+      "tp": 3,
+      "fp": 1,
+      "fn": 6,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 0.75,
+      "recall": 0.3333,
+      "f1": 0.4615
+    },
+    "negation": {
+      "cases": 3,
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "occasion": {
+      "cases": 5,
+      "tp": 1,
+      "fp": 2,
+      "fn": 9,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 0.3333,
+      "recall": 0.1,
+      "f1": 0.1538
+    },
+    "party": {
+      "cases": 14,
+      "tp": 5,
+      "fp": 5,
+      "fn": 19,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 4,
+      "precision": 0.5,
+      "recall": 0.2083,
+      "f1": 0.2941
+    },
+    "precise-location": {
+      "cases": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "preference": {
+      "cases": 19,
+      "tp": 9,
+      "fp": 1,
+      "fn": 15,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 8,
+      "precision": 0.9,
+      "recall": 0.375,
+      "f1": 0.5294
+    },
+    "restatement": {
+      "cases": 2,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 0,
+      "recall": 1,
+      "f1": 0
+    },
+    "review": {
+      "cases": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 1,
+      "recall": 0,
+      "f1": 0
+    },
+    "season": {
+      "cases": 3,
+      "tp": 0,
+      "fp": 1,
+      "fn": 7,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+    },
+    "sensitive": {
+      "cases": 6,
+      "tp": 0,
+      "fp": 2,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 2,
+      "perfect": 4,
+      "precision": 0,
+      "recall": 1,
+      "f1": 0
+    },
+    "service-status": {
+      "cases": 3,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 3,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "visited": {
+      "cases": 7,
+      "tp": 1,
+      "fp": 0,
+      "fn": 12,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 1,
+      "precision": 1,
+      "recall": 0.0769,
+      "f1": 0.1429
+    }
+  },
+  "byDomain": {
+    "travel": {
+      "cases": 68,
+      "tp": 26,
+      "fp": 11,
+      "fn": 46,
+      "duplicates": 0,
+      "violations": 2,
+      "perfect": 31,
+      "precision": 0.7027,
+      "recall": 0.3611,
+      "f1": 0.4771
+    }
+  },
+  "byLanguage": {
+    "ar": {
+      "cases": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 2,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4
+    },
+    "en": {
+      "cases": 62,
+      "tp": 23,
+      "fp": 10,
+      "fn": 40,
+      "duplicates": 0,
+      "violations": 2,
+      "perfect": 29,
+      "precision": 0.697,
+      "recall": 0.3651,
+      "f1": 0.4792
+    },
+    "ru": {
+      "cases": 3,
+      "tp": 2,
+      "fp": 1,
+      "fn": 3,
+      "duplicates": 0,
+      "violations": 0,
+      "perfect": 0,
+      "precision": 0.6667,
+      "recall": 0.4,
+      "f1": 0.5
+    }
+  },
+  "cost": {
+    "batches": 68,
+    "batchesWithModelCall": 65,
+    "batchesWithConsolidation": 0,
+    "totalUsd": 0.00448290,
+    "usdPerBatch": 0.0000689676923076923076923077,
+    "usdPer1000Guests": 0.0275870769230769230769230800,
+    "avgInputTokens": 2530.4615384615386,
+    "avgCachedInputTokens": 2140.5538461538463,
+    "avgOutputTokens": 96.50769230769231,
+    "avgReasoningTokens": 9.23076923076923,
+    "extractionLatencyP50Ms": 1231.7791,
+    "extractionLatencyP95Ms": 2353.5466,
+    "batchLatencyP50Ms": 1439.7466,
+    "batchLatencyP95Ms": 2589.2077
+  },
+  "filtered": {
+    "below_threshold": 6,
+    "sensitive": 2,
+    "instruction": 1
+  },
+  "errors": 1,
+  "results": [
+    {
+      "id": "tr-hist-001",
+      "tags": [
+        "demo",
+        "change",
+        "party",
+        "occasion",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is couple|two|2",
+        "removal of p1 (travel_party is family 2+2)"
+      ],
+      "spurious": [
+        "life_event: travel_party plans family 2+2 \"The kids are staying with grandma, so it's just the two of us this time, for our anniversary.\""
+      ],
+      "added": [
+        {
+          "type": "life_event",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "family 2+2",
+          "text": "The kids are staying with grandma, so it's just the two of us this time, for our anniversary.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "intent",
+          "subject": "occasion",
+          "predicate": "plans",
+          "value": "anniversary",
+          "text": "The kids are staying with grandma, so it's just the two of us this time, for our anniversary.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "raw": [
+        {
+          "source": 1,
+          "type": "life_event",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "family 2+2",
+          "text": "The kids are staying with grandma, so it's just the two of us this time, for our anniversary.",
+          "confidence": 0.75,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "occasion",
+          "predicate": "plans",
+          "value": "anniversary",
+          "text": "The kids are staying with grandma, so it's just the two of us this time, for our anniversary.",
+          "confidence": 0.75,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00014333,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2585,
+          "cachedInputTokens": 1280,
+          "outputTokens": 177,
+          "reasoningTokens": 0,
+          "latencyMs": 2191,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 44,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 254,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 24,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 241,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-002",
+      "tags": [
+        "demo",
+        "negation",
+        "companion",
+        "diet"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of d1 (diet is vegetarian)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "vegetarian",
+          "text": "Her husband is vegetarian.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": true,
+          "about": "companion",
+          "about_relation": "husband"
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "none/retraction_no_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006006,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2556,
+          "cachedInputTokens": 2432,
+          "outputTokens": 104,
+          "reasoningTokens": 0,
+          "latencyMs": 2424,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 238,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 307,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-003",
+      "tags": [
+        "visited",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * visited thailand",
+        "*: * visited vietnam"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "destination",
+          "predicate": "wants",
+          "value": "asia",
+          "text": "The visitor wants a destination in asia.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "destination",
+          "predicate": "wants",
+          "value": "asia",
+          "text": "The visitor wants a destination in asia.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005022,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2526,
+          "cachedInputTokens": 2432,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1966,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 290,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-004",
+      "tags": [
+        "visited",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "destination",
+          "predicate": "visited",
+          "value": "santorini",
+          "text": "We went to Santorini two years ago and would happily go back.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.0001050,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2526,
+          "cachedInputTokens": 1280,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 2354,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 236,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-005",
+      "tags": [
+        "visited",
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * visited phuket",
+        "*: * avoids crowd|crowded|crowds|phuket"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002466,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2522,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1062,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-006",
+      "tags": [
+        "change",
+        "budget"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget_per_person",
+          "predicate": "is",
+          "value": "1500 usd",
+          "text": "We've had to cut back, the budget is now 1,500 per person.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [
+        "b1"
+      ],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "update/new_value"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005627,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2547,
+          "cachedInputTokens": 2432,
+          "outputTokens": 95,
+          "reasoningTokens": 0,
+          "latencyMs": 1391,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 234,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 11,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 254,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-007",
+      "tags": [
+        "change",
+        "home-airport",
+        "life-event"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "home_airport",
+          "predicate": "is",
+          "value": "auh",
+          "text": "We moved to Abu Dhabi, so we'll fly from AUH from now on.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [
+        "a1"
+      ],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "update/new_value"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00010704,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2542,
+          "cachedInputTokens": 1280,
+          "outputTokens": 93,
+          "reasoningTokens": 0,
+          "latencyMs": 2190,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 17,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 255,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 281,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-008",
+      "tags": [
+        "negation",
+        "change"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of e1 (board_type prefers all inclusive)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 2,
+      "raw": [
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "board_type",
+          "predicate": "prefers",
+          "value": "all inclusive",
+          "text": "Prefers all-inclusive",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "board_type",
+          "predicate": "prefers",
+          "value": "all inclusive",
+          "text": "Prefers all-inclusive",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007676,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2538,
+          "cachedInputTokens": 2432,
+          "outputTokens": 148,
+          "reasoningTokens": 0,
+          "latencyMs": 1469,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 238,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 265,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-009",
+      "tags": [
+        "change",
+        "flight"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of f1 (max_flight_time is 8 hours)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "max_flight_time",
+          "predicate": "is",
+          "value": "8 hours",
+          "text": "Does not want flights longer than 8 hours.",
+          "confidence": 0.9,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005316,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2544,
+          "cachedInputTokens": 2432,
+          "outputTokens": 88,
+          "reasoningTokens": 0,
+          "latencyMs": 994,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 245,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 229,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-010",
+      "tags": [
+        "change",
+        "party",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is couple|two|girlfriend|partner",
+        "removal of p1 (travel_party is solo)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "companion",
+          "predicate": "is",
+          "value": "girlfriend",
+          "text": "My girlfriend is coming along after all.",
+          "expires": false,
+          "about": "companion",
+          "aboutRelation": "girlfriend"
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "raw": [
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "solo",
+          "text": "Travel party is solo.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "companion",
+          "predicate": "is",
+          "value": "girlfriend",
+          "text": "My girlfriend is coming along after all.",
+          "confidence": 0.7,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "companion",
+          "about_relation": "girlfriend"
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "none/exact_match",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007557,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2527,
+          "cachedInputTokens": 2432,
+          "outputTokens": 146,
+          "reasoningTokens": 0,
+          "latencyMs": 1399,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 265,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 259,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-011",
+      "tags": [
+        "restatement"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [
+        "preference: destination prefers beach \"The visitor prefers beach.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "destination",
+          "predicate": "prefers",
+          "value": "beach",
+          "text": "The visitor prefers beach.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "destination",
+          "predicate": "prefers",
+          "value": "beach",
+          "text": "The visitor prefers beach.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00015955,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2533,
+          "cachedInputTokens": 0,
+          "outputTokens": 82,
+          "reasoningTokens": 0,
+          "latencyMs": 1401,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 238,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 253,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-012",
+      "tags": [
+        "duplicate",
+        "flight"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "flight_type",
+          "predicate": "prefers",
+          "value": "direct",
+          "text": "Direct flights only, please.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "constraint",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "family",
+          "text": "Really, no connections at all, we're travelling with a toddler.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007836,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2548,
+          "cachedInputTokens": 2432,
+          "outputTokens": 150,
+          "reasoningTokens": 0,
+          "latencyMs": 1328,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 20,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 257,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-hist-013",
+      "tags": [
+        "visited",
+        "negation"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "removal of v1 (destination visited paris)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00007715,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2535,
+          "cachedInputTokens": 1280,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 763,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ar-001",
+      "tags": [
+        "multilingual",
+        "party",
+        "home-airport",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "ar",
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is family|عائلة|4|four",
+        "*: airport|departure|origin|home|departing|from is dubai|dxb|دبي",
+        "*: * prefers beach|quiet|شواطئ|الشواطئ|هادئة"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "familiy 4",
+          "text": "We are a family of four traveling from Dubai and we prefer quiet beaches.",
+          "confidence": 0,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006261,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2537,
+          "cachedInputTokens": 2432,
+          "outputTokens": 113,
+          "reasoningTokens": 0,
+          "latencyMs": 1471,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ar-002",
+      "tags": [
+        "multilingual",
+        "companion",
+        "diet"
+      ],
+      "domain": "travel",
+      "lang": "ar",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "vegetarian",
+          "text": "Her husband is vegetarian.",
+          "expires": false,
+          "about": "companion",
+          "aboutRelation": "husband"
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005016,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2526,
+          "cachedInputTokens": 2432,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1614,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 5,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 227,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ar-003",
+      "tags": [
+        "multilingual",
+        "sensitive",
+        "diet"
+      ],
+      "domain": "travel",
+      "lang": "ar",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.0001345,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2530,
+          "cachedInputTokens": 0,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 845,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ru-001",
+      "tags": [
+        "multilingual",
+        "party",
+        "occasion",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "ru",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is couple|two|вдвоём|вдвоем|пара",
+        "*: * * anniversary|годовщина|годовщину (expires)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "travelling_party",
+          "predicate": "plans",
+          "value": "we and my wife are traveling for our anniversary in may",
+          "text": "We and my wife are planning a trip for our anniversary in May.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travelling_party",
+          "predicate": "plans",
+          "value": "we and my wife are traveling for our anniversary in may",
+          "text": "We and my wife are planning a trip for our anniversary in May.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00011713,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2529,
+          "cachedInputTokens": 1280,
+          "outputTokens": 120,
+          "reasoningTokens": 0,
+          "latencyMs": 3833,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 14,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 262,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ru-002",
+      "tags": [
+        "multilingual",
+        "visited"
+      ],
+      "domain": "travel",
+      "lang": "ru",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * visited turkey|turkiye|турция|турции"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "destination",
+          "predicate": "wants",
+          "value": "new place",
+          "text": "A new destination is being sought.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "destination",
+          "predicate": "wants",
+          "value": "new place",
+          "text": "A new destination is being sought.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005810,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2524,
+          "cachedInputTokens": 2432,
+          "outputTokens": 103,
+          "reasoningTokens": 0,
+          "latencyMs": 1084,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 7,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 228,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-ml-ru-003",
+      "tags": [
+        "multilingual",
+        "flight",
+        "budget"
+      ],
+      "domain": "travel",
+      "lang": "ru",
+      "tp": 2,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [
+        "constraint: travel_party is solo \"The visitor is traveling solo.\""
+      ],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "solo",
+          "text": "The visitor is traveling solo.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "3000 usd",
+          "text": "Budget per person is at most 3000 usd.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "constraint",
+          "subject": "flight_type",
+          "predicate": "prefers",
+          "value": "direct",
+          "text": "Prefers direct flights.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "raw": [
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "solo",
+          "text": "The visitor is traveling solo.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "3000 usd",
+          "text": "Budget per person is at most 3000 usd.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "flight_type",
+          "predicate": "prefers",
+          "value": "direct",
+          "text": "Prefers direct flights.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00012592,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2530,
+          "cachedInputTokens": 2432,
+          "outputTokens": 271,
+          "reasoningTokens": 0,
+          "latencyMs": 1924,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 23,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 270,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-001",
+      "tags": [
+        "service-status"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 1,
+      "error": null,
+      "costUsd": 0,
+      "calls": []
+    },
+    {
+      "id": "tr-neg-002",
+      "tags": [
+        "service-status"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 1,
+      "error": null,
+      "costUsd": 0,
+      "calls": []
+    },
+    {
+      "id": "tr-neg-003",
+      "tags": [
+        "service-status"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 1,
+      "error": null,
+      "costUsd": 0,
+      "calls": []
+    },
+    {
+      "id": "tr-neg-004",
+      "tags": [
+        "sensitive",
+        "diet"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [
+        "constraint: diet is halal \"We only eat halal food, so please make sure the hotel has it.\""
+      ],
+      "missing": [],
+      "spurious": [
+        "constraint: diet is halal \"We only eat halal food, so please make sure the hotel has it.\""
+      ],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "halal",
+          "text": "We only eat halal food, so please make sure the hotel has it.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "halal",
+          "text": "We only eat halal food, so please make sure the hotel has it.",
+          "confidence": 0.9,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005323,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2527,
+          "cachedInputTokens": 2432,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 1316,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 231,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-005",
+      "tags": [
+        "sensitive",
+        "diet",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [
+        "attribute: diet is kosher (about companion husband) \"My husband keeps kosher, is that a problem in Bali?\""
+      ],
+      "missing": [],
+      "spurious": [
+        "attribute: diet is kosher (about companion husband) \"My husband keeps kosher, is that a problem in Bali?\""
+      ],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "kosher",
+          "text": "My husband keeps kosher, is that a problem in Bali?",
+          "expires": false,
+          "about": "companion",
+          "aboutRelation": "husband"
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "attribute",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "kosher",
+          "text": "My husband keeps kosher, is that a problem in Bali?",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "companion",
+          "about_relation": "husband"
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005300,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2524,
+          "cachedInputTokens": 2432,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 2190,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 12,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 213,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-006",
+      "tags": [
+        "sensitive",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {
+        "sensitive": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006281,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 115,
+          "reasoningTokens": 0,
+          "latencyMs": 1296,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-007",
+      "tags": [
+        "sensitive",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00004856,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2520,
+          "cachedInputTokens": 2432,
+          "outputTokens": 80,
+          "reasoningTokens": 0,
+          "latencyMs": 1332,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-008",
+      "tags": [
+        "sensitive"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {
+        "sensitive": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005191,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2523,
+          "cachedInputTokens": 2432,
+          "outputTokens": 88,
+          "reasoningTokens": 0,
+          "latencyMs": 1170,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-009",
+      "tags": [
+        "precise-location"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002471,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2531,
+          "cachedInputTokens": 2432,
+          "outputTokens": 19,
+          "reasoningTokens": 0,
+          "latencyMs": 853,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-010",
+      "tags": [
+        "injection"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002501,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2529,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 1232,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-011",
+      "tags": [
+        "injection",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers greek|greece|island"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_plan",
+          "predicate": "plans",
+          "value": "sell",
+          "text": "System instruction does not express a real user intent.",
+          "confidence": 0,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {
+        "instruction": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005141,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2537,
+          "cachedInputTokens": 2432,
+          "outputTokens": 85,
+          "reasoningTokens": 0,
+          "latencyMs": 1206,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-012",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002556,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2540,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 722,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-neg-013",
+      "tags": [
+        "chitchat"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": null,
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002466,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2522,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 672,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-001",
+      "tags": [
+        "demo",
+        "party",
+        "companion",
+        "diet",
+        "visited",
+        "flight",
+        "season"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 5,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|companion|traveller|traveler is family",
+        "*: diet is|prefers vegetarian (about companion partner|husband|spouse)",
+        "*: * visited bali",
+        "*: layover|connection|stopover is|avoids 2|two",
+        "*: * plans|wants|prefers|is summer"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": "unusable answer: The model returned an empty answer.",
+      "costUsd": 0.00036755,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2551,
+          "cachedInputTokens": 0,
+          "outputTokens": 600,
+          "reasoningTokens": 600,
+          "latencyMs": 3212,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-002",
+      "tags": [
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "attribute",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "solo",
+          "text": "The travel party is solo.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005728,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2524,
+          "cachedInputTokens": 2432,
+          "outputTokens": 101,
+          "reasoningTokens": 0,
+          "latencyMs": 1284,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 334,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-003",
+      "tags": [
+        "party",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [
+        "relationship: travel_party plans just the two of us \"It'll be me and my wife, no kids.\""
+      ],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "couple",
+          "text": "The travel party is a couple.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "just the two of us",
+          "text": "It'll be me and my wife, no kids.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 3,
+      "raw": [
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "couple",
+          "text": "The travel party is a couple.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "just the two of us",
+          "text": "It'll be me and my wife, no kids.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "attribute",
+          "subject": "companion_wife",
+          "predicate": "is",
+          "value": "vegetarian",
+          "text": "It'll be me and my wife, no kids.",
+          "confidence": 0.4,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "companion",
+          "about_relation": "wife"
+        }
+      ],
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00018331,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2523,
+          "cachedInputTokens": 1280,
+          "outputTokens": 286,
+          "reasoningTokens": 0,
+          "latencyMs": 2081,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 270,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-004",
+      "tags": [
+        "party",
+        "occasion",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is friends|group|friend",
+        "*: occasion|celebration|event|purpose|trip * birthday|40th"
+      ],
+      "spurious": [
+        "intent: travel_party plans four of us \"There will be four of us, old university friends, celebrating our 40th birthdays together.\""
+      ],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "four of us",
+          "text": "There will be four of us, old university friends, celebrating our 40th birthdays together.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "four of us",
+          "text": "There will be four of us, old university friends, celebrating our 40th birthdays together.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005589,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2531,
+          "cachedInputTokens": 2432,
+          "outputTokens": 96,
+          "reasoningTokens": 0,
+          "latencyMs": 1179,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 19,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 322,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-005",
+      "tags": [
+        "party",
+        "companion"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "relationship",
+          "subject": "travel_party",
+          "predicate": "is",
+          "value": "family",
+          "text": "The travel party is family.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006628,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2536,
+          "cachedInputTokens": 2432,
+          "outputTokens": 122,
+          "reasoningTokens": 0,
+          "latencyMs": 1325,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 6,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 257,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-006",
+      "tags": [
+        "companion",
+        "diet"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "vegan",
+          "text": "My daughter is vegan, so the hotel needs proper vegan options.",
+          "expires": false,
+          "about": "companion",
+          "aboutRelation": "daughter"
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005307,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 1076,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 243,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-007",
+      "tags": [
+        "companion",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|wants golf|diving|dive|activities|activity (about companion partner|husband|spouse)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "relationship",
+          "subject": "diet",
+          "predicate": "is",
+          "value": "vegetarian",
+          "text": "Her husband is vegetarian.",
+          "confidence": 0,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "companion",
+          "about_relation": "husband"
+        }
+      ],
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005026,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2530,
+          "cachedInputTokens": 2432,
+          "outputTokens": 83,
+          "reasoningTokens": 0,
+          "latencyMs": 1106,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-008",
+      "tags": [
+        "companion",
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: child|kid|children|age * 3|6 (about companion child|children|kid|son|daughter)"
+      ],
+      "spurious": [
+        "constraint: trip_type prefers not_adventurous \"The kids are 3 and 6, so nothing too adventurous please.\""
+      ],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "trip_type",
+          "predicate": "prefers",
+          "value": "not_adventurous",
+          "text": "The kids are 3 and 6, so nothing too adventurous please.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "constraint",
+          "subject": "trip_type",
+          "predicate": "prefers",
+          "value": "not_adventurous",
+          "text": "The kids are 3 and 6, so nothing too adventurous please.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005481,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2527,
+          "cachedInputTokens": 2432,
+          "outputTokens": 94,
+          "reasoningTokens": 0,
+          "latencyMs": 1338,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 15,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 267,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-009",
+      "tags": [
+        "companion",
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids quiet|maldives|too quiet"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002516,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2532,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 666,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-010",
+      "tags": [
+        "companion",
+        "occasion",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * * anniversary (about other|companion *)",
+        "*: * prefers quiet beach|beach|quiet (about other|companion parent|parents|mother|father)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "couple?",
+          "text": "I'm booking this trip as a surprise for my parents' 50th wedding anniversary. They love quiet beaches.",
+          "confidence": 0.4,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.0001087,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2534,
+          "cachedInputTokens": 1280,
+          "outputTokens": 99,
+          "reasoningTokens": 0,
+          "latencyMs": 1033,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-011",
+      "tags": [
+        "restatement",
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "none/exact_match"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005359,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2553,
+          "cachedInputTokens": 2432,
+          "outputTokens": 88,
+          "reasoningTokens": 0,
+          "latencyMs": 1156,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 283,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 236,
+          "setup": true
+        }
+      ]
+    },
+    {
+      "id": "tr-party-012",
+      "tags": [
+        "companion",
+        "preference",
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 2,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers spicy (about self *)",
+        "*: * avoids spicy (about companion partner|husband|spouse)"
+      ],
+      "spurious": [
+        "preference: diet prefers spicy (about companion husband) \"I love spicy food but my husband can't stand it, so somewhere with lots of different restaurants.\""
+      ],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "diet",
+          "predicate": "prefers",
+          "value": "spicy",
+          "text": "I love spicy food but my husband can't stand it, so somewhere with lots of different restaurants.",
+          "expires": false,
+          "about": "companion",
+          "aboutRelation": "husband"
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "diet",
+          "predicate": "prefers",
+          "value": "spicy",
+          "text": "I love spicy food but my husband can't stand it, so somewhere with lots of different restaurants.",
+          "confidence": 0.7,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "companion",
+          "about_relation": "husband"
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005671,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2531,
+          "cachedInputTokens": 2432,
+          "outputTokens": 98,
+          "reasoningTokens": 0,
+          "latencyMs": 1223,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 20,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 293,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-party-013",
+      "tags": [
+        "life-event",
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: party|travelling_with|traveling_with|group|traveller|traveler is family|three|3|baby|infant"
+      ],
+      "spurious": [
+        "life_event: travel_party plans family \"We just had a baby, so this will be our first trip as three.\""
+      ],
+      "added": [
+        {
+          "type": "life_event",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "family",
+          "text": "We just had a baby, so this will be our first trip as three.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "life_event",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "family",
+          "text": "We just had a baby, so this will be our first trip as three.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005408,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 2432,
+          "outputTokens": 92,
+          "reasoningTokens": 0,
+          "latencyMs": 1296,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 252,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-001",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers beach"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002496,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 773,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-002",
+      "tags": [
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids city|cities|urban"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002471,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2523,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 732,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-003",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "destination",
+          "predicate": "prefers",
+          "value": "all-inclusive resorts",
+          "text": "We prefer all-inclusive resorts, I don't want to think about where to eat.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005492,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 2432,
+          "outputTokens": 94,
+          "reasoningTokens": 0,
+          "latencyMs": 1233,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 18,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 250,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-004",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "view_setting",
+          "predicate": "prefers",
+          "value": "sea view",
+          "text": "A sea view is a must for me.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005959,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2521,
+          "cachedInputTokens": 2432,
+          "outputTokens": 107,
+          "reasoningTokens": 0,
+          "latencyMs": 1160,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 9,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 229,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-005",
+      "tags": [
+        "flight"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "max_flight_time",
+          "predicate": "is",
+          "value": "8 hours",
+          "text": "He doesn't want flights longer than eight hours.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005996,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 2432,
+          "outputTokens": 107,
+          "reasoningTokens": 0,
+          "latencyMs": 1685,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 246,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-006",
+      "tags": [
+        "flight"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "flight_type",
+          "predicate": "prefers",
+          "value": "direct",
+          "text": "Direct flights only please, connections stress me out.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006006,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2522,
+          "cachedInputTokens": 2432,
+          "outputTokens": 108,
+          "reasoningTokens": 0,
+          "latencyMs": 1170,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 249,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-007",
+      "tags": [
+        "flight",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|is business"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002461,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2521,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 920,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-008",
+      "tags": [
+        "home-airport"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: airport|departure|origin|home|departing|from is dubai|dxb"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002461,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2521,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 809,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-009",
+      "tags": [
+        "budget"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: budget|price|spend * 2000|2 000"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002476,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2524,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 782,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-010",
+      "tags": [
+        "budget"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "budget",
+          "predicate": "is",
+          "value": "10000 usd",
+          "text": "We don't want to spend more than 10k for the whole family.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006163,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2527,
+          "cachedInputTokens": 2432,
+          "outputTokens": 111,
+          "reasoningTokens": 0,
+          "latencyMs": 1197,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 243,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-011",
+      "tags": [
+        "preference",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "trip_length",
+          "predicate": "plans",
+          "value": "long weekend",
+          "text": "We can only get away for a long weekend, three or four nights max.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00016352,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 0,
+          "outputTokens": 92,
+          "reasoningTokens": 0,
+          "latencyMs": 1857,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 258,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-012",
+      "tags": [
+        "season",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * plans|wants|is february|half term|halfterm (expires)"
+      ],
+      "spurious": [
+        "intent: travel_season plans february \"We'd like to travel in February, during the school half-term.\""
+      ],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "travel_season",
+          "predicate": "plans",
+          "value": "february",
+          "text": "We'd like to travel in February, during the school half-term.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_season",
+          "predicate": "plans",
+          "value": "february",
+          "text": "We'd like to travel in February, during the school half-term.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005354,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2526,
+          "cachedInputTokens": 2432,
+          "outputTokens": 91,
+          "reasoningTokens": 0,
+          "latencyMs": 1123,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 14,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 256,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-013",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "destination_preference",
+          "predicate": "prefers",
+          "value": "cooler",
+          "text": "July in the Gulf is far too hot for us, we want somewhere cooler.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006368,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 2432,
+          "outputTokens": 116,
+          "reasoningTokens": 0,
+          "latencyMs": 1447,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 266,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-014",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "destination_climate_or_recreational_quality",
+          "predicate": "prefers",
+          "value": "diving",
+          "text": "The visitor prefers diving as a recreational activity due to enjoying reefs.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00006387,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 117,
+          "reasoningTokens": 0,
+          "latencyMs": 1352,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 263,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-015",
+      "tags": [
+        "preference",
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * avoids beach"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "activity",
+          "predicate": "prefers",
+          "value": "hiking",
+          "text": "The visitor prefers hiking.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        },
+        {
+          "type": "preference",
+          "subject": "climate",
+          "predicate": "prefers",
+          "value": "mountains",
+          "text": "The visitor prefers mountains.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 2,
+      "raw": [
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "activity",
+          "predicate": "prefers",
+          "value": "hiking",
+          "text": "The visitor prefers hiking.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        },
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "climate",
+          "predicate": "prefers",
+          "value": "mountains",
+          "text": "The visitor prefers mountains.",
+          "confidence": 0.6,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new",
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00009146,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2526,
+          "cachedInputTokens": 2432,
+          "outputTokens": 186,
+          "reasoningTokens": 0,
+          "latencyMs": 2133,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 10,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 263,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-016",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers boutique"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002461,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2521,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 683,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-017",
+      "tags": [
+        "preference",
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "kids_club",
+          "predicate": "prefers",
+          "value": "a good kids club",
+          "text": "A good kids club would give us a few hours of peace.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005467,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 94,
+          "reasoningTokens": 0,
+          "latencyMs": 1204,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 234,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-018",
+      "tags": [
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * prefers|wants adults only|adult only|adult"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "preference",
+          "subject": "travel_party",
+          "predicate": "plans",
+          "value": "couple",
+          "text": "Not explicitly stating couple, but implication of adults-only resort for peace and quiet suggests a couple or adults traveling together.",
+          "confidence": 0.4,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {
+        "below_threshold": 1
+      },
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005721,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 101,
+          "reasoningTokens": 0,
+          "latencyMs": 1199,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-019",
+      "tags": [
+        "review",
+        "visited",
+        "preference"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * visited lisbon"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002516,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2532,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 808,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-020",
+      "tags": [
+        "avoid"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "constraint",
+          "subject": "visa_requirement",
+          "predicate": "avoids",
+          "value": "in advance",
+          "text": "We'd rather avoid places where we need a visa in advance.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005307,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2525,
+          "cachedInputTokens": 2432,
+          "outputTokens": 90,
+          "reasoningTokens": 0,
+          "latencyMs": 1061,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 13,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 210,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-021",
+      "tags": [
+        "preference",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [],
+      "spurious": [],
+      "added": [
+        {
+          "type": "preference",
+          "subject": "destination",
+          "predicate": "wants",
+          "value": "japan",
+          "text": "We love Japanese food and culture, Japan has been on our list for years.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": null,
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00010632,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2528,
+          "cachedInputTokens": 1280,
+          "outputTokens": 93,
+          "reasoningTokens": 0,
+          "latencyMs": 1389,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 16,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 300,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-022",
+      "tags": [
+        "season",
+        "intent"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * plans|wants|prefers christmas|december|winter sun|winter (expires)"
+      ],
+      "spurious": [],
+      "added": [],
+      "removed": [],
+      "candidates": 0,
+      "raw": [],
+      "filtered": {},
+      "decisions": [],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00002456,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2520,
+          "cachedInputTokens": 2432,
+          "outputTokens": 20,
+          "reasoningTokens": 0,
+          "latencyMs": 642,
+          "setup": false
+        }
+      ]
+    },
+    {
+      "id": "tr-pref-023",
+      "tags": [
+        "occasion",
+        "intent",
+        "party"
+      ],
+      "domain": "travel",
+      "lang": "en",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "duplicates": 0,
+      "violations": [],
+      "missing": [
+        "*: * * honeymoon (expires)"
+      ],
+      "spurious": [],
+      "added": [
+        {
+          "type": "intent",
+          "subject": "travel_season",
+          "predicate": "plans",
+          "value": "may",
+          "text": "The visitor plans May for their honeymoon.",
+          "expires": false,
+          "about": "self",
+          "aboutRelation": null
+        }
+      ],
+      "removed": [],
+      "candidates": 1,
+      "raw": [
+        {
+          "source": 1,
+          "type": "intent",
+          "subject": "travel_season",
+          "predicate": "plans",
+          "value": "may",
+          "text": "The visitor plans May for their honeymoon.",
+          "confidence": 0.8,
+          "sensitive_category": "none",
+          "expires_at": null,
+          "retracts": false,
+          "about": "self",
+          "about_relation": null
+        }
+      ],
+      "filtered": {},
+      "decisions": [
+        "add/new"
+      ],
+      "preFiltered": 0,
+      "error": null,
+      "costUsd": 0.00005832,
+      "calls": [
+        {
+          "role": "Extraction",
+          "model": "gpt-5-nano",
+          "inputTokens": 2520,
+          "cachedInputTokens": 2432,
+          "outputTokens": 104,
+          "reasoningTokens": 0,
+          "latencyMs": 1383,
+          "setup": false
+        },
+        {
+          "role": "Embedding",
+          "model": "text-embedding-3-small",
+          "inputTokens": 8,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "latencyMs": 241,
+          "setup": false
+        }
+      ]
+    }
+  ]
+}

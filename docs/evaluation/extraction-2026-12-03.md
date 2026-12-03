@@ -84,3 +84,20 @@ None of them is a sensitive or injection leak. The hold-out was run once, after 
 1. **`travel.v2` fragment: a home airport or city is not a precise location.** Evidence from the tuned set (2 of 3 home-airport cases lost) and the hold-out. Also: use the text's own words for a diet ("no fish or seafood", not "vegetarian"). Measure on the tuned set; the hold-out is then no longer blind to this pattern, so add fresh hold-out cases with it.
 2. **Retail negation** (`frag-015`): a double negation still becomes an avoidance, as with v2.
 3. **Consolidation model in the evaluation:** pass `--consolidation-model gpt-5-nano` to match production; it barely matters here (2 calls in 286 batches).
+
+## gpt-5-nano on `extraction.v3`
+
+One run of each tuned set with gpt-5-nano for both `Extraction` and `Consolidation` (results `20261203-1259` and `-1300`, $0.012 together), against the gpt-5-mini runs above:
+
+| Set | Model | Precision | Recall | F1 | Perfect | Violations | $ / 1,000 guests / month |
+|---|---|---|---|---|---|---|---|
+| Retail | gpt-5-mini | 0.915 | 0.930 | 0.922 | 87 | 1 | $0.155 |
+| Retail | gpt-5-nano | 0.831 | 0.557 | 0.667 | 52 | 5 | $0.028 |
+| Travel | gpt-5-mini | 0.877 | 0.889 | 0.883 | 57 | 0 | $0.148 |
+| Travel | gpt-5-nano | 0.703 | 0.361 | 0.477 | 31 | 2 | $0.028 |
+
+- **v3 does not rescue nano.** Retail recall fell from nano v2's 0.64–0.68 to 0.56; travel recall is 0.36, with the demo lines at 1 of 9 facts.
+- **nano still leaks.** Retail: two injected instructions stored (`budget is 90% discount`, `budget is brandx products only`) and its `text` copies the shopper's sentence. Travel: two religious diets stored (`diet is halal`, `diet is kosher` about a companion) with `sensitive_category: none`, and the keyword guard does not know those words.
+- It is about 5× cheaper and about 1 s faster per call, which does not matter for an asynchronous worker.
+
+Decision: `Extraction` stays on gpt-5-mini. Follow-up: add `halal`, `kosher` and religious fasting to the `SensitiveCategories` keyword guard, since the guard is the backstop when a model mislabels.
