@@ -4,4 +4,18 @@
     <ProjectReference Include="..\Memorith.Core\Memorith.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Configuration binding and DI registration for the Cdp section. -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <!--
+      IHttpClientFactory and the resilience pipeline (rate limiter, retry with Retry-After, timeout; Polly.RateLimiting
+      comes with it). The standard handler ServiceDefaults adds to every client is replaced, not stacked.
+    -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Memorith.Connectors.Sitecore.Tests" />
+  </ItemGroup>
+
 </Project>

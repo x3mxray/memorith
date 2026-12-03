@@ -1,3 +1,4 @@
+using Memorith.Connectors.Sitecore;
 using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
@@ -12,6 +13,14 @@ using Memorith.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
+
+// `Memorith.Workers cdp-check --guest <guestRef> [--write]` or `--browser <browserId> --event`: the manual check of the
+// CDP connection (Cdp section), then exit. Needs no database or messaging.
+if (args is [CdpCheckCommand.Name, ..])
+{
+    builder.Services.AddSitecoreCdp(builder.Configuration);
+    return await CdpCheckCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
+}
 // No EF Core retrying strategy here: Wolverine's transactional handlers need explicit transactions; transient
 // failures are retried by Wolverine instead (Messaging).
 builder.AddMemorithPersistence(retryOnFailure: false);

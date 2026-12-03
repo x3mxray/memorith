@@ -23,7 +23,7 @@ Effort figures are rough estimates in team-weeks. They will be refined after arc
 | P3 | Recommendations | 2 wk | P1, P2 |
 | P3b | Admin panel | 2 wk | P3 |
 | **P3c** | **Vertical packs** | **1.5 wk** | P2, P3 |
-| P4 | Sitecore integration | 2 wk | P3, CDP/Personalize access (from the demo environment) |
+| P4 | Sitecore integration | 2 wk | P3, CDP API access (the demo organization's embedded CDP credentials found 2026-12-03; no Personalize API with embedded personalization) |
 | **P4d** | **Travel demo (Skywings)** | **2–3 wk** (plus part-time Sitecore / front-end) | P3c, P4, a SitecoreAI non-production environment |
 | P5 | Production hardening | 2 wk | P4 (the erasure flow is needed earlier, by P4d) |
 | P6 | Sitecore OrderCloud connector (**optional, retail pack**) | 1–2 wk | P1; not needed for the demo |
@@ -108,13 +108,13 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 ## P4: Sitecore integration
 **Deliverables**
 - `samples/head-integration`: an integration kit for a Content SDK (Next.js) head. It includes a server-side Memorith client and middleware that forwards Cloud SDK events with the item id and reads facts and recommendations. It also has the chat route proxy and a "Why we suggest this" component.
-- CDP Sync Worker: projects a configurable trait map to `memory_*` guest data-extension keys, removes keys whose facts were deleted, with retry and backoff.
-- A Sitecore Personalize Connection plus a decision model, **once it is verified** that a connection can carry the guest (a Data Systems connection cannot use `${guest.*}`). Otherwise, audiences on `memory_*` traits are the documented path.
+- CDP Sync Worker: projects a configurable trait map to `memory*` guest data-extension keys, removes keys whose facts were deleted, with retry and backoff.
+- A Sitecore Personalize Connection plus a decision model, **once it is verified** that a connection can carry the guest (a Data Systems connection cannot use `${guest.*}`). Otherwise, audiences on `memory*` traits are the documented path. Needs standalone Personalize: with only the personalization embedded in SitecoreAI (the demo organization), this part is documented but not run.
 - IDENTITY handling and the guest merge.
 - CDP batch export backfill job.
 - Optional: a transaction webhook (Sitecore OrderCloud first) for retail sites.
 
-**Exit criterion:** CDP shows a guest's `memory_*` keys, which update and disappear with the facts. A Personalize or Page builder audience built on them selects a variant. The head kit builds and renders recommendations from a running Memorith.
+**Exit criterion:** CDP shows a guest's `memory*` keys, which update and disappear with the facts. A Personalize or Page builder audience built on them selects a variant. The head kit builds and renders recommendations from a running Memorith.
 
 ## P4d: Travel demo (Skywings)
 **Deliverables** ([ADR-0016](adr/0016-travel-demo-skywings.md), [demo document](demo/travel-skywings.md))
@@ -123,7 +123,7 @@ Also includes a first, read-only version of the admin guest explorer (facts and 
 - **The assistant endpoint** (`POST /v1/assistant/{guestRef}/turns`) behind the site's consultant chat.
 - **Skywings wiring:** ranked destinations and hotels, the "Why we suggest this" block, VIEW forwarding, and a demo login that sends IDENTITY.
 - **The Memory Inspector:** a live view of the Admin guest explorer.
-- **CDP / Personalize setup:** `memory_*` audience and a Page builder variant.
+- **CDP / Personalize setup:** `memory*` audience (a Page builder custom condition) and a Page builder variant, by the route T4d.8 settles for the embedded CDP.
 - **Memory insights endpoint and Memorith MCP server** for the marketer-agent act.
 - **Demo operations:** reset script, two-guest split screen, rehearsal checklist, pre-recorded fallbacks.
 
@@ -169,9 +169,9 @@ Not needed for the travel demo. It is kept for retail clients on Sitecore OrderC
 | Sample product JSON (a few products, including Sitecore Content Hub fields) (done) | P1 |
 | OpenAI API key for dev (already available) | P1 |
 | Consent source decision (CMP / where consent is stored) | P2 |
-| A SitecoreAI non-production environment (`ai-memory-demo`) and Cloud Portal admin rights. SitecoreAI, CDP and Personalize licences are available | P4, P4d |
-| Sitecore CDP & Personalize credentials: client key, API credentials, point of sale, taken from that environment | P4 |
-| A Vercel project for the Skywings head | P4d |
+| A SitecoreAI non-production environment and Cloud Portal admin rights (done 2026-12-03: Skywings is installed, the head is on Vercel) | P4, P4d |
+| Sitecore CDP credentials: client key and API token (done 2026-12-03: found for the embedded CDP, region EU, kept in user-secrets; [demo document](demo/travel-skywings.md#what-the-embedded-cdp-and-personalization-mean-for-memorith)). Personalize API credentials don't exist with embedded personalization, so the Connection sample is documented, not run | P4, P4d |
+| A Vercel project for the Skywings head (done: https://sitecore-memory-demo-nine.vercel.app) | P4d |
 | Sitecore Marketer MCP access for the demo account | P4d (act 6) |
 | Sitecore OrderCloud sandbox marketplace and API client | P6 only (optional) |
 | Target hosting for the first non-local environment (Azure, AWS or on-prem) | P5 |

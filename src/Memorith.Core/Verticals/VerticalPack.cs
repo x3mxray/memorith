@@ -262,7 +262,7 @@ public enum CdpTraitValueType
     List,
 }
 
-/// <summary>One CDP trait (architecture §6.2). <see cref="Key"/> gets the <c>Cdp:Traits:Prefix</c> (default <c>memory_</c>).</summary>
+/// <summary>One CDP trait (architecture §6.2). <see cref="Key"/> is composed with the <c>Cdp:Traits:Prefix</c> (default <c>memory</c>) into a camelCase CDP key, <c>memoryTravelParty</c> (<c>CdpKeys.Compose</c>, ADR-0017).</summary>
 /// <param name="Key">The key without prefix, e.g. <c>travelParty</c>.</param>
 /// <param name="Source">Where the value comes from.</param>
 /// <param name="SourceName">The fact subject, aggregate dimension or profile field.</param>

@@ -74,6 +74,18 @@ foreach (var (key, parameter) in new[] { ("ApiKey", "edge-api-key"), ("ContextId
     }
 }
 
+// Sitecore CDP REST credentials (T4.1), workers only (the CdpSync role and `cdp-check`):
+// `dotnet user-secrets set "Cdp:ClientKey" <key> --project src/Memorith.AppHost`, likewise Cdp:ApiToken and Cdp:BaseUrl
+// (the tenant's region, e.g. https://api-engage-eu.sitecorecloud.io). The base URL isn't secret but travels the same way.
+foreach (var (key, parameter, secret) in new[] { ("ClientKey", "cdp-client-key", true), ("ApiToken", "cdp-api-token", true), ("BaseUrl", "cdp-base-url", false) })
+{
+    var value = builder.Configuration[$"Cdp:{key}"];
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        workers.WithEnvironment($"Cdp__{key}", builder.AddParameter(parameter, value, secret: secret));
+    }
+}
+
 // Applies the admin identity migrations (schema admin_identity, `Memorith.Admin migrate`), then exits. A separate
 // resource because the workers must not reference the admin identity store; it runs after the main migrator, whose
 // AddDatabaseRoles migration creates the database roles. No launch profile: it serves nothing, and the profile's
