@@ -3,40 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Memorith.Core.Guests;
-using Memorith.Core.Signals;
 
 namespace Memorith.Api.Events;
-
-/// <summary>What happened. The same names as the Sitecore Cloud SDK events, plus ORDER, CHAT and REVIEW.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<EventKind>))]
-public enum EventKind
-{
-    [JsonStringEnumMemberName("VIEW")]
-    View,
-
-    [JsonStringEnumMemberName("ADD")]
-    Add,
-
-    [JsonStringEnumMemberName("CHECKOUT")]
-    Checkout,
-
-    [JsonStringEnumMemberName("SEARCH")]
-    Search,
-
-    [JsonStringEnumMemberName("IDENTITY")]
-    Identity,
-
-    [JsonStringEnumMemberName("ORDER")]
-    Order,
-
-    /// <summary>An assistant conversation turn; <c>text</c> is required.</summary>
-    [JsonStringEnumMemberName("CHAT")]
-    Chat,
-
-    /// <summary>A product review; <c>text</c> is required.</summary>
-    [JsonStringEnumMemberName("REVIEW")]
-    Review,
-}
 
 /// <summary>The kind of identifier in <see cref="EventRequest.GuestRef"/>.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GuestRefKind>))]
@@ -66,7 +34,13 @@ public sealed record EventRequest
     /// <summary>Caller-chosen idempotency key, unique per tenant (at most 256 characters). A repeat is accepted and ignored.</summary>
     public string? EventId { get; init; }
 
-    public EventKind? Kind { get; init; }
+    /// <summary>
+    /// What happened: <c>VIEW</c>, <c>ADD</c>, <c>CHECKOUT</c>, <c>SEARCH</c>, <c>IDENTITY</c>, <c>ORDER</c>, <c>CHAT</c>
+    /// (an assistant conversation turn) or <c>REVIEW</c> (both need <c>text</c>); the same names as the Sitecore
+    /// Cloud SDK events, ignoring case. The tenant's vertical pack may add aliases (travel: <c>BOOKING</c> and
+    /// <c>ORDER_CHECKOUT</c> are ORDER, <c>CONFIRM</c> is CHECKOUT). Any other kind rejects the request.
+    /// </summary>
+    public string? Kind { get; init; }
 
     /// <summary>The shopper: by default the Cloud SDK browser id. Never an email address (use <see cref="Email"/>).</summary>
     public string? GuestRef { get; init; }
@@ -80,7 +54,7 @@ public sealed record EventRequest
     /// <summary>The caller's session id, if it has one.</summary>
     public string? SessionId { get; init; }
 
-    /// <summary>Free text: the chat message or review. Required for CHAT and REVIEW. Email addresses in it are redacted.</summary>
+    /// <summary>Free text: the chat message or review. Required for CHAT and REVIEW (and aliases of them). Email addresses in it are redacted.</summary>
     public string? Text { get; init; }
 
     /// <summary>The shopper's email, e.g. on IDENTITY. Only its SHA-256 hash is stored.</summary>
@@ -91,19 +65,6 @@ public sealed record EventRequest
     public JsonObject? Data { get; init; }
 
     public EventConsent? Consent { get; init; }
-
-    internal static SignalKind ToSignalKind(EventKind kind) => kind switch
-    {
-        EventKind.View => SignalKind.View,
-        EventKind.Add => SignalKind.Add,
-        EventKind.Checkout => SignalKind.Checkout,
-        EventKind.Search => SignalKind.Search,
-        EventKind.Identity => SignalKind.Identity,
-        EventKind.Order => SignalKind.Order,
-        EventKind.Chat => SignalKind.Chat,
-        EventKind.Review => SignalKind.Review,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown event kind."),
-    };
 
     internal static IdentityKind ToIdentityKind(GuestRefKind? kind) => kind switch
     {

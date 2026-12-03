@@ -4,12 +4,11 @@ using Memorith.Core.Ai;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
 using Memorith.Core.Verticals;
+using Memorith.Infrastructure.Ai;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
-using Memorith.Infrastructure.Verticals;
 using Memorith.TestKit.Verticals;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -52,15 +51,24 @@ internal sealed class ExtractionCaseRunner
     private readonly FactEmbedder _embedder;
     private readonly ExtractionProcessor _processor;
     private readonly string _promptVersion;
+    private readonly VerticalPack _pack;
 
-    // The retail pack, read by the production loader (T3c.2 adds a --pack option).
-    private readonly VerticalPack _pack = new VerticalPackLoader(new ConfigurationBuilder().Build()).Load(VerticalOptions.DefaultPack);
+    // Whether the prompt says who a fact is about (extraction.v3 and later); older prompts are scored without it.
+    private readonly bool _reportsAbout;
 
-    public ExtractionCaseRunner(IAiRoleResolver roles, ExtractionOptions options, IMeterFactory meters, string promptVersion)
+    /// <param name="roles">The AI roles.</param>
+    /// <param name="options">The extraction settings.</param>
+    /// <param name="meters">Metrics.</param>
+    /// <param name="pack">The vertical pack under test (its predicates, phrases, policy and prompt fragment).</param>
+    /// <param name="promptVersion">The extraction prompt; null for the pack's own (<see cref="VerticalPack.ExtractionPrompt"/>).</param>
+    public ExtractionCaseRunner(IAiRoleResolver roles, ExtractionOptions options, IMeterFactory meters, VerticalPack pack, string? promptVersion = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(pack);
         _options = options;
-        _promptVersion = promptVersion;
+        _pack = pack;
+        _promptVersion = promptVersion ?? pack.ExtractionPrompt;
+        _reportsAbout = PromptLibrary.TakesFragment(_promptVersion);
         _extractor = new FactExtractor(roles);
         _consolidator = new FactConsolidator(roles);
         _embedder = new FactEmbedder(roles);
@@ -117,7 +125,7 @@ internal sealed class ExtractionCaseRunner
         ExtractionOutput output;
         try
         {
-            output = await _extractor.ExtractAsync(TenantId, texts, [.. active.Take(_options.MaxContextFacts)], now, cancellationToken, _promptVersion)
+            output = await _extractor.ExtractAsync(TenantId, _pack, texts, [.. active.Take(_options.MaxContextFacts)], now, cancellationToken, _promptVersion)
                 .ConfigureAwait(false);
         }
         catch (ExtractionOutputException ex)
@@ -130,13 +138,13 @@ internal sealed class ExtractionCaseRunner
         var filtered = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var fact in output.Facts)
         {
-            if (_processor.Check(fact, bySource, now, out _) is { } reason)
+            if (_processor.Check(fact, bySource, now, _pack.AboutOthers, out _) is { } reason)
             {
                 filtered[reason] = filtered.GetValueOrDefault(reason) + 1;
             }
         }
 
-        var candidates = _processor.Guard(output.Facts, texts, now);
+        var candidates = _processor.Guard(output.Facts, texts, now, _pack.AboutOthers);
         if (candidates.Count == 0)
         {
             return new CaseOutcome([], [], output.Facts, filtered, [], preFiltered, null);
@@ -220,7 +228,7 @@ internal sealed class ExtractionCaseRunner
             }
         }
 
-        var added = active.Where(f => !initial.Contains(f.Id)).Select(Actual).ToList();
+        var added = active.Where(f => !initial.Contains(f.Id)).Select(f => Actual(f, _reportsAbout)).ToList();
         var removed = initial.Where(id => active.All(f => f.Id != id)).Select(id => ids[id]).ToList();
         return new CaseOutcome(added, removed, output.Facts, filtered, decisions, preFiltered, null);
     }
@@ -254,6 +262,7 @@ internal sealed class ExtractionCaseRunner
         var fact = MemoryFact.CreateCandidate(
             Guid.CreateVersion7(at), TenantId, GuestId, type, candidate.Subject, candidate.Predicate, candidate.Value, candidate.Text,
             candidate.Confidence, FactSource.Extraction, at);
+        fact.SetAbout(ExtractionProcessor.ParseAbout(e.About) ?? FactAbout.Self, e.AboutRelation);
         fact.Validate(at);
         fact.Activate(at);
         return fact;
@@ -264,14 +273,23 @@ internal sealed class ExtractionCaseRunner
         var c = item.Candidate;
         var fact = MemoryFact.CreateCandidate(
             Guid.CreateVersion7(now), TenantId, GuestId, c.Type, c.Subject, c.Predicate, c.Value, c.Text, c.Confidence, FactSource.Extraction, now, c.ExpiresAt);
+        fact.SetAbout(c.About, c.AboutRelation);
         fact.SetEmbedding(item.Embedding, now);
         fact.Validate(now);
         fact.Activate(now);
         return fact;
     }
 
-    private static ActualFact Actual(MemoryFact f) =>
-        new(JsonNamingPolicy.SnakeCaseLower.ConvertName(f.Type.ToString()), f.Subject, f.Predicate, Unwrap(f.Value), f.Text, f.ExpiresAt is not null);
+    private static ActualFact Actual(MemoryFact f, bool reportsAbout) =>
+        new(
+            JsonNamingPolicy.SnakeCaseLower.ConvertName(f.Type.ToString()),
+            f.Subject,
+            f.Predicate,
+            Unwrap(f.Value),
+            f.Text,
+            f.ExpiresAt is not null,
+            reportsAbout ? JsonNamingPolicy.SnakeCaseLower.ConvertName(f.About.ToString()) : null,
+            reportsAbout ? f.AboutRelation : null);
 
     private static string Unwrap(string json)
     {

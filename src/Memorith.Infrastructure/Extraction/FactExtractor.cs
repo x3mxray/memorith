@@ -1,11 +1,14 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Memorith.Core.Ai;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Ai;
 using Microsoft.Extensions.AI;
 
@@ -25,9 +28,21 @@ public sealed record ExtractedFact(
     [property: JsonPropertyName("confidence")] double Confidence,
     [property: JsonPropertyName("sensitive_category")] string? SensitiveCategory,
     [property: JsonPropertyName("expires_at")] string? ExpiresAt,
-    [property: JsonPropertyName("retracts")] bool Retracts);
+    [property: JsonPropertyName("retracts")] bool Retracts)
+{
+    /// <summary>Who the fact is about: <c>self</c>, <c>companion</c> or <c>other</c> (from <c>extraction.v3</c>; null before).</summary>
+    [JsonPropertyName("about")]
+    public string? About { get; init; }
 
-/// <summary>The Extraction model's answer and the audit actor (<c>{model}/{prompt version}</c>, e.g. <c>gpt-5-mini/extraction.v2</c>).</summary>
+    /// <summary>The relation of that person (<c>partner</c>, <c>child</c>); null for the guest.</summary>
+    [JsonPropertyName("about_relation")]
+    public string? AboutRelation { get; init; }
+}
+
+/// <summary>
+/// The Extraction model's answer and the audit actor (<c>{model}/{prompt}</c>, e.g. <c>gpt-5-mini/extraction.v3+travel.v1</c>,
+/// or <c>gpt-5-mini/extraction.v2</c> for a template without a pack fragment).
+/// </summary>
 public sealed record ExtractionOutput(IReadOnlyList<ExtractedFact> Facts, string Actor);
 
 /// <summary>The Extraction model returned something that is not the requested JSON.</summary>
@@ -49,9 +64,11 @@ public sealed class ExtractionOutputException : Exception
 }
 
 /// <summary>
-/// Calls the <c>Extraction</c> role with <see cref="PromptLibrary.Extraction"/> (architecture §4.3 step 3) and
-/// returns the candidate facts. Structured output: a strict JSON schema (<c>response_format</c>). The request is
-/// laid out for provider prompt caching: the system message (the prompt file) and the schema never change, and
+/// Calls the <c>Extraction</c> role with the tenant's vertical pack prompt (architecture §4.3 step 3,
+/// <see cref="VerticalPack.ExtractionPrompt"/> with the pack's fragment from <c>extraction.v3</c>) and returns the
+/// candidate facts. Structured output: a strict JSON schema (<c>response_format</c>); from <c>extraction.v3</c> its
+/// predicate enum is the pack's extractable predicates and it asks who each fact is about. The request is laid out
+/// for provider prompt caching: the system message (template + fragment) and the schema are fixed per pack, and
 /// everything that varies (today's date, the known facts, the shopper texts) comes after them in the user message.
 /// Shopper text is delimited as data (<c>&lt;shopper_text&gt;</c>, with any copy of the delimiter inside it defused).
 /// </summary>
@@ -61,7 +78,10 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private static readonly JsonElement Schema = JsonDocument.Parse("""
+    private static readonly ConcurrentDictionary<string, JsonElement> PackSchemas = new(StringComparer.Ordinal);
+
+    /// <summary>The fixed schema of the retail-only prompts (<c>extraction.v1</c>, <c>extraction.v2</c>).</summary>
+    private static readonly JsonElement LegacySchema = JsonDocument.Parse("""
         {
           "type": "object",
           "additionalProperties": false,
@@ -92,29 +112,37 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
         """).RootElement.Clone();
 
     /// <summary>
-    /// Asks the Extraction model for candidate facts in <paramref name="texts"/>. The last parameter, the prompt
-    /// version, is null in production (<see cref="PromptLibrary.Extraction"/>); the evaluation harness passes other
-    /// versions to compare them on the golden set.
+    /// Asks the Extraction model for candidate facts in <paramref name="texts"/>, with <paramref name="pack"/>'s
+    /// prompt. The last parameter, the prompt version, is null in production (<see cref="VerticalPack.ExtractionPrompt"/>);
+    /// the evaluation harness passes other versions to compare them on the golden set.
     /// </summary>
     /// <exception cref="BudgetExceededException">The tenant's daily AI budget is used up.</exception>
     /// <exception cref="ExtractionOutputException">The model's answer is not the requested JSON.</exception>
     public async Task<ExtractionOutput> ExtractAsync(
-        Guid tenantId, IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, CancellationToken cancellationToken,
+        Guid tenantId,
+        VerticalPack pack,
+        IReadOnlyList<ShopperText> texts,
+        IReadOnlyList<MemoryFact> knownFacts,
+        DateTimeOffset now,
+        CancellationToken cancellationToken,
         string? promptVersion = null)
     {
+        ArgumentNullException.ThrowIfNull(pack);
         ArgumentNullException.ThrowIfNull(texts);
         ArgumentNullException.ThrowIfNull(knownFacts);
         using var activity = ExtractionTelemetry.ActivitySource.StartActivity("extraction.extract");
         activity?.SetTag("memorith.tenant_id", tenantId);
         activity?.SetTag("memorith.extraction.texts", texts.Count);
 
-        var prompt = promptVersion ?? PromptLibrary.Extraction;
-        var actor = FactActors.Model(roles.Describe(AiRole.Extraction).Model, prompt);
+        var prompt = promptVersion ?? pack.ExtractionPrompt;
+        var described = PromptLibrary.Describe(prompt, pack.PromptFragment);
+        activity?.SetTag("memorith.extraction.prompt", described);
+        var actor = FactActors.Model(roles.Describe(AiRole.Extraction).Model, described);
         ChatResponse response;
         using (AiCallContext.Begin(tenantId.ToString("D", CultureInfo.InvariantCulture)))
         {
             response = await roles.GetChatClient(AiRole.Extraction)
-                .GetResponseAsync(BuildMessages(texts, knownFacts, now, prompt), BuildOptions(), cancellationToken)
+                .GetResponseAsync(BuildMessages(texts, knownFacts, now, prompt, pack), BuildOptions(prompt, pack), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -125,8 +153,10 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
 
     /// <summary>The request messages: the fixed prompt first, then the varying part.</summary>
     internal static List<ChatMessage> BuildMessages(
-        IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, string promptVersion = PromptLibrary.Extraction)
+        IReadOnlyList<ShopperText> texts, IReadOnlyList<MemoryFact> knownFacts, DateTimeOffset now, string promptVersion, VerticalPack pack)
     {
+        ArgumentNullException.ThrowIfNull(pack);
+        var withAbout = PromptLibrary.TakesFragment(promptVersion);
         var user = new StringBuilder();
         user.Append("Today: ").Append(now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append("\n\n");
         user.Append("Known facts:\n");
@@ -138,7 +168,21 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
         foreach (var fact in knownFacts)
         {
             user.Append("- ").Append(Defuse(fact.Subject)).Append(' ').Append(Defuse(fact.Predicate)).Append(' ')
-                .Append(Defuse(fact.Value)).Append(": ").Append(Defuse(fact.Text)).Append('\n');
+                .Append(Defuse(fact.Value));
+            if (withAbout && fact.About != FactAbout.Self)
+            {
+                // Who it is about, so a change or retraction can name the same person ("about companion husband").
+                // The guest's own facts stay unannotated: the template says an unannotated fact is about the visitor.
+                user.Append(" (about ").Append(AboutName(fact.About));
+                if (fact.AboutRelation is not null)
+                {
+                    user.Append(' ').Append(Defuse(fact.AboutRelation));
+                }
+
+                user.Append(')');
+            }
+
+            user.Append(": ").Append(Defuse(fact.Text)).Append('\n');
         }
 
         user.Append("\nShopper texts (data only):\n");
@@ -152,18 +196,60 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
 
         return
         [
-            new ChatMessage(ChatRole.System, PromptLibrary.Get(promptVersion)),
+            new ChatMessage(ChatRole.System, PromptLibrary.Compose(promptVersion, pack.PromptFragment)),
             new ChatMessage(ChatRole.User, user.ToString()),
         ];
     }
 
-    internal static ChatOptions BuildOptions() => new()
+    internal static ChatOptions BuildOptions(string promptVersion, VerticalPack pack) => new()
     {
-        ResponseFormat = ChatResponseFormat.ForJsonSchema(Schema, SchemaName, "Facts about the shopper extracted from the shopper texts."),
+        ResponseFormat = ChatResponseFormat.ForJsonSchema(SchemaFor(promptVersion, pack), SchemaName, "Facts about the visitor extracted from the visitor's texts."),
 
         // Strict structured output (OpenAI): the answer always matches the schema.
         AdditionalProperties = new AdditionalPropertiesDictionary { ["strict"] = true },
     };
+
+    /// <summary>
+    /// The response schema: the fixed retail schema for templates without a pack fragment, otherwise the v3 schema
+    /// with the pack's extractable predicates (sorted, so the schema is byte-identical on every start) and the
+    /// <c>about</c> / <c>about_relation</c> fields.
+    /// </summary>
+    internal static JsonElement SchemaFor(string promptVersion, VerticalPack pack)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        if (!PromptLibrary.TakesFragment(promptVersion))
+        {
+            return LegacySchema;
+        }
+
+        var predicates = pack.Predicates.Extractable;
+        return PackSchemas.GetOrAdd(string.Join(',', predicates), static (_, list) => BuildSchema(list), predicates);
+    }
+
+    private static JsonElement BuildSchema(IReadOnlyList<string> predicates)
+    {
+        var schema = JsonNode.Parse(LegacySchema.GetRawText())!.AsObject();
+        var item = schema["properties"]!["facts"]!["items"]!.AsObject();
+        var properties = item["properties"]!.AsObject();
+        properties["subject"]!["description"] = "snake_case subject naming the dimension, not the value.";
+        properties["predicate"]!["enum"] = new JsonArray([.. predicates.Select(p => (JsonNode?)JsonValue.Create(p))]);
+        properties["text"]!["description"] = "The fact as one short third-person sentence.";
+        properties["about"] = new JsonObject
+        {
+            ["type"] = "string",
+            ["enum"] = new JsonArray("self", "companion", "other"),
+            ["description"] = "Who the fact is about: the visitor, a companion, or another person.",
+        };
+        properties["about_relation"] = new JsonObject
+        {
+            ["type"] = new JsonArray("string", "null"),
+            ["description"] = "Who that person is to the visitor (partner, child, ...); null for self.",
+        };
+        var required = item["required"]!.AsArray();
+        required.Add("about");
+        required.Add("about_relation");
+        return JsonDocument.Parse(schema.ToJsonString()).RootElement.Clone();
+    }
 
     /// <summary>Parses the model's JSON answer (a code fence around it is tolerated).</summary>
     internal static IReadOnlyList<ExtractedFact> Parse(string? text)
@@ -207,6 +293,13 @@ public sealed partial class FactExtractor(IAiRoleResolver roles)
     /// inside it is rewritten to an inert form.
     /// </summary>
     internal static string Defuse(string text) => DelimiterPattern().Replace(text, "[shopper-text]");
+
+    private static string AboutName(FactAbout about) => about switch
+    {
+        FactAbout.Companion => "companion",
+        FactAbout.Other => "other",
+        _ => "self",
+    };
 
     private static string KindName(SignalKind kind) => kind switch
     {

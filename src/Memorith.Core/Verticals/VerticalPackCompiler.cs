@@ -47,11 +47,19 @@ public static class VerticalPackCompiler
     public static IReadOnlyList<string> BuiltInAttributes { get; } =
         ["sku", "name", "brand", "category", "categories", "price", "salePrice", "currency", "inStock", "priceBand"];
 
+    /// <summary>The extraction prompt of a pack that names none.</summary>
+    public const string DefaultExtractionPrompt = "extraction.v3";
+
     /// <summary>Builds the pack, or throws <see cref="VerticalPackException"/> listing every problem.</summary>
     /// <param name="definition">The pack as bound from <c>pack.json</c> plus overrides.</param>
     /// <param name="expectedName">The name the pack was loaded by; the pack's own <c>name</c> must equal it.</param>
-    /// <param name="promptExists">Whether a prompt version is embedded, to check <c>promptFragment</c>; null skips the check.</param>
-    public static VerticalPack Compile(VerticalPackDefinition definition, string? expectedName = null, Func<string, bool>? promptExists = null)
+    /// <param name="fragmentExists">Whether a prompt fragment is embedded, to check <c>promptFragment</c>; null skips the check.</param>
+    /// <param name="promptExists">Whether a prompt version is embedded, to check <c>extractionPrompt</c>; null skips the check.</param>
+    public static VerticalPack Compile(
+        VerticalPackDefinition definition,
+        string? expectedName = null,
+        Func<string, bool>? fragmentExists = null,
+        Func<string, bool>? promptExists = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         var errors = new List<string>();
@@ -71,9 +79,15 @@ public static class VerticalPackCompiler
         }
 
         var fragment = Blank(definition.PromptFragment);
-        if (fragment is not null && promptExists is not null && !promptExists(fragment))
+        if (fragment is not null && fragmentExists is not null && !fragmentExists(fragment))
         {
-            errors.Add($"promptFragment '{fragment}' is not an embedded prompt.");
+            errors.Add($"promptFragment '{fragment}' is not an embedded prompt fragment.");
+        }
+
+        var extractionPrompt = Blank(definition.ExtractionPrompt) ?? DefaultExtractionPrompt;
+        if (promptExists is not null && !promptExists(extractionPrompt))
+        {
+            errors.Add($"extractionPrompt '{extractionPrompt}' is not an embedded prompt.");
         }
 
         var predicates = Predicates(definition, errors);
@@ -96,6 +110,7 @@ public static class VerticalPackCompiler
             definition.Version,
             Blank(definition.Description),
             fragment,
+            extractionPrompt,
             predicates,
             about,
             new PackFeatures(definition.Features?.Budget ?? false, definition.Features?.Sizes ?? false),

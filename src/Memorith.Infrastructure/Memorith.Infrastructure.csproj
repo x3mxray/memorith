@@ -40,8 +40,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Versioned prompts (extraction.v1.md, ...), loaded by name through PromptLibrary. -->
+    <!-- Versioned prompts (extraction.v1.md, ...) and vertical pack fragments (verticals/travel.v1.md), loaded by name through PromptLibrary. -->
     <EmbeddedResource Include="Ai\Prompts\*.md" LogicalName="Memorith.Prompts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Ai\Prompts\verticals\*.md" LogicalName="Memorith.Prompts.verticals.%(Filename)%(Extension)" />
     <!-- Built-in vertical packs (ADR-0015), Verticals/{name}/pack.json, loaded by name through VerticalPackLoader. -->
     <EmbeddedResource Include="Verticals\**\pack.json" LogicalName="Memorith.Verticals.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

@@ -116,7 +116,7 @@ public sealed class VerticalPackLoaderTests : IDisposable
     {
         WritePack("events", """
             {
-              "name": "events", "version": 2, "aboutOthers": "drop",
+              "name": "events", "version": 2, "aboutOthers": "drop", "promptFragment": "retail.v1",
               "predicates": { "is": { "semantics": "state" }, "attended": { "semantics": "experienced" } },
               "itemKinds": [ { "name": "concert", "attributes": [ "genre" ] } ]
             }
@@ -132,6 +132,39 @@ public sealed class VerticalPackLoaderTests : IDisposable
         pack.ToString().ShouldBe("events.v2");
         pack.Predicates.IsExperienced("attended").ShouldBeTrue();
         pack.Explanations.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_pack_on_a_template_with_a_fragment_slot_needs_a_fragment()
+    {
+        WritePack("bare", """
+            {
+              "name": "bare", "version": 1, "aboutOthers": "drop",
+              "predicates": { "is": { "semantics": "state" } },
+              "itemKinds": [ { "name": "item", "attributes": [] } ]
+            }
+            """);
+        var loader = new VerticalPackLoader(Config(new() { ["Vertical:PacksPath"] = _folder }));
+
+        Should.Throw<VerticalPackException>(() => loader.Load("bare"))
+            .Errors.ShouldBe(["extractionPrompt 'extraction.v3' needs a promptFragment."]);
+
+        // A pack may stay on a template without a fragment slot, by configuration too.
+        var v2 = new VerticalPackLoader(Config(new() { ["Vertical:PacksPath"] = _folder, ["Vertical:Packs:bare:ExtractionPrompt"] = "extraction.v2" }));
+        v2.Load("bare").ExtractionPrompt.ShouldBe("extraction.v2");
+    }
+
+    [Fact]
+    public void The_built_in_packs_use_extraction_v3_with_their_own_fragment()
+    {
+        var loader = new VerticalPackLoader(Config());
+
+        foreach (var name in VerticalPackLoader.BuiltInPacks)
+        {
+            var pack = loader.Load(name);
+            pack.ExtractionPrompt.ShouldBe("extraction.v3");
+            pack.PromptFragment.ShouldBe($"{name}.v1");
+        }
     }
 
     [Fact]

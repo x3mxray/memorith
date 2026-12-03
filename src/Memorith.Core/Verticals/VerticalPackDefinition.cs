@@ -18,6 +18,9 @@ public sealed class VerticalPackDefinition
     /// <summary>The prompt fragment's version name (e.g. <c>travel.v1</c>); see <see cref="VerticalPack.PromptFragment"/>.</summary>
     public string? PromptFragment { get; set; }
 
+    /// <summary>The extraction prompt version (e.g. <c>extraction.v3</c>); see <see cref="VerticalPack.ExtractionPrompt"/>.</summary>
+    public string? ExtractionPrompt { get; set; }
+
     /// <summary>Predicates by name.</summary>
     public Dictionary<string, PredicateDefinitionOptions> Predicates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

@@ -73,6 +73,9 @@ public sealed record FactSimilarityThresholds(double Duplicate = 0.95, double Am
 /// <item>A vector neighbour at or above the ambiguous threshold: ambiguous.</item>
 /// <item>Otherwise: ADD.</item>
 /// </list>
+/// Every rule compares only facts about the same person (<see cref="FactCandidate.SameAbout"/>): a fact about a
+/// companion never updates, contradicts or duplicates one about the guest, and vector neighbours about someone else
+/// are ignored.
 /// What a predicate means comes from the tenant's vertical pack (<see cref="PredicateVocabulary"/>); the rules know
 /// only the meanings (<see cref="PredicateSemantics"/>), never the names.
 /// </remarks>
@@ -91,7 +94,8 @@ public static class FactDecisionRules
         ArgumentNullException.ThrowIfNull(thresholds);
         ArgumentNullException.ThrowIfNull(predicates);
 
-        var live = active.Where(f => f.Status == FactStatus.Active).ToList();
+        // Only facts about the same person compete: the guest's diet and a companion's diet are different facts.
+        var live = active.Where(f => f.Status == FactStatus.Active && candidate.SameAbout(f)).ToList();
         var sameSubject = live.Where(f => string.Equals(f.Subject, candidate.Subject, StringComparison.Ordinal)).ToList();
 
         // 1. The same fact again.

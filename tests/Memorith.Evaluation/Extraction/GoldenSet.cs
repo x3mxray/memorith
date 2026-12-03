@@ -236,6 +236,18 @@ internal static class GoldenSet
     public static string DefaultDirectory => Path.Combine(AppContext.BaseDirectory, "golden", "extraction");
 
     /// <summary>
+    /// The golden set of vertical pack <paramref name="pack"/>: <c>golden/extraction</c> for retail,
+    /// <c>golden/extraction-{pack}</c> otherwise; with <paramref name="holdout"/>, its hold-out set
+    /// (<c>golden/extraction-{pack}-holdout</c>), which is run only for a final report, never while tuning a prompt.
+    /// </summary>
+    public static string DirectoryFor(string pack, bool holdout)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pack);
+        var name = string.Equals(pack, "retail", StringComparison.Ordinal) ? "extraction" : $"extraction-{pack}";
+        return Path.Combine(AppContext.BaseDirectory, "golden", holdout ? $"{name}-holdout" : name);
+    }
+
+    /// <summary>
     /// Loads every case of every <c>*.json</c> file in <paramref name="directory"/>, keeping those whose file name
     /// (without extension) or id matches <paramref name="filter"/> (a glob with <c>*</c> and <c>?</c>; null keeps all).
     /// </summary>

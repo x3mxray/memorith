@@ -2,7 +2,8 @@
   "name": "retail",
   "version": 1,
   "description": "An online store: visitors browse and buy products, put them in a basket and order them. Facts are about the shopper's tastes, sizes, budget and what they shop for.",
-  "promptFragment": null,
+  "promptFragment": "retail.v1",
+  "extractionPrompt": "extraction.v3",
   "predicates": {
     "is": { "semantics": "state" },
     "prefers": { "semantics": "positive" },

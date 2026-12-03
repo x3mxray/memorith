@@ -188,7 +188,15 @@ internal static partial class ExtractionScorer
             return false;
         }
 
+        // A fact about someone else names that person by its relation (extraction.v3: "fragrance_note prefers rose,
+        // about other wife"); for the subject rules that is the same as a subject scoped to the person
+        // ("wife_fragrance_note"), which the retail set's subject / subject_not specs were written for.
         var subjectWords = Words(fact.Subject);
+        if (fact.About is not null && !SameKey(fact.About, "self"))
+        {
+            subjectWords.UnionWith(Words(fact.AboutRelation));
+        }
+
         if (spec.Subject is not null && !spec.Subject.Any(alias => Words(alias) is { Count: > 0 } words && words.IsSubsetOf(subjectWords)))
         {
             return false;

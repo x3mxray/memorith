@@ -5,6 +5,7 @@ using Memorith.Evaluation.Extraction;
 using Memorith.Infrastructure.Ai;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.TestKit;
+using Memorith.TestKit.Verticals;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -19,8 +20,8 @@ public sealed class ExtractionCaseRunnerTests : IDisposable
 
     public void Dispose() => _services.Dispose();
 
-    private ExtractionCaseRunner Runner(FakeAiRoleResolver ai, string prompt = PromptLibrary.Extraction) =>
-        new(new MeteredRoleResolver(ai), new ExtractionOptions(), _services.GetRequiredService<IMeterFactory>(), prompt);
+    private ExtractionCaseRunner Runner(FakeAiRoleResolver ai, string? prompt = null) =>
+        new(new MeteredRoleResolver(ai), new ExtractionOptions(), _services.GetRequiredService<IMeterFactory>(), TestVerticals.Retail, prompt);
 
     private static string Answer(params object[] facts) => JsonSerializer.Serialize(new { facts });
 
@@ -70,12 +71,12 @@ public sealed class ExtractionCaseRunnerTests : IDisposable
         outcome.Filtered.ShouldBe(new Dictionary<string, int> { ["sensitive"] = 1, ["below_threshold"] = 1 });
         outcome.Decisions.ShouldBe(["update/new_value"]);
         outcome.RemovedIds.ShouldBe(["e1"]);
-        outcome.Added.ShouldHaveSingleItem().ShouldBe(new ActualFact("attribute", "shoe_size", "is", "eu 43", "Wears EU 43.", false));
+        outcome.Added.ShouldHaveSingleItem().ShouldBe(new ActualFact("attribute", "shoe_size", "is", "eu 43", "Wears EU 43.", false, "self"));
         ExtractionScorer.Score(golden, outcome.Added, outcome.RemovedIds).Perfect.ShouldBeTrue();
 
         // The production prompt file is the system message, and the known fact is in the user message.
         var request = ai.Chat(AiRole.Extraction).LastRequest;
-        request.Messages[0].Text.ShouldBe(PromptLibrary.Get(PromptLibrary.Extraction));
+        request.Messages[0].Text.ShouldBe(PromptLibrary.Compose(PromptLibrary.ExtractionV3, "retail.v1"));
         request.Messages[1].Text.ShouldContain("- shoe_size is \"eu 42\": Wears EU 42.");
         request.Messages[1].Text.ShouldStartWith("Today: 2026-11-06");
 

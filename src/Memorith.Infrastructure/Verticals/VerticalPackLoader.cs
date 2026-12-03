@@ -113,7 +113,14 @@ public sealed class VerticalPackLoader
             throw new VerticalPackException($"Vertical pack '{name}': {ex.Message}", ex);
         }
 
-        return VerticalPackCompiler.Compile(definition, name, PromptLibrary.Exists);
+        var pack = VerticalPackCompiler.Compile(definition, name, PromptLibrary.FragmentExists, PromptLibrary.Exists);
+        if (pack.PromptFragment is null && PromptLibrary.TakesFragment(pack.ExtractionPrompt))
+        {
+            throw new VerticalPackException(
+                $"Vertical pack '{name}' is invalid:", [$"extractionPrompt '{pack.ExtractionPrompt}' needs a promptFragment."]);
+        }
+
+        return pack;
     }
 
     private Stream Open(string name)

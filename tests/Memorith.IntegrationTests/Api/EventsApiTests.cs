@@ -270,6 +270,38 @@ public sealed class EventsApiTests(EventsApiFixture fixture, PostgresFixture pos
 
         using var unknownKind = await ApiTestHost.PostEventsAsync(client, new { eventId = "k", kind = "TELEPORT", guestRef = "b" });
         unknownKind.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await unknownKind.Content.ReadAsStringAsync(Ct)).ShouldContain("Unknown kind 'TELEPORT'");
+
+        // An alias of another pack is unknown here: the default tenant is on retail, which has none.
+        using var booking = await ApiTestHost.PostEventsAsync(client, new { eventId = "k2", kind = "BOOKING", guestRef = "b", consent = new { personalization = true } });
+        booking.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await SignalsAsync(tenantId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_travel_tenant_may_send_its_packs_event_kind_aliases()
+    {
+        await using var travel = await ApiTestHost.StartAsync(postgres, new Dictionary<string, string?> { ["Vertical:Pack"] = "travel" });
+        var (tenantId, key) = await travel.CreateTenantWithKeyAsync("travel-aliases", ApiScopes.EventsWrite);
+        using var client = travel.ClientWithKey(key);
+        object Event(string id, string kind) => new { eventId = id, kind, guestRef = "browser-t", consent = new { personalization = true }, data = new { productId = "dst-bali" } };
+
+        using var response = await ApiTestHost.PostEventsAsync(client, new[]
+        {
+            Event("t-1", "BOOKING"), Event("t-2", "order_checkout"), Event("t-3", "CONFIRM"), Event("t-4", "view"),
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        await using (var scope = PostgresFixture.CreateScope(travel.Services, tenantId))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+            var kinds = await db.Signals.AsNoTracking().OrderBy(s => s.EventId).Select(s => s.Kind).ToListAsync(Ct);
+            kinds.ShouldBe([Core.Signals.SignalKind.Order, Core.Signals.SignalKind.Order, Core.Signals.SignalKind.Checkout, Core.Signals.SignalKind.View]);
+        }
+
+        using var unknown = await ApiTestHost.PostEventsAsync(client, Event("t-5", "CRUISE"));
+        unknown.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await unknown.Content.ReadAsStringAsync(Ct)).ShouldContain("or an alias: BOOKING, CONFIRM, ORDER_CHECKOUT");
     }
 
     [Fact]
@@ -306,8 +338,10 @@ public sealed class EventsApiTests(EventsApiFixture fixture, PostgresFixture pos
         var document = await client.GetStringAsync("/openapi/v1.json", Ct);
 
         document.ShouldContain("/v1/events");
-        document.ShouldContain("\"VIEW\"");
-        document.ShouldContain("\"REVIEW\"");
+        // kind is a string (a pack may add aliases), so the built-in kinds and the aliases are listed in its description.
+        document.ShouldContain("`VIEW`");
+        document.ShouldContain("`REVIEW`");
+        document.ShouldContain("`BOOKING`");
         document.ShouldContain("X-Api-Key");
         document.ShouldContain("oneOf");
     }
