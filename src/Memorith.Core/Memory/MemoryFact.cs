@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using Memorith.Core.Tenancy;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Memory;
 
@@ -105,6 +106,28 @@ public sealed class MemoryFact : ITenantOwned
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>
+    /// Who the fact is about (<c>memory_fact.about</c>, ADR-0015): the guest (default), a companion who travels or
+    /// shops with them, or someone else. Set by <c>extraction.v3</c> (T3c.2); the pack's policy decides how the
+    /// profile uses facts that are not about the guest.
+    /// </summary>
+    public FactAbout About { get; private set; } = FactAbout.Self;
+
+    /// <summary>The relation of the person the fact is about (<c>partner</c>, <c>child</c>); null for the guest.</summary>
+    public string? AboutRelation { get; private set; }
+
+    /// <summary>Sets who a new fact is about; only while it is still a candidate.</summary>
+    public void SetAbout(FactAbout about, string? relation)
+    {
+        if (Status != FactStatus.Candidate)
+        {
+            throw new InvalidOperationException("Who a fact is about is set only while it is a candidate.");
+        }
+
+        About = about;
+        AboutRelation = about == FactAbout.Self || string.IsNullOrWhiteSpace(relation) ? null : relation.Trim().ToLowerInvariant();
+    }
 
     /// <summary>
     /// Creates a fact in the <see cref="FactStatus.Candidate"/> state. <c>value</c> is the structured value as a

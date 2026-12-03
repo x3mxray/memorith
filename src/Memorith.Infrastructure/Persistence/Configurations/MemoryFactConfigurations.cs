@@ -1,6 +1,7 @@
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
 using Memorith.Core.Tenancy;
+using Memorith.Core.Verticals;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -38,6 +39,10 @@ internal sealed class MemoryFactConfiguration : IEntityTypeConfiguration<MemoryF
             .HasConversion(EmbeddingConverter, EmbeddingComparer);
         builder.Property(f => f.Source).HasConversion(new SnakeCaseEnumConverter<FactSource>()).HasMaxLength(16);
         builder.Property(f => f.Status).HasConversion(new SnakeCaseEnumConverter<FactStatus>()).HasMaxLength(16);
+
+        // Who the fact is about (ADR-0015): existing rows are about the guest.
+        builder.Property(f => f.About).HasConversion(new SnakeCaseEnumConverter<FactAbout>()).HasMaxLength(16).HasDefaultValue(FactAbout.Self);
+        builder.Property(f => f.AboutRelation).HasMaxLength(64);
 
         builder.HasOne<Tenant>().WithMany().HasForeignKey(f => f.TenantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Guest>().WithMany().HasForeignKey(f => f.GuestId).OnDelete(DeleteBehavior.Cascade);

@@ -59,6 +59,12 @@ public static class ExplanationTemplates
     /// <summary>Nothing contributed (e.g. all weights zero).</summary>
     public const string Default = "reason.default";
 
+    /// <summary>
+    /// A fact rule boost (T3c.5) without an explanation key of its own. Arguments: <c>label</c> (the rule's label),
+    /// <c>value</c> (the fact value that fired it).
+    /// </summary>
+    public const string Rule = "reason.rule";
+
     public static IReadOnlyDictionary<string, string> Defaults { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Preference] = "Because you prefer {value}",
@@ -75,6 +81,7 @@ public static class ExplanationTemplates
         [Popular] = "Popular right now",
         [Featured] = "Featured",
         [Default] = "Recommended for you",
+        [Rule] = "{label}",
     };
 
     /// <summary>
@@ -166,8 +173,21 @@ public static class ExplanationBuilder
         ScoreFactor.Recency => (ExplanationTemplates.New, NoArguments),
         ScoreFactor.Popularity => (ExplanationTemplates.Popular, NoArguments),
         ScoreFactor.Boost => (ExplanationTemplates.Featured, NoArguments),
+        ScoreFactor.Rules when score.FiredRules.Count > 0 => ForRule(score.FiredRules[0].Rule),
         _ => (ExplanationTemplates.Default, NoArguments),
     };
+
+    /// <summary>The strongest fired rule's explanation key, with its label and the fact value that fired it.</summary>
+    private static (string, IReadOnlyDictionary<string, string>) ForRule(ProfileRule rule)
+    {
+        var arguments = new Dictionary<string, string>(StringComparer.Ordinal) { ["label"] = rule.Label };
+        if (rule.Value is { Length: > 0 } value)
+        {
+            arguments["value"] = value;
+        }
+
+        return (rule.ExplanationKey, arguments);
+    }
 
     private static (string, IReadOnlyDictionary<string, string>) ForAffinity(AffinityMatch match, ProductSnapshot product)
     {

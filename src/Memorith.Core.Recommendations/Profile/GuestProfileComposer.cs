@@ -34,11 +34,29 @@ public sealed record ProfileCompositionSettings
     /// <summary>Size subjects become <see cref="ProfileFilters.Sizes"/> (<see cref="PackFeatures.Sizes"/>).</summary>
     public bool SizeFacts { get; init; }
 
-    /// <summary>These settings with the predicates and built-in features of <paramref name="pack"/>.</summary>
+    /// <summary>The pack's fact rules, resolved into <see cref="ProfileFilters.Rules"/> (T3c.5).</summary>
+    public IReadOnlyList<FactRule> Rules { get; init; } = [];
+
+    /// <summary>
+    /// What the profile does with facts that are not about the guest (<see cref="MemoryFact.About"/>): with
+    /// <see cref="AboutPolicy.Context"/> they never count, with <see cref="AboutPolicy.Companion"/> they are in the
+    /// profile text (they shape the trip). Either way they are never the guest's own exclusions, affinities, budget
+    /// or sizes; fact rules may still use them (a rule matches <c>about</c> itself).
+    /// </summary>
+    public AboutPolicy AboutOthers { get; init; } = AboutPolicy.Context;
+
+    /// <summary>These settings with the predicates, built-in features, fact rules and about-policy of <paramref name="pack"/>.</summary>
     public ProfileCompositionSettings WithPack(VerticalPack pack)
     {
         ArgumentNullException.ThrowIfNull(pack);
-        return this with { Predicates = pack.Predicates, BudgetFacts = pack.Features.Budget, SizeFacts = pack.Features.Sizes };
+        return this with
+        {
+            Predicates = pack.Predicates,
+            BudgetFacts = pack.Features.Budget,
+            SizeFacts = pack.Features.Sizes,
+            Rules = pack.FactRules,
+            AboutOthers = pack.AboutOthers,
+        };
     }
 
     /// <summary>
@@ -98,7 +116,7 @@ public sealed record ComposedProfile(string Text, string TextHash, ProfileFilter
     /// <summary>True when there is nothing to store: no text, no filters and no affinities.</summary>
     public bool IsEmpty =>
         Text.Length == 0 && TopAffinities.Count == 0 && Filters.Exclusions.Count == 0 && Filters.Budget is null
-        && Filters.Sizes.Count == 0 && Filters.AlreadyBought.Count == 0;
+        && Filters.Sizes.Count == 0 && Filters.AlreadyBought.Count == 0 && Filters.Rules.Count == 0;
 }
 
 /// <summary>
@@ -179,6 +197,17 @@ public static class GuestProfileComposer
             var predicate = Normalize(fact.Predicate);
             var values = ValuesOf(fact.Value);
 
+            // A fact about someone else is never the guest's own taste; a companion's still describes the trip.
+            if (fact.About != FactAbout.Self)
+            {
+                if (settings.AboutOthers == AboutPolicy.Companion && fact.About == FactAbout.Companion && !settings.Predicates.IsNegative(predicate))
+                {
+                    textFacts.Add(fact);
+                }
+
+                continue;
+            }
+
             if (settings.Predicates.IsNegative(predicate))
             {
                 foreach (var value in values)
@@ -241,6 +270,7 @@ public static class GuestProfileComposer
                 .Select(s => s.Trim())
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)],
+            Rules = FactRuleResolver.Resolve(live, settings.Rules, settings.Predicates),
         };
 
         var decayed = Decayed(aggregates, settings);
@@ -277,6 +307,18 @@ public static class GuestProfileComposer
         foreach (var sku in filters.AlreadyBought)
         {
             builder.Append("o\t").Append(sku).Append('\n');
+        }
+
+        // Fired fact rules (T3c.5); none for a profile without rules, so earlier hashes are unchanged.
+        foreach (var r in filters.Rules)
+        {
+            builder.Append("r\t").Append(r.RuleId).Append('\t').Append(r.Value ?? "-").Append('\t').Append(r.ExplanationKey).Append('\t').Append(r.Label)
+                .Append('\t').Append(string.Join(',', r.FactIds.Select(id => id.ToString("N")))).Append('\n');
+            foreach (var e in r.Effects)
+            {
+                builder.Append("re\t").Append(e.Type).Append('\t').Append(e.Attribute ?? "-").Append('\t').Append(e.Value).Append('\t').Append(e.Comparison)
+                    .Append('\t').Append(e.Weight.ToString("0.###", CultureInfo.InvariantCulture)).Append('\t').Append(string.Join(',', e.Kinds)).Append('\n');
+            }
         }
 
         foreach (var a in affinities)

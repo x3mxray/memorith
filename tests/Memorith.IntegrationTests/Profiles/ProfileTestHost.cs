@@ -10,6 +10,7 @@ using Memorith.Core.Messages;
 using Memorith.Core.Recommendations;
 using Memorith.Core.Signals;
 using Memorith.Core.Tenancy;
+using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
 using Memorith.Infrastructure.Profiles;
@@ -141,7 +142,7 @@ internal sealed class ProfileTestHost : IAsyncDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static async Task<ProfileTestHost> StartAsync(PostgresFixture postgres)
+    public static async Task<ProfileTestHost> StartAsync(PostgresFixture postgres, IDictionary<string, string?>? settings = null)
     {
         var connectionString = await CacheTestHost.CreateMigratedDatabaseAsync(postgres);
         var ai = new FakeAiRoleResolver();
@@ -161,6 +162,11 @@ internal sealed class ProfileTestHost : IAsyncDisposable
             ["Recommendation:Profile:EmbeddingRetryDelay"] = "00:00:01",
             ["Recommendation:Profile:TimerInterval"] = "00:00:00.200",
         });
+        if (settings is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(settings);
+        }
+
         builder.Services.AddLogging();
 
         // Registered before the role, so AddMemorithAi's TryAdd keeps the fake.
@@ -204,12 +210,15 @@ internal sealed class ProfileTestHost : IAsyncDisposable
     }
 
     /// <summary>An active fact as the write cycle leaves it.</summary>
-    public async Task<MemoryFact> SeedFactAsync(Guid tenantId, Guid guestId, string subject, string predicate, string value, string text, double confidence = 0.9)
+    public async Task<MemoryFact> SeedFactAsync(
+        Guid tenantId, Guid guestId, string subject, string predicate, string value, string text, double confidence = 0.9,
+        FactAbout about = FactAbout.Self, string? aboutRelation = null)
     {
         var at = DateTimeOffset.UtcNow.AddDays(-1);
         var fact = MemoryFact.CreateCandidate(
             Guid.CreateVersion7(), tenantId, guestId, FactType.Preference, subject, predicate, JsonSerializer.Serialize(value), text, confidence,
             FactSource.Extraction, at);
+        fact.SetAbout(about, aboutRelation);
         fact.Validate(at);
         fact.Activate(at);
         await using var scope = PostgresFixture.CreateScope(Services, tenantId);
@@ -217,6 +226,13 @@ internal sealed class ProfileTestHost : IAsyncDisposable
         db.MemoryFacts.Add(fact);
         await db.SaveChangesAsync(Ct);
         return fact;
+    }
+
+    /// <summary>A fact as stored (read back from <c>memory_fact</c>).</summary>
+    public async Task<MemoryFact> FactAsync(Guid tenantId, Guid factId)
+    {
+        await using var scope = PostgresFixture.CreateScope(Services, tenantId);
+        return await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().MemoryFacts.AsNoTracking().SingleAsync(f => f.Id == factId, Ct);
     }
 
     /// <summary>Erases a fact through its domain method (as a forget or a contradiction does).</summary>

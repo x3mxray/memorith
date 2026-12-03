@@ -135,7 +135,8 @@ internal static class GuestProfileJson
     };
 
     public static string Serialize(ProfileFilters filters) => JsonSerializer.Serialize(new FiltersDocument(
-        [.. filters.Exclusions], filters.Budget, [.. filters.Sizes], [.. filters.AlreadyBought]), Options);
+        [.. filters.Exclusions], filters.Budget, [.. filters.Sizes], [.. filters.AlreadyBought],
+        filters.Rules.Count == 0 ? null : [.. filters.Rules]), Options);
 
     public static string Serialize(IReadOnlyList<Affinity> affinities) => JsonSerializer.Serialize(affinities, Options);
 
@@ -150,6 +151,7 @@ internal static class GuestProfileJson
                 Budget = document.Budget,
                 Sizes = document.Sizes ?? [],
                 AlreadyBought = document.AlreadyBought ?? [],
+                Rules = document.Rules ?? [],
             };
     }
 
@@ -160,5 +162,6 @@ internal static class GuestProfileJson
         List<Exclusion>? Exclusions,
         Budget? Budget,
         List<SizePreference>? Sizes,
-        List<string>? AlreadyBought);
+        List<string>? AlreadyBought,
+        List<ProfileRule>? Rules = null);
 }

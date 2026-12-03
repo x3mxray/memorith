@@ -46,6 +46,9 @@ public sealed record ProfileFilters
 
     /// <summary>SKUs the guest already ordered. Filtered out unless the product is in a consumable category.</summary>
     public IReadOnlyList<string> AlreadyBought { get; init; } = [];
+
+    /// <summary>The pack's fact rules that fired for this guest (require, exclude, boost, exclude a named item; T3c.5).</summary>
+    public IReadOnlyList<ProfileRule> Rules { get; init; } = [];
 }
 
 /// <summary>

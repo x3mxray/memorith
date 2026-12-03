@@ -30,8 +30,63 @@
     }
   ],
   "eventKindAliases": {},
-  "factRules": {},
+  "factRules": {
+    "family-party": {
+      "match": { "subject": "travel_party", "values": [ "family" ] },
+      "effects": [
+        { "type": "boost", "attribute": "familyFriendly", "value": "true", "weight": 0.3 },
+        { "type": "boost", "attribute": "kidsClub", "value": "true", "weight": 0.3, "kinds": [ "hotel" ] },
+        { "type": "exclude", "attribute": "adultsOnly", "value": "true", "kinds": [ "hotel" ] }
+      ],
+      "explanationKey": "reason.family",
+      "label": "Great for families with kids"
+    },
+    "vegetarian-diet": {
+      "match": { "subject": "diet", "values": [ "vegetarian", "vegan" ] },
+      "effects": [
+        { "type": "boost", "attribute": "vegetarianFriendly", "value": "true", "weight": 0.3, "kinds": [ "hotel" ] }
+      ],
+      "explanationKey": "reason.vegetarian",
+      "label": "Vegetarian menu"
+    },
+    "visited-destination": {
+      "match": { "subject": "destination", "semantics": "experienced" },
+      "effects": [ { "type": "excludeNamedItem", "kinds": [ "destination" ] } ]
+    },
+    "short-layover": {
+      "match": { "subject": "max_layover", "atMost": 2, "unit": "hours" },
+      "effects": [
+        { "type": "require", "attribute": "directFromDXB", "value": "true", "kinds": [ "destination" ] }
+      ],
+      "explanationKey": "reason.direct",
+      "label": "Direct flight"
+    },
+    "travel-season": {
+      "match": { "subject": "travel_season" },
+      "effects": [
+        { "type": "boost", "attribute": "seasons", "comparison": "contains", "weight": 0.3, "kinds": [ "destination" ] }
+      ],
+      "explanationKey": "reason.season",
+      "label": "Best season"
+    },
+    "romantic-couple": {
+      "match": { "subject": "occasion", "values": [ "anniversary", "honeymoon" ] },
+      "also": [ { "subject": "travel_party", "values": [ "couple" ] } ],
+      "effects": [
+        { "type": "boost", "attribute": "adultsOnly", "value": "true", "weight": 0.6, "kinds": [ "hotel" ] },
+        { "type": "boost", "attribute": "romantic", "value": "true", "weight": 0.5, "kinds": [ "destination" ] }
+      ],
+      "explanationKey": "reason.romantic",
+      "label": "Romantic, adults only"
+    }
+  },
   "explanations": {
+    "reason.family": "Great for families with kids",
+    "reason.vegetarian": "Vegetarian-friendly menu",
+    "reason.direct": "Direct flight from DXB",
+    "reason.season": "Best in {value}",
+    "reason.romantic": "Romantic, adults only",
+    "reason.rule": "{label}",
     "reason.preference": "Because you prefer {value}",
     "reason.brand": "Because you like {brand}",
     "reason.category": "Because you often look at {category}",
