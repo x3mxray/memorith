@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- The synthetic fixture from samples/catalog, copied next to the test assembly. -->
     <None Include="..\..\samples\catalog\**\*" LinkBase="samples\catalog" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The travel configuration example (T3c.4), mapped against samples/catalog/travel. -->
+    <None Include="..\..\samples\verticals\**\*" LinkBase="samples\verticals" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

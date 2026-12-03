@@ -462,7 +462,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
 | T3c.1 | Vertical pack model and loading | T2.4, T3.1 | — | ✅ |
 | T3c.2 | `extraction.v3`: generic template, pack fragment, `about` (absorbs T2.8) | T3c.1, T2.6 | J | ⬜ |
 | T3c.3 | Travel golden set and hold-out | T2.6 | J | ✅ |
-| T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ⬜ |
+| T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ✅ |
 | T3c.5 | Fact rules (fact-conditional filters and boosts) | T3c.1, T3c.4 | — | ⬜ |
 | T3c.6 | Event kind aliases and pack pre-filter phrases | T3c.1 | J | ⬜ |
 
@@ -554,6 +554,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
   - a `home-destinations` slot returns only destinations;
   - `destination-hotels` with `context=<destination>` returns only that destination's hotels;
   - retail tests unchanged.
+- **Done:** ✅ catalog: `Catalog:FieldMap:Kind`, `Catalog:DefaultKind`, `CatalogRecord.Kind` (for T4d.3's per-kind queries), `Catalog:Kinds:{kind}` overrides (field map per field with `""` to unmap, split, ignore, embedding fields, filterable attributes), `product.kind` (migration `AddProductKind`, index `(tenant_id, kind)`), `ProductSnapshot.Kind`. Engine: slot `Kinds` (vector query scoped to the kinds, `WrongKind` filter), slot `ContextRelation` (`Unrelated` filter plus a new `related` candidate source, `Candidates:Related`). Serving: a relation slot's list is cached per context item; a visitor without a profile gets the related items after the popular ones; the response gains `itemId` and `kind`. Fixture `samples/catalog/travel/` (10 destinations, 30 hotel options) with `samples/verticals/travel/catalog.settings.json`. Surprises: the context-free session list could not serve a relation slot (the cached top 50 may not hold the context item's hotels), hence the per-context key and the `related` provider; the kind is hashed only when set, so retail content hashes are unchanged; real destination names are kept (the demo needs "visited Bali"), the hotel names and every text are invented. Filterable attributes are the union over kinds, which the engine and profile builder now read (`CatalogOptions.AllFilterableAttributes`).
 
 ### T3c.5: Fact rules (fact-conditional filters and boosts)
 - **Read:** architecture document §5.1–5.2, `GuestProfileComposer`, `HardFilters`, `Scorer.BoostSignal`.

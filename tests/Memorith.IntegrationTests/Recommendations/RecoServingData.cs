@@ -63,7 +63,8 @@ internal sealed class RecoServingData(IServiceProvider services, string connecti
 
     /// <summary>An active, in-stock product, with an embedding when <paramref name="embedding"/> is given.</summary>
     public async Task ProductAsync(
-        Guid tenantId, string sku, float[]? embedding = null, string? name = null, string[]? categories = null, string? brand = null, decimal price = 50m)
+        Guid tenantId, string sku, float[]? embedding = null, string? name = null, string[]? categories = null, string? brand = null, decimal price = 50m,
+        string? kind = null, string attributes = "{}")
     {
         var now = DateTimeOffset.UtcNow;
         var data = new ProductData
@@ -78,6 +79,8 @@ internal sealed class RecoServingData(IServiceProvider services, string connecti
             ImageUrl = $"https://shop.example/img/{sku}.jpg",
             IsActive = true,
             InStock = true,
+            Kind = kind,
+            Attributes = attributes,
             ContentHash = sku,
         };
         var product = new Product(Guid.CreateVersion7(), tenantId, "json", data, now);

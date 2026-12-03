@@ -1,4 +1,5 @@
 using Memorith.Core.Behaviour;
+using Memorith.Core.Catalog;
 using Memorith.Core.Recommendations;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
@@ -53,7 +54,7 @@ public static class GuestProfileExtensions
         // Read once from the sections the other roles own, without binding their options again (a second Bind would
         // append to list-valued settings such as Ingestion:Aggregates:PriceBands).
         var aggregates = configuration.GetSection("Ingestion:Aggregates").Get<AggregateOptions>() ?? new AggregateOptions();
-        var filterable = configuration.GetSection("Catalog:FilterableAttributes").Get<string[]>() ?? [];
+        var filterable = (configuration.GetSection(CatalogOptions.SectionName).Get<CatalogOptions>() ?? new CatalogOptions()).AllFilterableAttributes;
         services.TryAddSingleton(sp => CompositionSettings(sp.GetRequiredService<IOptions<GuestProfileOptions>>().Value, aggregates, filterable));
 
         services.AddMemorithAi(configuration);

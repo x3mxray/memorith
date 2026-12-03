@@ -33,7 +33,16 @@ public sealed record CatalogRecord
 
     public string? Error { get; }
 
+    /// <summary>
+    /// The item kind the source knows for this record (for example from the query that returned it); used when the
+    /// record has no kind field (<see cref="CatalogFieldMap.Kind"/>).
+    /// </summary>
+    public string? Kind { get; init; }
+
     public static CatalogRecord Read(string location, JsonElement value) => new(location, value, null);
+
+    /// <summary>A record of a known item kind.</summary>
+    public static CatalogRecord Read(string location, JsonElement value, string? kind) => new(location, value, null) { Kind = kind };
 
     public static CatalogRecord Failed(string location, string error)
     {

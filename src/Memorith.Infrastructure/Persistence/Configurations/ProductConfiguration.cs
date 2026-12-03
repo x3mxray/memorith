@@ -21,11 +21,15 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Categories).HasColumnType("text[]");
         builder.Property(p => p.Attributes).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb");
         builder.Property(p => p.ContentHash).HasMaxLength(64);
+        builder.Property(p => p.Kind).HasMaxLength(CatalogFieldMapper.MaxKindLength);
         builder.Ignore(p => p.IsAvailable);
 
         builder.HasOne<Tenant>().WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(p => new { p.TenantId, p.Sku }).IsUnique();
+
+        // Kind-scoped slots (T3c.4): candidates of one item kind.
+        builder.HasIndex(p => new { p.TenantId, p.Kind });
         // jsonb containment and key-existence queries on attributes (e.g. attributes @> '{"olfactoryFamily":["Ambery"]}').
         builder.HasIndex(p => p.Attributes).HasMethod("gin");
     }

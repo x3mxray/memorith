@@ -166,6 +166,11 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<string>("Kind")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
                     b.Property<string>("Name")
                         .HasColumnType("text")
                         .HasColumnName("name");
@@ -213,6 +218,9 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_product_attributes");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Attributes"), "gin");
+
+                    b.HasIndex("TenantId", "Kind")
+                        .HasDatabaseName("ix_product_tenant_id_kind");
 
                     b.HasIndex("TenantId", "Sku")
                         .IsUnique()

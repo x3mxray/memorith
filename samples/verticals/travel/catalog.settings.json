@@ -1,0 +1,42 @@
+{
+  "Vertical": { "Pack": "travel" },
+  "Catalog": {
+    "Source": "json",
+    "Json": { "Path": "../../samples/catalog/travel", "Pattern": "*.json" },
+    "FieldMap": {
+      "Id": "id",
+      "Kind": "itemType",
+      "Name": "title",
+      "Description": "description",
+      "Brand": null,
+      "Categories": null,
+      "Price": "priceFromUsd",
+      "SalePrice": null,
+      "Currency": "currency",
+      "Url": "url",
+      "Image": "image",
+      "IsActive": null,
+      "InStock": null
+    },
+    "Kinds": {
+      "destination": {
+        "FieldMap": { "Description": "shortDescription", "Categories": "label" },
+        "Embedding": { "Fields": [ "name", "categories", "continent", "country", "activities", "description" ] },
+        "FilterableAttributes": [ "directFromDXB", "seasons", "familyFriendly", "romantic", "continent", "label" ]
+      },
+      "hotel": {
+        "Embedding": { "Fields": [ "name", "popularOptions", "description" ] },
+        "FilterableAttributes": [ "familyFriendly", "adultsOnly", "vegetarianFriendly", "kidsClub", "destinationId" ]
+      }
+    }
+  },
+  "Recommendations": {
+    "Slots": {
+      "home-destinations": { "Kinds": [ "destination" ] },
+      "destination-hotels": { "Kinds": [ "hotel" ], "ContextRelation": "destinationId", "Weights": { "CoPurchase": 0 } }
+    }
+  },
+  "Recommendation": {
+    "Session": { "Slots": [ "home-destinations", "destination-hotels" ] }
+  }
+}

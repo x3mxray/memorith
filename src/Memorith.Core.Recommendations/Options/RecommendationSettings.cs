@@ -52,6 +52,19 @@ public sealed record RecommendationSettings
     /// </summary>
     public IReadOnlyDictionary<string, string> ExplanationTemplates { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// The item kinds the slot recommends (<c>destination</c>, <c>hotel</c>; T3c.4). Empty means every kind, and an
+    /// item without a kind passes only then.
+    /// </summary>
+    public IReadOnlyList<string> Kinds { get; init; } = [];
+
+    /// <summary>
+    /// An item attribute that links an item to the request's context item, e.g. a hotel's <c>destinationId</c>. When
+    /// set and the request has a context, only items whose attribute holds the context item's id are eligible, and
+    /// the <see cref="CandidateSource.Related"/> provider proposes them.
+    /// </summary>
+    public string? ContextRelation { get; init; }
+
     /// <summary>Throws <see cref="ArgumentException"/> when a value is out of range.</summary>
     public void Validate()
     {
@@ -127,9 +140,10 @@ public sealed record ScoringWeights(
 }
 
 /// <summary>The most candidates asked of each kind of provider (about 200 in total, architecture §5.2).</summary>
-public sealed record CandidateLimits(int Vector, int CoPurchase, int Category, int Popular)
+/// <param name="Related">Items related to the context item (only for a slot with a context relation).</param>
+public sealed record CandidateLimits(int Vector, int CoPurchase, int Category, int Popular, int Related = 40)
 {
-    public static CandidateLimits Default { get; } = new(Vector: 120, CoPurchase: 40, Category: 40, Popular: 20);
+    public static CandidateLimits Default { get; } = new(Vector: 120, CoPurchase: 40, Category: 40, Popular: 20, Related: 40);
 
     /// <summary>The limit for a provider of <paramref name="source"/>; 0 skips the provider.</summary>
     public int For(CandidateSource source) => source switch
@@ -138,12 +152,13 @@ public sealed record CandidateLimits(int Vector, int CoPurchase, int Category, i
         CandidateSource.CoPurchase => CoPurchase,
         CandidateSource.Category => Category,
         CandidateSource.Popular => Popular,
+        CandidateSource.Related => Related,
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "A provider has exactly one source."),
     };
 
     public void Validate()
     {
-        if (Vector < 0 || CoPurchase < 0 || Category < 0 || Popular < 0)
+        if (Vector < 0 || CoPurchase < 0 || Category < 0 || Popular < 0 || Related < 0)
         {
             throw new ArgumentException("Candidate limits cannot be negative.", nameof(CandidateLimits));
         }

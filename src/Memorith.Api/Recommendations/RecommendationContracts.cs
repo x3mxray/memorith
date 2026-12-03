@@ -44,6 +44,8 @@ public sealed record RecommendationsResponse(
 /// <param name="Currency">ISO 4217 currency of the prices.</param>
 /// <param name="Score">Relevance score (higher is better); comparable only within one response.</param>
 /// <param name="Explanation">Why the product is recommended.</param>
+/// <param name="ItemId">The catalog item id, the same value as <paramref name="Sku"/> (the business-neutral name, ADR-0015).</param>
+/// <param name="Kind">The item kind (<c>destination</c>, <c>hotel</c>); null when the catalog has no kinds.</param>
 public sealed record RecommendationItemResponse(
     int Rank,
     string Sku,
@@ -54,7 +56,9 @@ public sealed record RecommendationItemResponse(
     decimal? SalePrice,
     string? Currency,
     double Score,
-    RecommendationExplanationResponse Explanation)
+    RecommendationExplanationResponse Explanation,
+    string? ItemId = null,
+    string? Kind = null)
 {
     internal static RecommendationItemResponse From(ServedRecommendation item) => new(
         item.Rank,
@@ -66,7 +70,9 @@ public sealed record RecommendationItemResponse(
         item.Product.SalePrice,
         item.Product.Currency,
         item.Score,
-        new RecommendationExplanationResponse(item.Explanation.Key, item.Explanation.Args, item.Explanation.Text));
+        new RecommendationExplanationResponse(item.Explanation.Key, item.Explanation.Args, item.Explanation.Text),
+        item.Product.Sku,
+        item.Product.Kind);
 }
 
 /// <summary>A template explanation: localize by <see cref="Key"/> and <see cref="Args"/>, or show <see cref="Text"/>.</summary>

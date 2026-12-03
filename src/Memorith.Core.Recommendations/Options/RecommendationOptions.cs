@@ -112,6 +112,12 @@ public sealed class SlotOptions
     /// <summary>Explanation template overrides by key.</summary>
     public Dictionary<string, string> Explanations { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The item kinds the slot recommends (see <see cref="RecommendationSettings.Kinds"/>).</summary>
+    public List<string> Kinds { get; } = [];
+
+    /// <summary>The attribute linking items to the context item (see <see cref="RecommendationSettings.ContextRelation"/>).</summary>
+    public string? ContextRelation { get; set; }
+
     internal RecommendationSettings ApplyTo(RecommendationSettings s)
     {
         var w = s.Weights;
@@ -141,7 +147,8 @@ public sealed class SlotOptions
                 Candidates.Vector ?? c.Vector,
                 Candidates.CoPurchase ?? c.CoPurchase,
                 Candidates.Category ?? c.Category,
-                Candidates.Popular ?? c.Popular),
+                Candidates.Popular ?? c.Popular,
+                Candidates.Related ?? c.Related),
             RecencyHalfLife = RecencyHalfLife ?? s.RecencyHalfLife,
             MaxLimit = MaxLimit ?? s.MaxLimit,
             ExcludeAlreadyBought = ExcludeAlreadyBought ?? s.ExcludeAlreadyBought,
@@ -153,6 +160,8 @@ public sealed class SlotOptions
             Boosts = Boosts.Count > 0 ? [.. Boosts.Select(b => new BoostRule(b.Field, b.Value, b.Boost))] : s.Boosts,
             Rerank = new RerankSettings(Rerank.Enabled ?? s.Rerank.Enabled, Rerank.TopN ?? s.Rerank.TopN),
             ExplanationTemplates = templates,
+            Kinds = Kinds.Count > 0 ? [.. Kinds.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim().ToLowerInvariant())] : s.Kinds,
+            ContextRelation = string.IsNullOrWhiteSpace(ContextRelation) ? s.ContextRelation : ContextRelation.Trim(),
         };
     }
 
@@ -184,6 +193,8 @@ public sealed class CandidateLimitOptions
     public int? Category { get; set; }
 
     public int? Popular { get; set; }
+
+    public int? Related { get; set; }
 }
 
 public sealed class BoostRuleOptions
