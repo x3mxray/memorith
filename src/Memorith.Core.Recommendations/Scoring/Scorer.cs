@@ -22,7 +22,13 @@ public enum ScoreFactor
 
     /// <summary>Sum of matching business boost rules, clamped to −1..1.</summary>
     Boost,
+
+    /// <summary>Sum of the weights of the guest's fired fact-rule boosts that match the item, clamped to 0..1 (T3c.5).</summary>
+    Rules,
 }
+
+/// <summary>A fired fact rule that boosted an item, and by how much (the sum of its matching boost weights).</summary>
+public sealed record RuleHit(ProfileRule Rule, double Weight);
 
 /// <summary>One factor's part of a score.</summary>
 /// <param name="Signal">The normalized signal (0..1; boost −1..1).</param>
@@ -40,6 +46,9 @@ public sealed record AffinityMatch(Affinity Affinity, string MatchedValue);
 public sealed record ScoreBreakdown(IReadOnlyList<ScoreComponent> Components, double Total, AffinityMatch? TopAffinity)
 {
     public ScoreComponent this[ScoreFactor factor] => Components[(int)factor];
+
+    /// <summary>The fact rules whose boosts matched the item, strongest first (for the playground and the inspector).</summary>
+    public IReadOnlyList<RuleHit> FiredRules { get; init; } = [];
 }
 
 /// <summary>What scoring needs for one request: the usable affinities and the normalization maxima.</summary>
@@ -90,7 +99,9 @@ public static class Scorer
         ArgumentNullException.ThrowIfNull(context);
         var weights = context.Settings.Weights;
         var (affinity, top) = AffinitySignal(candidate.Product, context.Affinities);
+        var (rules, hits) = RulesSignal(candidate.Product, context.Profile?.Filters.Rules ?? []);
 
+        // In ScoreFactor order: the breakdown is indexed by the factor.
         ScoreComponent[] components =
         [
             new(ScoreFactor.VectorSimilarity, VectorSignal(candidate, context.Profile), weights.VectorSimilarity),
@@ -99,6 +110,7 @@ public static class Scorer
             new(ScoreFactor.Recency, RecencySignal(candidate.Product.PublishedAt, context.Now, context.Settings.RecencyHalfLife), weights.Recency),
             new(ScoreFactor.Popularity, Normalize(candidate.Popularity, context.MaxPopularity), weights.Popularity),
             new(ScoreFactor.Boost, BoostSignal(candidate.Product, context.Settings.Boosts), weights.Boost),
+            new(ScoreFactor.Rules, rules, weights.Rules),
         ];
 
         var total = 0.0;
@@ -107,7 +119,43 @@ public static class Scorer
             total += component.Contribution;
         }
 
-        return new ScoreBreakdown(components, total, top);
+        return new ScoreBreakdown(components, total, top) { FiredRules = hits };
+    }
+
+    /// <summary>
+    /// The fired fact rules' boosts that apply to the item's kind and match it: the signal is the sum of their weights,
+    /// clamped to 0..1; the hits are per rule, strongest first (ties in rule order).
+    /// </summary>
+    public static (double Signal, IReadOnlyList<RuleHit> Hits) RulesSignal(ProductSnapshot product, IReadOnlyList<ProfileRule> rules)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(rules);
+        if (rules.Count == 0)
+        {
+            return (0, []);
+        }
+
+        List<RuleHit>? hits = null;
+        var sum = 0.0;
+        foreach (var rule in rules)
+        {
+            var weight = 0.0;
+            foreach (var effect in rule.Effects)
+            {
+                if (effect.Type == Verticals.FactRuleEffectType.Boost && effect.AppliesTo(product.Kind) && effect.Matches(product))
+                {
+                    weight += effect.Weight;
+                }
+            }
+
+            if (weight > 0)
+            {
+                (hits ??= []).Add(new RuleHit(rule, weight));
+                sum += weight;
+            }
+        }
+
+        return hits is null ? (0, []) : (Clamp01(sum), [.. hits.OrderByDescending(h => h.Weight)]);
     }
 
     /// <summary>The provider's similarity, or the cosine of the two embeddings; clamped to 0..1; 0 when unknown.</summary>

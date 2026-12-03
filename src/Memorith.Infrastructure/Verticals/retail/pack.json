@@ -85,7 +85,8 @@
     "reason.new": "New arrival",
     "reason.popular": "Popular right now",
     "reason.featured": "Featured",
-    "reason.default": "Recommended for you"
+    "reason.default": "Recommended for you",
+    "reason.rule": "{label}"
   },
   "cdpTraits": {}
 }

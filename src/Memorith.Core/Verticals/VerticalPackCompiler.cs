@@ -295,40 +295,11 @@ public static class VerticalPackCompiler
                 errors.Add($"{where}: the id must be lower case letters, digits, '_' or '-', starting with a letter.");
             }
 
-            var match = rule?.Match ?? new FactRuleMatchOptions();
-            var subject = PredicateVocabulary.Normalize(match.Subject);
-            if (subject.Length == 0)
+            var match = Match(rule?.Match ?? new FactRuleMatchOptions(), where, "match", predicates, errors);
+            var also = new List<FactRuleMatch>();
+            for (var i = 0; i < (rule?.Also?.Count ?? 0); i++)
             {
-                errors.Add($"{where}: match.subject is required.");
-            }
-
-            var predicate = Blank(match.Predicate) is { } p ? PredicateVocabulary.Normalize(p) : null;
-            if (predicate is not null && !predicates.Contains(predicate))
-            {
-                errors.Add($"{where}: match.predicate '{predicate}' is not a predicate of the pack.");
-            }
-
-            PredicateSemantics? semantics = null;
-            if (Blank(match.Semantics) is { } s)
-            {
-                semantics = ParseSemantics(s);
-                if (semantics is null)
-                {
-                    errors.Add($"{where}: unknown match.semantics '{s}'; expected {Expected<PredicateSemantics>()}.");
-                }
-            }
-
-            FactAbout? about = null;
-            if (Blank(match.About) is { } a)
-            {
-                if (TryParse<FactAbout>(a, out var parsed))
-                {
-                    about = parsed;
-                }
-                else
-                {
-                    errors.Add($"{where}: unknown match.about '{a}'; expected {Expected<FactAbout>()}.");
-                }
+                also.Add(Match(rule!.Also[i] ?? new FactRuleMatchOptions(), where, $"also[{i}]", predicates, errors));
             }
 
             var effects = Effects(rule?.Effects, where, kinds, errors);
@@ -340,12 +311,63 @@ public static class VerticalPackCompiler
 
             if (errors.Count == before)
             {
-                var values = (match.Values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).ToList();
-                result.Add(new FactRule(id, new FactRuleMatch(subject, predicate, semantics, values, about), effects, explanationKey, Blank(rule?.Label)));
+                result.Add(new FactRule(id, match, effects, explanationKey, Blank(rule?.Label)) { Also = also });
             }
         }
 
         return result;
+    }
+
+    private static FactRuleMatch Match(FactRuleMatchOptions match, string where, string part, PredicateVocabulary predicates, List<string> errors)
+    {
+        var subject = PredicateVocabulary.Normalize(match.Subject);
+        if (subject.Length == 0)
+        {
+            errors.Add($"{where}: {part}.subject is required.");
+        }
+
+        var predicate = Blank(match.Predicate) is { } p ? PredicateVocabulary.Normalize(p) : null;
+        if (predicate is not null && !predicates.Contains(predicate))
+        {
+            errors.Add($"{where}: {part}.predicate '{predicate}' is not a predicate of the pack.");
+        }
+
+        PredicateSemantics? semantics = null;
+        if (Blank(match.Semantics) is { } s)
+        {
+            semantics = ParseSemantics(s);
+            if (semantics is null)
+            {
+                errors.Add($"{where}: unknown {part}.semantics '{s}'; expected {Expected<PredicateSemantics>()}.");
+            }
+        }
+
+        FactAbout? about = null;
+        if (Blank(match.About) is { } a)
+        {
+            if (TryParse<FactAbout>(a, out var parsed))
+            {
+                about = parsed;
+            }
+            else
+            {
+                errors.Add($"{where}: unknown {part}.about '{a}'; expected {Expected<FactAbout>()}.");
+            }
+        }
+
+        if (match.AtMost is { } most && !double.IsFinite(most) || match.AtLeast is { } least && !double.IsFinite(least))
+        {
+            errors.Add($"{where}: {part}.atMost and {part}.atLeast must be finite numbers.");
+        }
+
+        var unit = Blank(match.Unit)?.ToLowerInvariant();
+        if (unit is not null && unit != FactRuleUnits.Hours)
+        {
+            errors.Add($"{where}: unknown {part}.unit '{match.Unit}'; expected {FactRuleUnits.Hours} or none.");
+        }
+
+        var values = (match.Values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).ToList();
+        return new FactRuleMatch(subject, predicate, semantics, values, about, match.AtMost, match.AtLeast, unit);
     }
 
     private static List<FactRuleEffect> Effects(List<FactRuleEffectOptions>? effects, string where, List<ItemKind> kinds, List<string> errors)

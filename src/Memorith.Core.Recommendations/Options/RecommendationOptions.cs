@@ -142,7 +142,8 @@ public sealed class SlotOptions
                 Weights.CoPurchase ?? w.CoPurchase,
                 Weights.Recency ?? w.Recency,
                 Weights.Popularity ?? w.Popularity,
-                Weights.Boost ?? w.Boost),
+                Weights.Boost ?? w.Boost,
+                Weights.Rules ?? w.Rules),
             Candidates = new CandidateLimits(
                 Candidates.Vector ?? c.Vector,
                 Candidates.CoPurchase ?? c.CoPurchase,
@@ -182,6 +183,8 @@ public sealed class WeightOptions
     public double? Popularity { get; set; }
 
     public double? Boost { get; set; }
+
+    public double? Rules { get; set; }
 }
 
 public sealed class CandidateLimitOptions

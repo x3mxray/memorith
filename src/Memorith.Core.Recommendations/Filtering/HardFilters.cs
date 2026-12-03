@@ -1,4 +1,5 @@
 using System.Globalization;
+using Memorith.Core.Verticals;
 
 namespace Memorith.Core.Recommendations;
 
@@ -43,6 +44,12 @@ public enum FilterReasonCode
 
     /// <summary>The item is not related to the context item through the slot's <see cref="RecommendationSettings.ContextRelation"/>.</summary>
     Unrelated,
+
+    /// <summary>A fired fact rule requires an attribute value the item does not have (T3c.5).</summary>
+    RuleRequired,
+
+    /// <summary>A fired fact rule excludes the item (an attribute value, or the item it names).</summary>
+    RuleExcluded,
 }
 
 /// <summary>A filter decision: the code plus a human-readable detail for the playground, e.g. <c>brand = Nike</c>.</summary>
@@ -275,6 +282,40 @@ public sealed class ExclusionFilter : IHardFilter
 }
 
 /// <summary>
+/// The fired fact rules' hard effects (T3c.5), for items of the kinds each effect applies to: <c>require</c> drops an
+/// item whose attribute does not match, <c>exclude</c> one whose attribute matches, <c>excludeNamedItem</c> the item
+/// the fact names ("visited Bali"). The detail names the rule.
+/// </summary>
+public sealed class FactRuleFilter : IHardFilter
+{
+    public FilterReason? Check(ProductSnapshot product, FilterContext context)
+    {
+        foreach (var rule in context.Filters.Rules)
+        {
+            foreach (var effect in rule.Effects)
+            {
+                if (!effect.AppliesTo(product.Kind))
+                {
+                    continue;
+                }
+
+                switch (effect.Type)
+                {
+                    case FactRuleEffectType.Require when !effect.Matches(product):
+                        return new(FilterReasonCode.RuleRequired, $"rule {rule.RuleId}: needs {effect.Attribute} = {effect.Value}");
+                    case FactRuleEffectType.Exclude when effect.Matches(product):
+                        return new(FilterReasonCode.RuleExcluded, $"rule {rule.RuleId}: {effect.Attribute} = {effect.Value}");
+                    case FactRuleEffectType.ExcludeNamedItem when effect.Names(product):
+                        return new(FilterReasonCode.RuleExcluded, $"rule {rule.RuleId}: named in \"{effect.Value}\"");
+                }
+            }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>
 /// When the product lists sizes (any of <see cref="RecommendationSettings.SizeAttributes"/>) and the guest has sizes
 /// that apply to it (no category, or one of the product's categories), at least one must match. A product without
 /// sizes, or a guest without applicable sizes, passes.
@@ -341,6 +382,7 @@ public static class HardFilters
         new AlreadyBoughtFilter(),
         new BudgetFilter(),
         new ExclusionFilter(),
+        new FactRuleFilter(),
         new SizeFilter(),
     ];
 

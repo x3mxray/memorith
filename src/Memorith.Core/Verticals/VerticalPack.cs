@@ -120,18 +120,46 @@ public sealed record PackFeatures(bool Budget, bool Sizes);
 public sealed record ItemKind(string Name, IReadOnlyList<string> Attributes);
 
 /// <summary>
-/// "When the guest has a fact matching <see cref="Match"/>, apply <see cref="Effects"/> to the items, and explain it
-/// with <see cref="ExplanationKey"/>" (architecture §5.1).
+/// "When the guest has a fact matching <see cref="Match"/> (and facts matching every <see cref="Also"/> condition),
+/// apply <see cref="Effects"/> to the items, and explain it with <see cref="ExplanationKey"/>" (architecture §5.1).
 /// </summary>
-public sealed record FactRule(string Id, FactRuleMatch Match, IReadOnlyList<FactRuleEffect> Effects, string? ExplanationKey, string? Label);
+public sealed record FactRule(string Id, FactRuleMatch Match, IReadOnlyList<FactRuleEffect> Effects, string? ExplanationKey, string? Label)
+{
+    /// <summary>Further conditions: for each, the guest has some fact that matches it (anniversary <b>and</b> couple).</summary>
+    public IReadOnlyList<FactRuleMatch> Also { get; init; } = [];
+}
 
 /// <summary>Which facts fire a rule. Every set part must match.</summary>
 /// <param name="Subject">The fact subject.</param>
 /// <param name="Predicate">The predicate, or null for any.</param>
 /// <param name="Semantics">The predicate's meaning, or null for any.</param>
-/// <param name="Values">The fact value is one of these (ignoring case); empty for any value.</param>
+/// <param name="Values">
+/// The fact value contains one of these as a whole phrase, ignoring case (<c>family</c> matches "family 2+2"); empty
+/// for any value.
+/// </param>
 /// <param name="About">Who the fact is about, or null for anyone.</param>
-public sealed record FactRuleMatch(string Subject, string? Predicate, PredicateSemantics? Semantics, IReadOnlyList<string> Values, FactAbout? About);
+/// <param name="AtMost">The first number in the fact value is at most this (in <paramref name="Unit"/>).</param>
+/// <param name="AtLeast">The first number in the fact value is at least this (in <paramref name="Unit"/>).</param>
+/// <param name="Unit">
+/// <c>hours</c> to read a duration ("90 minutes" is 1.5, "2 days" is 48, a bare number is hours); null compares the
+/// bare number.
+/// </param>
+public sealed record FactRuleMatch(
+    string Subject,
+    string? Predicate,
+    PredicateSemantics? Semantics,
+    IReadOnlyList<string> Values,
+    FactAbout? About,
+    double? AtMost = null,
+    double? AtLeast = null,
+    string? Unit = null);
+
+/// <summary>The units a rule's numeric match understands.</summary>
+public static class FactRuleUnits
+{
+    /// <summary>A duration in hours: minutes and days are converted, a bare number is hours.</summary>
+    public const string Hours = "hours";
+}
 
 /// <summary>What a fired rule does.</summary>
 public enum FactRuleEffectType

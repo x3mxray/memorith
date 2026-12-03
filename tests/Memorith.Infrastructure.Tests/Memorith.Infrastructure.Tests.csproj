@@ -22,4 +22,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The synthetic travel fixture and its example configuration, for the persona tests (T3c.5). -->
+    <None Include="..\..\samples\catalog\travel\*.json" LinkBase="samples\catalog\travel" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\verticals\travel\*.json" LinkBase="samples\verticals\travel" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

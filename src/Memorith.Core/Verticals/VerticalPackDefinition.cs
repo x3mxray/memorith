@@ -70,6 +70,9 @@ public sealed class FactRuleOptions
 {
     public FactRuleMatchOptions Match { get; set; } = new();
 
+    /// <summary>Further conditions, each met by some fact of the guest.</summary>
+    public List<FactRuleMatchOptions> Also { get; set; } = [];
+
     public List<FactRuleEffectOptions> Effects { get; set; } = [];
 
     /// <summary>A key of the pack's <see cref="VerticalPackDefinition.Explanations"/>.</summary>
@@ -90,6 +93,13 @@ public sealed class FactRuleMatchOptions
 
     /// <summary><c>self</c>, <c>companion</c> or <c>other</c>; empty for anyone.</summary>
     public string? About { get; set; }
+
+    public double? AtMost { get; set; }
+
+    public double? AtLeast { get; set; }
+
+    /// <summary><c>hours</c>, or empty for a bare number.</summary>
+    public string? Unit { get; set; }
 }
 
 public sealed class FactRuleEffectOptions

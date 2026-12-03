@@ -99,13 +99,15 @@ public sealed record RecommendationSettings
 /// Weights of the score blend: <c>total = Σ weight × signal</c>, every signal in 0..1 (boost in −1..1). Weights are
 /// not normalized, so totals compare only within one settings version.
 /// </summary>
+/// <param name="Rules">Fact-rule boosts (T3c.5); a profile without fired rules adds nothing.</param>
 public sealed record ScoringWeights(
     double VectorSimilarity,
     double Affinity,
     double CoPurchase,
     double Recency,
     double Popularity,
-    double Boost)
+    double Boost,
+    double Rules = 0.30)
 {
     public static ScoringWeights Default { get; } = new(
         VectorSimilarity: 0.40,
@@ -113,7 +115,8 @@ public sealed record ScoringWeights(
         CoPurchase: 0.15,
         Recency: 0.05,
         Popularity: 0.05,
-        Boost: 0.10);
+        Boost: 0.10,
+        Rules: 0.30);
 
     public double For(ScoreFactor factor) => factor switch
     {
@@ -123,6 +126,7 @@ public sealed record ScoringWeights(
         ScoreFactor.Recency => Recency,
         ScoreFactor.Popularity => Popularity,
         ScoreFactor.Boost => Boost,
+        ScoreFactor.Rules => Rules,
         _ => throw new ArgumentOutOfRangeException(nameof(factor), factor, null),
     };
 

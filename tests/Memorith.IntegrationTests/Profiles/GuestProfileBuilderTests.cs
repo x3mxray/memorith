@@ -3,6 +3,7 @@ using Memorith.Core.Behaviour;
 using Memorith.Core.Memory;
 using Memorith.Core.Messages;
 using Memorith.Core.Recommendations;
+using Memorith.Core.Verticals;
 using Memorith.IntegrationTests.Persistence;
 using Memorith.TestKit;
 using Shouldly;
@@ -72,6 +73,34 @@ public class GuestProfileBuilderTests(PostgresFixture postgres)
         // A negative fact is a filter, not part of the embedded text, so the embedding is reused.
         host.Embeddings.CallCount.ShouldBe(1);
         after.Embedding.ToArray().ShouldBe(before.Embedding.ToArray());
+    }
+
+    [Fact]
+    public async Task Fired_fact_rules_are_stored_with_the_profile_and_follow_the_facts()
+    {
+        await using var host = await ProfileTestHost.StartAsync(postgres, new Dictionary<string, string?> { ["Vertical:Pack"] = "travel" });
+        var (tenantId, guestId) = await host.SeedGuestAsync("rules");
+        var family = await host.SeedFactAsync(tenantId, guestId, "travel_party", "is", "family 2+2", "Travels as a family of four");
+        var diet = await host.SeedFactAsync(tenantId, guestId, "diet", "is", "vegetarian", "Her husband is vegetarian", about: FactAbout.Companion, aboutRelation: "Partner");
+        (await host.ChangeAndWaitAsync(tenantId, guestId, 1)).ShouldBe("built");
+
+        var profile = (await host.ProfileAsync(tenantId, guestId)).ShouldNotBeNull();
+        profile.Filters.Rules.Select(r => r.RuleId).ShouldBe(["family-party", "vegetarian-diet"]);
+        var veg = profile.Filters.Rules[1];
+        veg.FactIds.ShouldBe([diet.Id]);
+        veg.Effects.ShouldHaveSingleItem().ShouldBe(veg.Effects[0] with { Type = FactRuleEffectType.Boost, Attribute = "vegetarianFriendly", Value = "true" });
+        veg.Effects[0].Kinds.ShouldBe(["hotel"]);
+        profile.Filters.Exclusions.ShouldBeEmpty("a companion's diet is never the guest's own filter");
+
+        var stored = await host.FactAsync(tenantId, diet.Id);
+        (stored.About, stored.AboutRelation).ShouldBe((FactAbout.Companion, "partner"));
+
+        // The family changes plans: the family rule stops firing and the profile hash changes.
+        await host.EraseFactAsync(tenantId, family.Id);
+        (await host.ChangeAndWaitAsync(tenantId, guestId, 2)).ShouldBe("built");
+        var after = (await host.ProfileAsync(tenantId, guestId)).ShouldNotBeNull();
+        after.Filters.Rules.Select(r => r.RuleId).ShouldBe(["vegetarian-diet"]);
+        after.ProfileHash.ShouldNotBe(profile.ProfileHash);
     }
 
     [Fact]

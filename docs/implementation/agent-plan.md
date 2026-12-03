@@ -463,7 +463,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
 | T3c.2 | `extraction.v3`: generic template, pack fragment, `about` (absorbs T2.8) | T3c.1, T2.6 | J | ⬜ |
 | T3c.3 | Travel golden set and hold-out | T2.6 | J | ✅ |
 | T3c.4 | Item kinds, kind-scoped slots, context relation, travel fixture | T3c.1, T1.3, T3.5 | J | ✅ |
-| T3c.5 | Fact rules (fact-conditional filters and boosts) | T3c.1, T3c.4 | — | ⬜ |
+| T3c.5 | Fact rules (fact-conditional filters and boosts) | T3c.1, T3c.4 | — | ✅ |
 | T3c.6 | Event kind aliases and pack pre-filter phrases | T3c.1 | J | ⬜ |
 
 ### T3c.1: Vertical pack model and loading
@@ -503,11 +503,12 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
   - **Schema:**
     - the predicate enum is built from the pack (`pack.Predicates.Extractable`, sorted; T3c.1);
     - new fields `about` (`self` | `companion` | `other`) and `about_relation` (free text, such as `partner` or `child`);
-    - migration: `memory_fact.about` (default `self`) and `about_relation`.
+    - ~~migration: `memory_fact.about` (default `self`) and `about_relation`~~ done in T3c.5 (`MemoryFact.SetAbout`); fill them from the extracted fact (`FactCandidate` gains `About` / `AboutRelation`).
+    - `FactDecisionRules` must treat `about` (and the relation) as part of a fact's identity: "I am vegan" and "my husband is vegetarian" are both `diet is ...`, and with `is` single-valued one would supersede the other.
   - **Policy for facts about others**, applied by the pack:
-    - retail = `context`: stored, but never read as the guest's own taste by the profile builder;
-    - travel = `companion`: stored, and usable by fact rules (T3c.5);
-    - `drop` = not stored.
+    - retail = `context`: stored, but never read as the guest's own taste by the profile builder (the composer does this since T3c.5);
+    - travel = `companion`: stored, and usable by fact rules (T3c.5; companions' non-negative facts also stay in the profile text);
+    - `drop` = not stored (the extraction pipeline must skip such candidates).
   - **Audit:** the actor is `{model}/extraction.v3+{pack}.v{n}`. The current prompt version becomes a per-pack setting, not a constant in `PromptLibrary`.
   - **Evaluation:** `evaluation extraction --pack <name>` picks the golden set and pack (travel: `GoldenSet.TravelDirectory`; the hold-out `TravelHoldoutDirectory` only for the final report). The runner must fill `ActualFact.About` / `AboutRelation` from the extracted facts so the travel set's `about` specs are scored (T3c.3).
 - **Accept:**
@@ -586,6 +587,7 @@ Makes the core business-neutral ([ADR-0015](../adr/0015-vertical-packs.md)). The
   - changing `travel_party` to couple plus an anniversary → adults-only on top;
   - retail budget / size tests unchanged;
   - the engine result lists the rules that fired per item, for the playground (T3b.4) and the inspector.
+- **Done:** ✅ `FactRuleResolver` (Core.Recommendations) resolves the pack's rules into `ProfileFilters.Rules` (stored in `guest_profile.filters`, in `profile_hash`); `FactRuleFilter` (`RuleRequired` / `RuleExcluded`), the `Rules` score factor (`Weights:Rules`, default 0.30; `ScoreBreakdown.FiredRules`), explanations from the strongest rule (`reason.rule` or the rule's key, arguments `label` and `value`); the travel pack's six rules; persona tests on the travel fixture (`TravelPersonaTests`). Surprises: the travel rules needed two match features the plan did not list, a numeric bound on durations (`atMost` with `unit: hours`, "layover ≤ 2 h") and `also` conditions (anniversary **and** couple); values match as whole phrases ("family" in "family 2+2"). The companion-diet rule needs `memory_fact.about`, so the column (migration `AddFactAbout`, default `self`), `MemoryFact.About` / `AboutRelation` / `SetAbout` and the composer's policy for facts about others came here from T3c.2 (extraction still writes `self`). `experienced` semantics drive "already had" through a rule (`semantics: experienced` + `excludeNamedItem`) rather than new code; retail keeps `AlreadyBought`.
 
 ### T3c.6: Event kind aliases and pack pre-filter phrases
 - **Do:**
