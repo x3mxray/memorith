@@ -12,9 +12,9 @@ Source: `https://github.com/Sitecore/sai-example-industry-verticals`. The checke
 |---|---|
 | App path | `industry-verticals/travel` |
 | Site name | `skywings` |
-| Stack | `@sitecore-content-sdk/nextjs` ^1.2.1, `@sitecore-cloudsdk/core` and `events` ^0.5.1, Next.js 15 (pages router), Tailwind / shadcn, `@sitecore-search/react` |
+| Stack | `@sitecore-content-sdk/nextjs` ^1.2.1, `@sitecore-cloudsdk/core` and `events` ^0.5.1, Next.js 15 (pages router), Tailwind / shadcn. Search: the Content SDK's own hooks (`@sitecore-content-sdk/nextjs/search`) |
 | Events | `src/Bootstrap.tsx` starts Cloud SDK (VIEW events) **only in production builds and only in normal mode**, so `npm run dev` sends nothing to CDP |
-| Search | Sitecore Search is **optional** in the demo's copy: `isSearchEnabled` (`src/constants/search.ts`) is true only when `NEXT_PUBLIC_SEARCH_ENV`, `_CUSTOMER_KEY` and `_API_KEY` are all set, and without them the app skips Search's `WidgetsProvider` (which otherwise breaks the build). Upstream's destination listing gets its cards **only** from Search, so without it the Destinations page shows a placeholder until T4d.6 adds a CMS-based variant |
+| Search | Since 2026-12-03 the demo's copy uses the **search embedded in SitecoreAI** instead of upstream's standalone Sitecore Search. `useSearch` / `useInfiniteSearch` query Edge `/v1/search` from the browser with the client Edge context ID; the only setting is `NEXT_PUBLIC_SEARCH_INDEX_ID`. They drive the header preview, `/search` and the destination listing. On Content SDK 1.x the API takes only keyphrase, sort and paging (no facets or suggestions). Search is **optional**: without the index ID (`isSearchEnabled`, `src/constants/search.ts`) the search button is hidden and the listing and `/search` show a placeholder. The destination listing gets its cards **only** from search, in search order, until T4d.6 adds Memorith's ordering |
 | Middleware | `src/middleware.ts`: Multisite + Redirects + PersonalizeMiddleware (off by default in dev) |
 | Components | article-details / listing, deals, destination-details, destination-listing, hero-banner, promo, search-results, selected-articles, selected-destinations, subscribe and more |
 | Destinations | `/sitecore/content/industry-verticals/skywings/home/Destinations`: Paris, Phuket, New York, Vancouver, Barcelona, Bali, Singapore, Tokyo, London |
@@ -42,9 +42,9 @@ Installed by T4d.1 on 2026-12-03. Secrets and ids (context IDs, the editing secr
 |---|---|
 | SitecoreAI | A non-production (staging) environment, deployed from `main` of the private Skywings repository. All five template sites are installed (the template's default); split deployment with one editing host, `travel`. Analytics identifier `skywings` |
 | Head | **https://sitecore-memory-demo-nine.vercel.app** on Vercel: root `industry-verticals/travel`, Node 22, built from `main` with the Experience Edge **Live** context |
-| Vercel variables | `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (both the Live context ID), `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings`, `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`, `NEXT_PUBLIC_BASE_URL` (Production only), `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=1000`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=1000`. No editing secret, no `NEXT_PUBLIC_PERSONALIZE_SCOPE`, no Search variables |
+| Vercel variables | `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (both the Live context ID), `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings`, `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`, `NEXT_PUBLIC_BASE_URL` (Production only), `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=1000`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=1000`, `NEXT_PUBLIC_SEARCH_INDEX_ID` (the search source ID below). No editing secret, no `NEXT_PUBLIC_PERSONALIZE_SCOPE` |
 | CDP and personalization | **Embedded in SitecoreAI only**: Page builder personalization and the site's analytics. The organization has **no standalone Sitecore CDP or Sitecore Personalize app** |
-| Sitecore Search | **Not used.** The template's source belongs to a Sitecore account; the app runs with Search switched off |
+| Search | **SitecoreAI search** (embedded), set up 2026-12-03: a content source "Fly Destinations" on the DestinationPage template (its search source ID is in Vercel as `NEXT_PUBLIC_SEARCH_INDEX_ID`), fuzzy search on. It returns the 9 Skywings destinations. Upstream's standalone Sitecore Search (source 1197636, a Sitecore account) is not used |
 
 ### What the embedded CDP and personalization mean for Memorith
 Events need no CDP credentials: Cloud SDK posts them to the Edge proxy (`edge-platform.sitecorecloud.io/v1/events?sitecoreContextId=…&siteId=skywings`), which looks up the CDP tenant and point of sale itself, so `pos` and `client_key` are empty in the payload (the response carries the tenant's client key). The proxy also accepts events sent from a server with only `browser_id` in the body: a custom `MEMORY_TRAITS` event for a test browser returned 201 on 2026-12-03. Everything else Memorith does *towards* Sitecore needs more:
@@ -134,7 +134,7 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - If split deployment is on, add the `travel` editing host by hand.
    - *Notes from the first install (2026-12-03):*
      - **Editing host:** the wizard asks for one editing host. Enter the rendering host key `travel`; it needs no custom environment variables. One editing host serves one vertical, so the other four sites appear in SitecoreAI but don't open in Page builder.
-     - **Sitecore Search:** the first build failed, because Search's `WidgetsProvider` throws `{discoverDomainId} has not been provided` when the `NEXT_PUBLIC_SEARCH_*` variables are empty. The travel app now skips Search when it isn't configured (`isSearchEnabled` in `src/constants/search.ts`).
+     - **Sitecore Search:** the first build failed, because Search's `WidgetsProvider` throws `{discoverDomainId} has not been provided` when the `NEXT_PUBLIC_SEARCH_*` variables are empty. The travel app then learned to skip Search when it isn't configured (`isSearchEnabled` in `src/constants/search.ts`). Later the same day it moved to SitecoreAI's embedded search, which has no provider and needs only `NEXT_PUBLIC_SEARCH_INDEX_ID` (step 6).
 3. **SitecoreAI.**
    - Check `/sitecore/content/industry-verticals/skywings`, and open the Skywings site in Page builder.
    - **Assign the Analytics identifier** (Sites → Skywings → Settings → Analytics and personalization). The site came in through serialization and may not get one automatically.
@@ -170,10 +170,23 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
      - **URL:** https://sitecore-memory-demo-nine.vercel.app.
      - **Variables:**
        - Use the **Live** context ID for both `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID`, plus `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings` and `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`.
-       - No editing secret, no Search variables, and no `NEXT_PUBLIC_PERSONALIZE_SCOPE` (no `PAGES_PERSONALIZE_SCOPE` is set).
+       - No editing secret and no `NEXT_PUBLIC_PERSONALIZE_SCOPE` (no `PAGES_PERSONALIZE_SCOPE` is set).
+       - `NEXT_PUBLIC_SEARCH_INDEX_ID` once the search source exists (step 6). It is inlined at build time, so redeploy after setting it.
        - Set `NEXT_PUBLIC_BASE_URL` for **Production** only.
      - **Vercel's environments** (Production, Preview, Development) are its own branch deployments; they have nothing to do with Sitecore's Preview and Live context IDs.
-6. **Sitecore Search.** Skip it: the source in the README (1197636) belongs to a Sitecore account. Leave the `NEXT_PUBLIC_SEARCH_*` variables unset (the app then skips Search), and don't open `/search` in the demo. The Destinations page needs T4d.6's CMS-based listing.
+6. **Search (SitecoreAI's embedded search).** Optional; without it the Destinations page shows a placeholder.
+   - In SitecoreAI, create a search source of type **Content source** (not Site or Push source) on `/sitecore/templates/Project/industry-verticals/Pages/DestinationPage`.
+   - **Fields:**
+     - Include Title, ShortDescription, Image, Label, Country, Continent, Rating, Price, Temperatures, TripDuration and TripPeriods.
+     - Make Title, ShortDescription, Label, Country and Continent searchable, and Title and Rating sortable.
+     - Leave out Content, the flight fields, the linked-content multilists, Quick Facts and metadata.
+   - **Advanced:** turn on Fuzzy search only. Autocomplete and Result preview need the suggest endpoint, which Content SDK 1.x doesn't call. Semantic reranking is left off so the results are predictable next to Memorith's ranking.
+   - Set the **Search source ID** as `NEXT_PUBLIC_SEARCH_INDEX_ID` on Vercel (and in `.env.local`).
+   - **Check** with the request in the Skywings README ("Search configuration"): `POST https://edge-platform.sitecorecloud.io/v1/search?sitecoreContextId=<client context id>` with `{"config":{"id":"<source id>"},"query":{"keyphrase":"bali"}}`. An unknown ID returns `404 no search index found for config …`.
+   - *Notes from 2026-12-03:*
+     - The search source ID is what Edge takes as `config.id`.
+     - Documents carry the template field names plus `sc_item_id` (upper case, no dashes), `sc_locale` and `sc_path` (relative to the site, e.g. `/Destinations/Bali`).
+     - Checked on a production build: keyphrases (`beach`, `europe`), typos (`balli`), sorting by Rating and Title, paging, the header preview and "Load more".
 7. **Smoke test.**
    - The Cloud SDK cookie is set, and requests go to `edge-platform.sitecorecloud.io`.
    - A guest with a VIEW appears in CDP → Guests.
@@ -201,7 +214,7 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
 ## Site changes on Skywings (T4d.6, in the Skywings repository)
 - The consultant chat widget, which goes through the head's server route to `POST /v1/assistant/{guestRef}/turns`.
 - The destination listing and the home "selected destinations", ranked by `GET /v1/recommendations` (slot `home-destinations`); hotels on a destination page (slot `destination-hotels`, `context` = destination id).
-- A CMS-based variant of the destination listing (for example `CmsList`), because upstream's `Default` variant gets its cards only from Sitecore Search, which the demo doesn't use. It renders the destinations from the CMS in CMS order, then reorders and hides them by Memorith; upstream's variant stays as it is.
+- A CMS-based variant of the destination listing (for example `CmsList`), because the `Default` variant gets its cards only from search (SitecoreAI's embedded search since 2026-12-03), in search order. It renders the destinations from the CMS in CMS order, then reorders and hides them by Memorith; the search-based variant stays as it is.
 - The "Why we suggest this" block, rendered from the explanation `key` / `text`.
 - VIEW events forwarded with the item id.
 - A demo login (email only) that sends IDENTITY to Cloud SDK and to Memorith.
