@@ -47,21 +47,25 @@ Installed by T4d.1 on 2026-12-03. Secrets and ids (context IDs, the editing secr
 | Search | **SitecoreAI search** (embedded), set up 2026-12-03: a content source "Fly Destinations" on the DestinationPage template (its search source ID is in Vercel as `NEXT_PUBLIC_SEARCH_INDEX_ID`), fuzzy search on. It returns the 9 Skywings destinations. Upstream's standalone Sitecore Search (source 1197636, a Sitecore account) is not used |
 
 ### What the embedded CDP and personalization mean for Memorith
-Events need no CDP credentials: Cloud SDK posts them to the Edge proxy (`edge-platform.sitecorecloud.io/v1/events?sitecoreContextId=…&siteId=skywings`), which looks up the CDP tenant and point of sale itself, so `pos` and `client_key` are empty in the payload (the response carries the tenant's client key). The proxy also accepts events sent from a server with only `browser_id` in the body: a custom `MEMORY_TRAITS` event for a test browser returned 201 on 2026-12-03. Everything else Memorith does *towards* Sitecore needs more:
+Events need no CDP credentials: Cloud SDK posts them to the Edge proxy (`edge-platform.sitecorecloud.io/v1/events?sitecoreContextId=…&siteId=skywings`), which looks up the CDP tenant and point of sale itself, so `pos` and `client_key` are empty in the payload (the response carries the tenant's client key). The proxy also accepts events sent from a server with only `browser_id` in the body: a custom `MEMORY_TRAITS` event for a test browser returned 201 on 2026-12-03.
+
+**The embedded CDP has no Guest REST API** (found 2026-12-04). The client key and API token found on 2026-12-03 ("CDP QA") belong to the organization's former standalone CDP licence: they authenticate, but that store's newest guest is from 2026-10-07 and the site's visitors answer 404 there. The embedded CDP is written through **events** and **Profile import** (profile extensions, identified profiles only); nothing reads a profile back except the Profiles UI (architecture risks #23 and #25). So:
 
 | Integration point | With standalone CDP / Personalize | In the demo organization (embedded only) |
 |---|---|---|
 | 1. The head reads Memorith server-side | Works | **Works.** Needs only Memorith's API key |
-| 2. `memory*` guest data extensions, written by the CDP Sync Worker through the CDP REST API | Client key + API secret from the CDP app | **Credentials found (2026-12-03, B4).** A context ID gives none, but the embedded CDP has a client key and API token ("CDP QA"; region EU, `api-engage-eu.sitecorecloud.io`), kept in the AppHost user-secrets as `Cdp:ClientKey`, `Cdp:ApiToken`, `Cdp:BaseUrl`. Reading guests works; writing an extension is checked in T4.1 |
-| Page builder audiences on `memory*` keys | Audience conditions | **Possible, once point 2 writes.** SitecoreAI custom conditions are server-side JavaScript over the visitor profile, and Sitecore's examples read `guest.dataExtensions` (match `name`, compare `values.<field>`) |
+| 2. `memory*` traits, written by the CDP Sync Worker | Guest data extensions through the Guest REST API (client key + API token) | **Not as data extensions** (no Guest REST API). Through the `event` sink instead: a `MEMORITH_TRAITS` custom event with the trait snapshot, sent through the Edge proxy for the visitor's browser id; or the `profileImport` sink for identified profiles. Spike S1 (2026-12-04): the event shows on the profile at once and a custom condition reads it; profile import is the route that shows memory as profile extensions in the SitecoreAI UI |
+| Page builder audiences on `memory*` keys | Audience conditions | **Through a custom condition** (server-side JavaScript over the visitor). With the `event` sink it reads the latest `MEMORITH_TRAITS` event from `profile.sessions` (`customData.ext`): **works** (S1, 2026-12-04). With profile import it reads `profile.extensions` |
 | 3. Personalize Connection in a decision model | Personalize decisioning | **Not available.** Sitecore's FAQ: embedded personalization includes no API access to Personalize |
 | 4. Triggered experience / webhook | Personalize triggered experiences | **Not available**, for the same reason |
-| `MEMORY_FACT_LEARNED` custom event | CDP Stream API with the client key | Through the Edge proxy, also from a server (accepted, 201), or the Stream API with the client key. Whether a custom condition can read it is unverified |
+| `MEMORY_FACT_LEARNED` custom event | CDP Stream API with the client key | Through the Edge proxy, also from a server (accepted, 201) |
+| Affinities | — | Scored only from views of pages tagged in Optimization › Affinities; no API. Used in the demo only if spike S1 shows them clearly in the SitecoreAI UI |
 
-If writing data extensions turns out not to work, act 3's Page builder variant needs another route. The candidates, to be decided in T4d.8:
-- **Custom event + custom condition:** the CdpSync worker (or the head) sends a custom event carrying the `memory*` values through the Edge proxy for the visitor's browser id, and a custom condition reads the latest one from the guest's sessions. To check: whether a custom condition sees custom events' data. "Forget this" would send a new event with the key cleared.
+The route for act 3's Page builder variant (T4.2, T4d.8):
+- **Custom event + custom condition** (the plan): the CdpSync worker's `event` sink sends `MEMORITH_TRAITS` through the Edge proxy for the visitor's browser id, and a custom condition reads the latest one from the guest's sessions. "Forget this" sends a new snapshot without the key.
+- **Profile import + custom condition**, for identified visitors, if conditions can't read event data.
 - **Head-side variant:** the head picks the hero itself from Memorith's read (integration point 1). Always works, but the audience no longer lives in Page builder.
-- **A standalone CDP / Personalize app** for the demo organization, which restores points 2–4 as designed.
+- **Standalone CDP / Personalize** (a client's licensed tenant): data extensions, a Personalize custom condition and a Connection, as designed. Used only for a **recorded video segment**, not the live demo.
 
 | Kind | Sitecore fields | Use in Memorith |
 |---|---|---|
@@ -75,16 +79,16 @@ Layout: the site on the left, the **Memory Inspector** on the right. The inspect
 |---|---|---|---|
 | 1. The site knows nothing | An anonymous visitor sees the standard hero and views Bali and the Maldives. The VIEW events reach CDP (in the embedded setup: the site's Overview → Analytics). "CDP knows *what*, not *why*" | Events forwarded by the head; behaviour aggregates on destination categories | T4.3, T4d.6 |
 | 2. A talk with the consultant | In the chat: "This summer: me, my husband and two kids aged 5 and 8. My husband is vegetarian. We were in Bali last year. We can't manage layovers over 2 hours." The inspector shows the new facts: travel party family 2+2, partner diet vegetarian, visited Bali 2025, max layover 2 h, season summer | Assistant endpoint; CHAT signals; `extraction.v3` + travel pack; `about = companion` | T4d.5, T3c.2, T4d.7 |
-| 3. The site rearranges itself | The site shows a family destination with a direct flight from DXB. Bali is gone. Hotels with a kids club and a vegetarian menu come first, and a "Why we suggest this" block explains why. Then the CDP guest profile with its `memory*` data-extension keys, and a Page builder variant chosen by the audience `memoryTravelParty = family` | Fact rules; item kinds; destination → hotel context; explanations; CDP Sync | T3c.4, T3c.5, T4.2, T4d.8 |
+| 3. The site rearranges itself | The site shows a family destination with a direct flight from DXB. Bali is gone. Hotels with a kids club and a vegetarian menu come first, and a "Why we suggest this" block explains why. Then the visitor's profile in SitecoreAI with the `MEMORITH_TRAITS` event (`memoryTravelParty = family`), and a Page builder variant chosen by a custom condition on it | Fact rules; item kinds; destination → hotel context; explanations; CDP Sync | T3c.4, T3c.5, T4.2, T4d.8 |
 | 4. Life changes (the main "wow") | "The kids are staying with grandma; it's just the two of us for our anniversary." The fact is **superseded**, and the site switches to romantic, adults-only options | Write cycle UPDATE (`is` is single-valued); occasion intent with an expiry; profile hash → new cache key | T3c.5, T4d.4 |
 | 5. Another device, and "forget this" | Anna logs in on a phone; IDENTITY merges the profiles and her memory is there. "Forget that my husband is vegetarian" removes the fact from memory and from CDP | Identity merge; `retracts` → DELETE; trait removal in CDP | T4.5, T4.2, T4d.6 |
 | 6. An agent for the marketer | Claude (or Cursor) with Sitecore Marketer MCP (`https://marketer.sitecorecloud.io/mcp/marketer-mcp-prod`) and the Memorith MCP server, asked: "From the memory aggregates, create a home-page personalization for the largest new segment." A hero variant appears in Page builder | Insights endpoint (aggregates only, minimum group size); Memorith MCP | T4d.9 |
 
-Acts 3 and 5 show CDP: the `memory*` keys on the guest, the Page builder variant chosen by them, and their removal on "forget this". In the demo organization these need the CDP REST API, whose credentials were found on 2026-12-03 (B4, [the embedded setup](#what-the-embedded-cdp-and-personalization-mean-for-memorith)); the memory, ranking and explanation parts of those acts don't.
+Acts 3 and 5 show CDP: the `memory*` traits on the visitor, the Page builder variant chosen by them, and their removal on "forget this". In the demo organization they travel as custom events through the Edge proxy ([the embedded setup](#what-the-embedded-cdp-and-personalization-mean-for-memorith)); the memory, ranking and explanation parts of those acts don't depend on CDP. A recorded video segment shows the same traits as guest data extensions in a standalone CDP and Personalize tenant.
 
 - **Bonus:** split screen, with two memories, one page and two different sites.
 - **Safety net:**
-  - a reset script that clears the memory and the CDP guest;
+  - a reset script that clears the memory and starts a new browser id (an embedded CDP profile can't be deleted by API);
   - a pre-recorded video of every act;
   - deleting the agent-created variant after the demo (T4d.10).
 
@@ -102,7 +106,7 @@ The new facts change the profile hash, so the next recommendation read misses th
 
 ## Integration points
 1. **Next.js middleware / server route.** It reads facts and recommendations from Memorith for the Cloud SDK guest (server-side, with the API key) and passes them to server components. It also forwards Cloud SDK events with the item id. This is the integration kit from T4.3; the Skywings wiring is T4d.6.
-2. **CDP guest data extensions** (`/v2.1/guests/{guestRef}/extensions/...`). The CDP Sync Worker writes `memory*` keys, which can be used in audience conditions (in Page builder through a custom condition over `guest.dataExtensions`) and decision models (T4.1, T4.2). Needs CDP REST credentials; the demo organization's are in user-secrets (B4).
+2. **`memory*` traits in CDP.** The CDP Sync Worker writes them through a trait sink (T4.2): in the demo organization as `MEMORITH_TRAITS` custom events through the Edge proxy, read by a Page builder custom condition; on a standalone CDP as guest data extensions (`/v2.1/guests/{guestRef}/extensions/...`, T4.1), also usable in Personalize audiences and decision models.
 3. **Personalize decision model → Data Systems connection.** Personalize calls Memorith itself. **Limit:** `${guest.*}` cannot be used in the connection's URL, headers or body, so passing the guest must be verified (T4.4). Until then, point 2 drives audiences. Needs standalone Personalize; not available in the demo organization.
 4. **Triggered experience / webhook.** An event (for example `ORDER_CHECKOUT`) asks Memorith to refresh the guest (`POST /v1/webhooks/personalize`). Needs standalone Personalize; not available in the demo organization.
 
@@ -110,6 +114,7 @@ CDP events involved:
 - VIEW (automatic);
 - IDENTITY;
 - ADD, CONFIRM, CHECKOUT / ORDER_CHECKOUT, mapped by the travel pack's event aliases;
+- `MEMORITH_TRAITS`, the trait snapshot sent by the CDP Sync Worker's `event` sink;
 - the optional custom event `MEMORY_FACT_LEARNED`, sent by the CDP Sync Worker.
 
 **Positioning:** CDP stores behavioural events and attributes; memory stores meaning from conversation; the demo shows them joined.
