@@ -17,7 +17,7 @@ Source: `https://github.com/Sitecore/sai-example-industry-verticals`. The checke
 | Search | Since 2026-12-03 the demo's copy uses the **search embedded in SitecoreAI** instead of upstream's standalone Sitecore Search. `useSearch` / `useInfiniteSearch` query Edge `/v1/search` from the browser with the client Edge context ID; the only setting is `NEXT_PUBLIC_SEARCH_INDEX_ID`. They drive the header preview, `/search` and the destination listing. On Content SDK 1.x the API takes only keyphrase, sort and paging (no facets or suggestions). Search is **optional**: without the index ID (`isSearchEnabled`, `src/constants/search.ts`) the search button is hidden and the listing and `/search` show a placeholder. The destination listing gets its cards **only** from search, in search order, until T4d.6 adds Memorith's ordering |
 | Middleware | `src/middleware.ts`: Multisite + Redirects + PersonalizeMiddleware (off by default in dev) |
 | Components | article-details / listing, deals, destination-details, destination-listing, hero-banner, promo, search-results, selected-articles, selected-destinations, subscribe and more |
-| Destinations | `/sitecore/content/industry-verticals/skywings/home/Destinations`: Paris, Phuket, New York, Vancouver, Barcelona, Bali, Singapore, Tokyo, London |
+| Destinations | `/sitecore/content/industry-verticals/skywings/home/Destinations`: Paris, Phuket, New York, Vancouver, Barcelona, Bali, Singapore, Tokyo, London, and the Maldives (added by T4d.2) |
 | Blog | Includes Dubai, Abu Dhabi, Doha, Gulf Getaways, and several Bali articles |
 | Serialization | `deployItems: Project.IndustryVerticals` (IAR: templates, renderings, tenant and site roots); SCS post-actions `Project.Travel-Content`, `Project.Travel-Media` (`authoring/items/industry-verticals/sites/skywings/*.module.json`) |
 
@@ -204,11 +204,45 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - load `samples/verticals/travel/appsettings.travel.json` (T4d.4).
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)
-- **Destination text:** rewrite `FlightTime` and `DirectFlights` for departures from **DXB**. They are display text.
-- **Destination template:** add the structured fields `DirectFromDXB`, `FlightHoursFromDXB`, `PriceFromUsd`, `Seasons`, `FamilyFriendly` and `Romantic`, and fill them in for every destination.
-- **Hotel template:** add the checkboxes `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly` and `KidsClub`.
-- **Hotel options for the acts:** each demo destination needs options that make the acts clear, for example a "Family resorts" option (kids club, vegetarian menu) and an "Adults-only retreats" option. Add them under `/Data/Hotels/{Destination}/` and link them in the destination's `Hotels` field.
-- **Destinations:** grow to 8–10, including the **Maldives** (new destination page, hotel options, media).
+Written to the serialized items on 2026-12-04. This is what they contain.
+
+- **Destination text:** `FlightTime` and `DirectFlights` describe departures from **DXB** (for example "About 7 hours direct from Dubai (DXB)"). They stay display text. `Price` is unchanged.
+- **Destination template:** a new section **Trip Profile** on `DestinationPage`, with shared fields:
+  - `DirectFromDXB`, `FamilyFriendly`, `Romantic` (checkboxes);
+  - `FlightHoursFromDXB` (number);
+  - `PriceFromUsd` (number, the amount in the `Price` text);
+  - `Seasons` (multilist).
+- **Seasons:** `Seasons` links the items under `/Data/Seasons` (Spring, Summer, Autumn, Winter; template `Custom Templates/Destination/Seasons/Season`). Each has a shared `Title` holding the lower-case value, so the Edge source (`LinkLabelField: Title`) gives `seasons: ["spring", "summer", ...]`.
+- **Hotel template:** shared checkboxes `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly` and `KidsClub`, in the Hotel template's `Data` section. On the existing options: Luxury → vegetarian friendly; Mid-Range and Budget → family friendly; Boutique → none.
+- **Hotel options for the acts:** every destination has two new options under `/Data/Hotels/{Destination}/`:
+  - **Family Resorts** (family friendly, kids club, vegetarian friendly);
+  - **Adults-Only Retreats** (adults only, vegetarian friendly).
+
+  They are linked **last** in the destination's `Hotels` field, so the CMS order doesn't give the answer away.
+- **Maldives:** a new destination page, which makes 10 destinations. It has:
+  - four hotel options: Luxury Overwater Villas, Family Resorts, Adults-Only Retreats, Local Island Guesthouses;
+  - activities, travel tips, weather and two highlights;
+  - two photos in the media library (`skywings/Destinations/maldives-*`), CC0 from Wikimedia Commons.
+
+  It replaces Vancouver in the home page's "Popular Destinations" (now Bali, Maldives, Barcelona, London), so act 1 can start on the home page.
+- **Values,** tuned so that each act has one clear winner:
+
+  | Destination | Direct from DXB | Hours | From USD | Seasons | Family | Romantic |
+  |---|---|---|---|---|---|---|
+  | Bali | yes | 9 | 799 | spring, summer, autumn | yes | yes |
+  | Barcelona | yes | 7 | 1050 | spring, summer, autumn | yes | |
+  | London | yes | 7.5 | 529 | spring, summer | | |
+  | Maldives | yes | 4 | 1290 | winter, spring, summer | | yes |
+  | New York | yes | 14 | 799 | spring, autumn | yes | |
+  | Paris | yes | 7.5 | 799 | spring, autumn | | yes |
+  | Phuket | yes | 6 | 799 | winter, spring | yes | |
+  | Singapore | yes | 7.5 | 540 | winter, spring | yes | |
+  | Tokyo | yes | 9.5 | 899 | spring, autumn | yes | |
+  | Vancouver | no | 17 | 1140 | summer | yes | |
+
+  - **Act 3** (family, layovers under 2 h, summer, visited Bali): once Bali is gone, **Barcelona** is the only direct, summer, family-friendly destination. London and the Maldives fly direct in summer but aren't family friendly; Vancouver is family friendly in summer but has no direct flight. On Barcelona's page, Family Resorts is the only option with a kids club and a vegetarian menu.
+  - **Act 4** (just the two of us, anniversary): the **Maldives** is the only direct, romantic destination in summer (Paris is romantic, but in spring and autumn). On its page, Adults-Only Retreats is the only adults-only option.
+- **Components:** the destination page shows a "Direct from DXB" badge in the flight card, and each hotel option shows tags from the new checkboxes (Kids club, Family friendly, Vegetarian menu, Adults only).
 - **Deploy:** serialize the template and content changes (`Project.IndustryVerticals` for templates, `Project.Travel-Content` / `Project.Travel-Media` for content), deploy, and publish to Experience Edge.
 
 ## Site changes on Skywings (T4d.6, in the Skywings repository)
