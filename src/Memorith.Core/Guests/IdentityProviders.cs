@@ -6,7 +6,10 @@ public enum IdentityHash
     /// <summary>As sent, trimmed (a membership number, a commerce user id).</summary>
     None,
 
-    /// <summary>Only the SHA-256 of the trimmed, lower-cased id (<see cref="EmailHash.Compute"/>); required for emails.</summary>
+    /// <summary>
+    /// Only the SHA-256 of the trimmed, lower-cased id (<see cref="EmailHash.Compute"/>); required for emails. An id
+    /// that already is such a hash (64 hex digits, any case) is kept, lower-cased, so a site may send the hash itself.
+    /// </summary>
     Sha256,
 }
 
@@ -19,11 +22,21 @@ public enum IdentityHash
 /// <param name="DataMember">An event <c>data</c> member that also carries this identity (e.g. <c>ordercloudUserId</c>), or null.</param>
 public sealed record IdentityProvider(IdentityKind Kind, IdentityHash Hash, string? DataMember)
 {
-    /// <summary>The value stored for <paramref name="id"/>: its hash, or the id trimmed.</summary>
+    /// <summary>
+    /// The value stored for <paramref name="id"/>: its hash, or the id trimmed. For a hashed provider, an id that
+    /// already is a SHA-256 hash is kept (lower-cased) rather than hashed a second time, so a site that hashes the
+    /// trimmed, lower-cased email itself matches a guest Memorith hashed from the plain email.
+    /// </summary>
     public string StoredValue(string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        return Hash == IdentityHash.Sha256 ? EmailHash.Compute(id) : id.Trim();
+        if (Hash != IdentityHash.Sha256)
+        {
+            return id.Trim();
+        }
+
+        var normalized = id.Trim().ToLowerInvariant();
+        return EmailHash.IsHash(normalized) ? normalized : EmailHash.Compute(normalized);
     }
 }
 

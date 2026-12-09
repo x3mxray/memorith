@@ -23,6 +23,27 @@ public sealed class IdentityProviderTests
         EmailHash.IsHash(stored).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("a85e9ca18f34935ab9b0381b25bfad2455444112b0149270fd88e3da172fe196")]
+    [InlineData(" A85E9CA18F34935AB9B0381B25BFAD2455444112B0149270FD88E3DA172FE196 ")]
+    public void A_hashed_provider_keeps_an_id_that_already_is_the_hash(string sent)
+    {
+        Skywings.TryGetProvider("email", out var email).ShouldBeTrue();
+
+        email.StoredValue(sent).ShouldBe(email.StoredValue("shopper@example.com"), "a site's own hash matches Memorith's hash of the plain email");
+    }
+
+    [Theory]
+    [InlineData("a85e9ca18f34935ab9b0381b25bfad2455444112b0149270fd88e3da172fe19")]
+    [InlineData("a85e9ca18f34935ab9b0381b25bfad2455444112b0149270fd88e3da172fe196a")]
+    [InlineData("g85e9ca18f34935ab9b0381b25bfad2455444112b0149270fd88e3da172fe196")]
+    public void A_value_that_is_not_a_sha256_hex_digest_is_hashed(string sent)
+    {
+        Skywings.TryGetProvider("email", out var email).ShouldBeTrue();
+
+        email.StoredValue(sent).ShouldBe(EmailHash.Compute(sent));
+    }
+
     [Fact]
     public void An_unhashed_provider_stores_the_id_trimmed()
     {

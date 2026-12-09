@@ -172,6 +172,44 @@ public sealed class IdentityApiTests(IdentityApiFixture fixture) : IClassFixture
         (await client.GetAsync("/v1/guests/erin%40example.com/facts", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest, "a browser id is never an email");
     }
 
+    [Fact]
+    public async Task An_email_the_site_already_hashed_is_stored_as_sent_and_matches_the_plain_email()
+    {
+        var (tenantId, key) = await Host.CreateTenantWithKeyAsync("prehashed", ApiScopes.EventsWrite, ApiScopes.MemoryRead);
+        using var client = Host.ClientWithKey(key);
+        var hash = EmailHash.Compute("fay@example.com");
+
+        using var plain = await ApiTestHost.PostEventsAsync(client, new
+        {
+            eventId = "view-3", kind = "VIEW", guestRef = "Fay@Example.com", guestRefKind = "email", consent = new { personalization = true },
+        });
+        using var hashed = await ApiTestHost.PostEventsAsync(client, new
+        {
+            eventId = "login-6",
+            kind = "IDENTITY",
+            guestRef = "browser-fay",
+            identifiers = new[] { new { provider = "email", id = hash.ToUpperInvariant() } },
+            consent = new { personalization = true },
+        });
+        plain.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        hashed.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var stored = (await SignalsAsync(tenantId)).Single(s => s.EventId == "login-6").Payload;
+        var identifiers = JsonDocument.Parse(stored).RootElement.GetProperty("identifiers").EnumerateArray()
+            .Select(i => (i.GetProperty("provider").GetString(), i.GetProperty("id").GetString())).ToList();
+        identifiers.ShouldBe([("email", hash)], "a hash is kept, not hashed again");
+
+        await using (var scope = PostgresFixture.CreateScope(Host.Services, tenantId))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+            var links = await db.IdentityLinks.Select(l => new { l.Kind, l.Value }).ToListAsync(Ct);
+            links.Where(l => l.Kind == new IdentityKind("email")).Select(l => l.Value)
+                .ShouldBe([hash], "the plain email is stored as the same hash the site sends");
+        }
+
+        (await client.GetAsync($"/v1/guests/{hash}/facts?guestRefKind=email", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     private async Task<List<Signal>> SignalsAsync(Guid tenantId)
     {
         await using var scope = PostgresFixture.CreateScope(Host.Services, tenantId);

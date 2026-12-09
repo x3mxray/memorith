@@ -12,7 +12,7 @@ Skywings identifies visitors by `email` and `membershipId`, the providers of its
 ## Decision
 1. **Two kinds stay built in:** `browser_id` (Cloud SDK) and `cdp_guest_ref` (CDP). They are Sitecore's anonymous keys and the CDP sync addresses guests by them, so they belong to the integration, not to a site.
 2. **Every other identity is an identity provider, defined in configuration:** `Identity:Providers:{name}`, replaced as a whole for one tenant by `Identity:Tenants:{tenantId}:Providers`. A provider has:
-   - `Hash`: `None` (default) or `Sha256` (trimmed and lower-cased first, lower-case hex). A provider named `email` must use `Sha256`, so the privacy rule "emails only as SHA-256 hashes" can't be configured away. An unhashed provider's id that contains an email address is rejected.
+   - `Hash`: `None` (default) or `Sha256` (trimmed and lower-cased first, lower-case hex). A provider named `email` must use `Sha256`, so the privacy rule "emails only as SHA-256 hashes" can't be configured away. An id that already is a SHA-256 hex digest (64 hex digits, any case) is kept, lower-cased, not hashed again: a site that hashes the trimmed, lower-cased email itself, so the plain address never leaves its server, gets the same stored value as one that sends the address (added 2026-12-10, found by Skywings S4). An unhashed provider's id that contains an email address is rejected.
    - `DataMember` (optional): an event `data` member that also carries it (retail `ordercloudUserId`), for heads that already send it there.
 
    Names follow the Cloud SDK / SitecoreAI providers (`email`, `membershipId`), at most 64 characters, letters, digits and `_`. The options are validated on start.

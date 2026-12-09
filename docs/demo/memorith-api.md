@@ -16,7 +16,7 @@ Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). L
   - 403: missing scope;
   - 429: rate limited;
   - 400: invalid body (the whole batch is rejected).
-- **Guest reference:** `guestRef` plus `guestRefKind`, which is `browser_id` (the default), `cdp_guest_ref`, or one of the tenant's identity providers: for the Skywings tenant `email` or `membershipId` (configured in Memorith, not fixed in code). Skywings uses the **Cloud SDK browser id**: in the browser `getBrowserId()` from `@sitecore-cloudsdk/core/browser` (Cloud SDK 0.5.8; it returns an empty string until the SDK has created its cookie), on the server the cookie `sc_<Live context id>`. Read it when sending, never cache it: on a first visit the personalize middleware can replace the id that Cloud SDK created, so a first view may land on another id. A `guestRef` that looks like an email address is rejected, except with `guestRefKind=email` (Memorith hashes it before the lookup).
+- **Guest reference:** `guestRef` plus `guestRefKind`, which is `browser_id` (the default), `cdp_guest_ref`, or one of the tenant's identity providers: for the Skywings tenant `email` or `membershipId` (configured in Memorith, not fixed in code). Skywings uses the **Cloud SDK browser id**: in the browser `getBrowserId()` from `@sitecore-cloudsdk/core/browser` (Cloud SDK 0.5.8; it returns an empty string until the SDK has created its cookie), on the server the cookie `sc_<Live context id>`. Read it when sending, never cache it: on a first visit the personalize middleware can replace the id that Cloud SDK created, so a first view may land on another id. A `guestRef` that looks like an email address is rejected, except with `guestRefKind=email` (Memorith hashes it before the lookup). **An email may also be sent already hashed**, as `guestRef` or as an `email` identifier: the SHA-256 of the trimmed, lower-cased address as 64 hex digits (any case). Memorith keeps such a value as it is instead of hashing it again, so it matches a guest that Memorith hashed from the plain address.
 - **Item ids:** Memorith's catalog ids are Sitecore item ids as **lower-case GUIDs with dashes** (the Content SDK's route item id), for example the Maldives page `511d9bea-3d93-5cfa-96f3-f466018eb425`. Send the same form in `data.sku` and `context`.
 
 ## ✅ `POST /v1/events`: forward behaviour and chat text
@@ -32,7 +32,7 @@ Send one event or an array of them (at most 100 per request, 1 MB in total). Sco
   "sessionId": "optional",
   "text": "required for CHAT and REVIEW",
   "identifiers": [                    // usually on IDENTITY (the demo login): Cloud SDK's identifiers shape
-    { "provider": "email", "id": "anna@example.com" },   // stored only as its SHA-256
+    { "provider": "email", "id": "anna@example.com" },   // stored only as its SHA-256; or send that SHA-256 (hex) yourself
     { "provider": "membershipId", "id": "SW-1042" }
   ],
   "email": "shorthand for { provider: email, id }",
