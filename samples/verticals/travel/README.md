@@ -5,7 +5,7 @@ Settings and fixtures for a Memorith tenant on the `travel` vertical pack. The d
 | File | What it is |
 |---|---|
 | `appsettings.travel.json` | The tenant's settings: pack, catalog, slots, extraction pace and CDP sink. Loaded as a settings file (below). |
-| `catalog.edge.settings.json` | Switches the catalog to Sitecore Experience Edge (T4d.3). Load it **after** `appsettings.travel.json`, and fill in the item and template ids. |
+| `catalog.edge.settings.json` | Switches the catalog to Sitecore Experience Edge (T4d.3). Load it **after** `appsettings.travel.json`. Its item and template ids are the Skywings demo environment's (another environment has its own); hotel options are read only when a destination links them (`LinkedOnly`). |
 | `personas/anna-dxb.json` | The demo persona: Anna's chat turns for acts 2, 4 and 5, with the facts each turn should produce. |
 | `sitecore/` | The SitecoreAI custom condition and the headless personalization that read the `memory*` traits (T4.2, T4d.8). |
 

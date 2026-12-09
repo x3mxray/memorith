@@ -15,7 +15,8 @@ namespace Memorith.Connectors.Sitecore.ExperienceEdge;
 /// kind (<see cref="CatalogRecord.Kind"/>), normalized by <see cref="EdgeItemNormalizer"/> so the kind's field map
 /// applies as it would to a JSON feed.</item>
 /// <item>Relations: a query's <see cref="ExperienceEdgeQuery.Links"/> write the linking item's id into each linked item
-/// (a destination's <c>Hotels</c> → the hotel option's <c>destinationId</c>). Queries with links run first.</item>
+/// (a destination's <c>Hotels</c> → the hotel option's <c>destinationId</c>). Queries with links run first. A query with
+/// <see cref="ExperienceEdgeQuery.LinkedOnly"/> skips the items no link reaches (an orphan hotel option).</item>
 /// <item>Full sync only. A failed request (after retries) or GraphQL errors end the read with
 /// <see cref="ExperienceEdgeException"/>, so the sync fails before any missing-product handling and nothing is deactivated
 /// on a partial read. An item without an id is reported as a failed record by the mapper and skipped.</item>
@@ -54,6 +55,7 @@ public sealed class ExperienceEdgeCatalogSource : ICatalogSource
 
     private readonly ExperienceEdgeOptions _options;
     private readonly ExperienceEdgeClient _client;
+    private readonly ILogger _logger;
 
     public ExperienceEdgeCatalogSource(
         ExperienceEdgeOptions options,
@@ -70,11 +72,12 @@ public sealed class ExperienceEdgeCatalogSource : ICatalogSource
         }
 
         _options = options;
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
         _client = new ExperienceEdgeClient(
             httpClientFactory,
             options,
             timeProvider ?? TimeProvider.System,
-            (ILogger?)logger ?? NullLogger.Instance);
+            _logger);
     }
 
     public string Name => SourceName;
@@ -126,12 +129,20 @@ public sealed class ExperienceEdgeCatalogSource : ICatalogSource
                         }
                     }
 
+                    var linked = false;
                     foreach (var (attribute, byTarget) in relations)
                     {
                         if (byTarget.TryGetValue(id, out var sources))
                         {
+                            linked = true;
                             record[attribute] = sources.Count == 1 ? JsonValue.Create(sources[0]) : new JsonArray([.. sources.Select(s => (JsonNode?)JsonValue.Create(s))]);
                         }
+                    }
+
+                    if (query.LinkedOnly && !linked)
+                    {
+                        _logger.LogInformation("Edge {Kind} item {ItemId} is skipped: no linking item reaches it (LinkedOnly).", kind, id);
+                        continue;
                     }
                 }
 

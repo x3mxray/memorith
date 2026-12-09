@@ -137,6 +137,11 @@ public sealed class ExperienceEdgeOptions
                     errors.Add($"{name}:Links needs Field and Attribute on every link.");
                 }
             }
+
+            if (query.LinkedOnly && !Queries.Where((other, j) => j != i).Any(other => other.Links.Count > 0))
+            {
+                errors.Add($"{name}:LinkedOnly needs another query with Links.");
+            }
         }
 
         var kinds = Queries.Where(q => !string.IsNullOrWhiteSpace(q.Kind)).GroupBy(q => q.Kind!.Trim(), StringComparer.OrdinalIgnoreCase);
@@ -194,6 +199,13 @@ public sealed class ExperienceEdgeQuery
     /// <c>destinationId</c>). The linked items must come from a query that runs later.
     /// </summary>
     public List<ExperienceEdgeLink> Links { get; } = [];
+
+    /// <summary>
+    /// Emit only the items that another query's <see cref="Links"/> reach, and skip the rest: the kind is then collected
+    /// through the linking items (hotel options through each destination's <c>Hotels</c>), with the root and template
+    /// only narrowing the search. Keeps an orphan item that no destination links out of the catalog.
+    /// </summary>
+    public bool LinkedOnly { get; set; }
 }
 
 /// <summary>A link field of one kind that becomes a relation attribute on the linked items.</summary>

@@ -56,6 +56,19 @@ public class ExperienceEdgeOptionsTests
     }
 
     [Fact]
+    public void LinkedOnly_needs_another_query_with_links()
+    {
+        var alone = Valid();
+        alone.Queries.Add(new ExperienceEdgeQuery { Kind = "hotel", Root = "r", Template = "t", LinkedOnly = true });
+        var linked = Valid();
+        linked.Queries[0].Links.Add(new ExperienceEdgeLink { Field = "Hotels", Attribute = "destinationId" });
+        linked.Queries.Add(new ExperienceEdgeQuery { Kind = "hotel", Root = "r", Template = "t", LinkedOnly = true });
+
+        alone.Validate().ShouldContain(e => e.Contains("Queries:1:LinkedOnly", StringComparison.Ordinal));
+        linked.Validate().ShouldBeEmpty();
+    }
+
+    [Fact]
     public void No_queries_is_an_error()
     {
         new ExperienceEdgeOptions { ApiKey = "key" }.Validate().ShouldContain(e => e.Contains("Queries is empty", StringComparison.Ordinal));
@@ -101,6 +114,7 @@ public class ExperienceEdgeOptionsTests
         var link = edge.Queries[0].Links.ShouldHaveSingleItem();
         link.Field.ShouldBe("Hotels");
         link.Attribute.ShouldBe("destinationId");
+        edge.Queries[1].LinkedOnly.ShouldBeTrue("hotel options come only through a destination's Hotels");
         edge.ApiKey.ShouldBeNull("secrets never live in the example");
     }
 }

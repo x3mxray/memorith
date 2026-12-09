@@ -51,7 +51,7 @@ public sealed class ExperienceEdgeCatalogSourceTests : IAsyncLifetime
         source.Name.ShouldBe("edge");
         records.ShouldAllBe(r => r.Error == null);
         records.Count(r => r.Kind == "destination").ShouldBe(3);
-        records.Count(r => r.Kind == "hotel").ShouldBe(5);
+        records.Count(r => r.Kind == "hotel").ShouldBe(4, "the example reads hotel options with LinkedOnly, so the unlinked one is skipped");
         records[0].Location.ShouldBe($"edge:destination[0] {Bali}");
         records[2].Location.ShouldBe($"edge:destination[2] {Lisbon}");
     }
@@ -124,7 +124,7 @@ public sealed class ExperienceEdgeCatalogSourceTests : IAsyncLifetime
         Relation("22222222-aaaa-4bbb-8ccc-000000000002").ShouldBe($"[\"{Bali}\",\"{Maldives}\"]", "linked by two destinations");
         Relation("22222222-aaaa-4bbb-8ccc-000000000003").ShouldBe($"\"{Maldives}\"");
         Relation("22222222-aaaa-4bbb-8ccc-000000000004").ShouldBe($"\"{Lisbon}\"", "linked from the second page");
-        Relation("22222222-aaaa-4bbb-8ccc-000000000005").ShouldBeNull("not linked by any destination");
+        products.ShouldNotContainKey("22222222-aaaa-4bbb-8ccc-000000000005", "not linked by any destination (LinkedOnly)");
 
         var family = products["22222222-aaaa-4bbb-8ccc-000000000001"];
         family.Kind.ShouldBe("hotel");
@@ -134,6 +134,20 @@ public sealed class ExperienceEdgeCatalogSourceTests : IAsyncLifetime
         using var hotel = JsonDocument.Parse(family.Attributes);
         hotel.RootElement.GetProperty("kidsClub").GetBoolean().ShouldBeTrue();
         hotel.RootElement.GetProperty("vegetarianFriendly").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Without_LinkedOnly_an_unlinked_item_is_read_without_the_relation()
+    {
+        AnswerTravelCatalog();
+        var (source, mapper, services) = _edge.Build(new Dictionary<string, string?> { ["Catalog:Edge:Queries:1:LinkedOnly"] = "false" });
+        using var provider = services;
+
+        var records = await EdgeStub.ReadAllAsync(source);
+
+        records.Count(r => r.Kind == "hotel").ShouldBe(5);
+        var orphan = mapper.Map(records.Single(r => r.Location.EndsWith("22222222-aaaa-4bbb-8ccc-000000000005", StringComparison.Ordinal)));
+        orphan.Product!.Attributes.ShouldNotContain("destinationId");
     }
 
     [Fact]
@@ -185,7 +199,8 @@ public sealed class ExperienceEdgeCatalogSourceTests : IAsyncLifetime
     {
         _edge.Answer(EdgeStub.DestinationTemplate, "empty-page.json");
         _edge.Answer(EdgeStub.HotelTemplate, "hotels-page1.json");
-        var (source, _, services) = _edge.Build();
+        // Without LinkedOnly: with no destinations, a linked-only kind would have no records either.
+        var (source, _, services) = _edge.Build(new Dictionary<string, string?> { ["Catalog:Edge:Queries:1:LinkedOnly"] = "false" });
         using var provider = services;
 
         var records = await EdgeStub.ReadAllAsync(source);

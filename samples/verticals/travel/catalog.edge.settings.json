@@ -8,16 +8,17 @@
       "Queries": [
         {
           "Kind": "destination",
-          "Root": "<id of /sitecore/content/industry-verticals/skywings/home/Destinations>",
-          "Template": "<id of the destination page template>",
+          "Root": "fccdbc6012fe4d078479cc511790409e",
+          "Template": "b79b5166c1064f82a8ca11cec6032d52",
           "LinkLabelField": "Title",
           "Links": [ { "Field": "Hotels", "Attribute": "destinationId" } ]
         },
         {
           "Kind": "hotel",
-          "Root": "<id of /sitecore/content/industry-verticals/skywings/Data/Hotels>",
-          "Template": "<id of the hotel template>",
-          "LinkLabelField": "Title"
+          "Root": "e547a07373a747a4b23ff4de8100bb57",
+          "Template": "757a504808e4400c82c74da989eb5f7c",
+          "LinkLabelField": "Title",
+          "LinkedOnly": true
         }
       ]
     },
