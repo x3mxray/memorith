@@ -269,7 +269,7 @@ public sealed class CdpClient : ICdpClient
             ["client_key"] = string.Empty,
             ["currency"] = events.Currency,
             ["language"] = events.Language,
-            ["page"] = cdpEvent.Page ?? string.Empty,
+            ["page"] = string.IsNullOrWhiteSpace(cdpEvent.Page) ? events.Page : cdpEvent.Page,
             ["pos"] = string.Empty,
             ["requested_at"] = _timeProvider.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             ["type"] = cdpEvent.Type,

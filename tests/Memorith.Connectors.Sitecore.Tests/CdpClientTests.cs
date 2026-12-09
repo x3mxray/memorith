@@ -282,6 +282,25 @@ public sealed class CdpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_server_event_without_a_page_sends_the_configured_page()
+    {
+        // Edge answers 400 to an empty page (2026-12-04), so an event from a server carries Cdp:Events:Page.
+        _stub.On("POST", "/v1/events/v1.2/events?sitecoreContextId=ctx-123&siteId=skywings", new Reply(201, """
+            {"status":"OK","version":"1.2","ref":"5c1e0c7e-58d5-4d8c-9a55-5e8f4f2f8a11"}
+            """));
+        var (client, services) = _stub.Build();
+        await using var owned = services;
+
+        await client.SendEventAsync(
+            new CdpEvent("089f849a-3054-4eeb-976e-4f3bdfe1aea1", "MEMORITH_TRAITS", new Dictionary<string, object> { ["memoryTravelParty"] = "family", ["memoryDiet"] = string.Empty }),
+            Ct);
+
+        var body = JsonDocument.Parse(_stub.Requests.ShouldHaveSingleItem().Body).RootElement;
+        body.GetProperty("page").GetString().ShouldBe("memorith");
+        body.GetProperty("ext").GetProperty("memoryDiet").GetString().ShouldBe(string.Empty, "a cleared trait is sent empty");
+    }
+
+    [Fact]
     public async Task An_event_needs_a_valid_type_flat_ext_and_the_proxy_settings()
     {
         var (client, services) = _stub.Build();

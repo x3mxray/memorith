@@ -133,4 +133,10 @@ public sealed class CdpEventOptions
     public string Language { get; set; } = "en";
 
     public string Currency { get; set; } = "USD";
+
+    /// <summary>
+    /// The <c>page</c> sent with an event that names none (events sent from a server). Edge rejects an empty page
+    /// (400, checked 2026-12-04).
+    /// </summary>
+    public string Page { get; set; } = "memorith";
 }
