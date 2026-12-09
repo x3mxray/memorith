@@ -26,7 +26,7 @@
       "id": "personalize",
       "type": "cloud",
       "label": "Sitecore Personalize",
-      "sublabel": "variants, decision models",
+      "sublabel": "Page builder variants, conditions",
       "pos": [
         700,
         170
@@ -274,7 +274,7 @@
       "id": "memory-cdp",
       "from": "memory",
       "to": "cdp",
-      "label": "memory_* traits",
+      "label": "memory* traits",
       "variant": "dashed",
       "fromSide": "top",
       "toSide": "bottom"
@@ -367,7 +367,7 @@
       "title": "Sitecore integration points",
       "items": [
         "The head reads recommendations server-side and forwards Cloud SDK events",
-        "memory_* traits on the CDP guest data extension drive Personalize / Page builder audiences",
+        "memory* traits reach CDP as MEMORITH_TRAITS events (embedded in SitecoreAI) or a guest data extension (standalone); Page builder conditions read them",
         "Personalize Connection is optional and still to be verified (no ${guest.*} in a Data Systems connection)"
       ]
     },

@@ -352,6 +352,27 @@ public sealed class CdpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_429_on_a_trait_event_is_retried()
+    {
+        // The CDP sync's event sink (T4.2) depends on this: a throttled MEMORITH_TRAITS event is sent again, not lost.
+        _stub.On(
+            "POST",
+            "/v1/events/v1.2/events?sitecoreContextId=ctx-123&siteId=skywings",
+            new Reply(429, """{"status":429}""", RetryAfter: "1"),
+            new Reply(201, """{"status":"OK","version":"1.2","ref":"7d0b6d1e-3f4c-4a55-9f60-0d7c1f2b8e01"}"""));
+        var (client, services) = _stub.Build();
+        await using var owned = services;
+
+        var eventRef = await client.SendEventAsync(
+            new CdpEvent("089f849a-3054-4eeb-976e-4f3bdfe1aea1", "MEMORITH_TRAITS", new Dictionary<string, object> { ["memoryTravelParty"] = "family" }),
+            Ct);
+
+        eventRef.ShouldBe("7d0b6d1e-3f4c-4a55-9f60-0d7c1f2b8e01");
+        _stub.Requests.Select(r => r.Status).ShouldBe([429, 201]);
+        _stub.Requests[1].Body.ShouldBe(_stub.Requests[0].Body, "the same snapshot is sent again");
+    }
+
+    [Fact]
     public async Task An_event_the_proxy_does_not_accept_fails()
     {
         _stub.On("POST", p => p.StartsWith("/v1/events/v1.2/events", StringComparison.Ordinal), new Reply(200, """{"status":"ERROR","version":"1.2"}"""));

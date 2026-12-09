@@ -46,7 +46,7 @@
       "id": "cdp",
       "type": "cloud",
       "label": "Sitecore CDP",
-      "sublabel": "REST API"
+      "sublabel": "Edge events / REST API"
     }
   ],
   "segments": [
@@ -121,9 +121,9 @@
       "from": "workers",
       "to": "cdp",
       "y": 350,
-      "label": "delete memory_* data extension",
+      "label": "clear memory* traits",
       "variant": "security",
-      "note": "CDP Sync Worker; optional guest delete"
+      "note": "event with every key empty, or delete the extension"
     },
     {
       "id": "m8",
@@ -202,7 +202,7 @@
       "title": "Scope of erasure",
       "items": [
         "Facts, embeddings, raw signals, guest_profile and session-cache entries",
-        "CDP data extension (memory_* traits) written by Memorith",
+        "memory* traits written by Memorith: an all-empty MEMORITH_TRAITS event (embedded CDP) or the data extension (standalone)",
         "Optional full CDP guest deletion when the request requires it"
       ]
     },

@@ -5114,13 +5114,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="head" data-edge-to="pers" data-edge-label="personalize() / Page builder audience" data-edge-key="8" data-edge-id="m10">
+        <g data-edge-from="head" data-edge-to="pers" data-edge-label="personalize: page variant (Edge callFlows)" data-edge-key="8" data-edge-id="m10">
           <path data-composition-edge-from="head" data-composition-edge-to="pers" data-composition-edge-id="m10" data-composition-points="305.1,434;459.7,434" d="M 305.1 434 L 459.7 434" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="254.29999999999998" y="414" width="256.2" height="18" rx="3" class="c-mask"/>
-          <text x="382.4" y="424" class="t-edge-emphasis" font-size="11" text-anchor="middle">personalize() / Page builder audience</text>
+          <rect x="237.79999999999998" y="414" width="289.2" height="18" rx="3" class="c-mask"/>
+          <text x="382.4" y="424" class="t-edge-emphasis" font-size="11" text-anchor="middle">personalize: page variant (Edge callFlows)</text>
         </g>
-        <text data-detail="fine" x="317.1" y="452" class="t-dim" font-size="7">audience: memory_travelParty = family</text>
+        <text data-detail="fine" x="317.1" y="452" class="t-dim" font-size="7">condition: latest MEMORITH_TRAITS memoryTravelParty = family</text>
         </g>
 
         <g data-edge-from="pers" data-edge-to="head" data-edge-label="family variant" data-edge-key="9" data-edge-id="m11">
@@ -5201,15 +5201,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-detail="context" x="298.1" y="122" class="t-muted" font-size="7" text-anchor="middle">Next.js, server-side</text>
         </g>
 
-        <g id="node-pers" data-node-id="pers" data-node-label="CDP + Personalize" tabindex="0" role="button" aria-label="Focus CDP + Personalize, audiences, variants, Sequence participant" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="audiences, variants" data-node-context="Sequence participant">
-          <title>CDP + Personalize · audiences, variants · Sequence participant</title>
+        <g id="node-pers" data-node-id="pers" data-node-label="CDP + Page builder" tabindex="0" role="button" aria-label="Focus CDP + Page builder, personalization, variants, Sequence participant" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="personalization, variants" data-node-context="Sequence participant">
+          <title>CDP + Page builder · personalization, variants · Sequence participant</title>
           <rect x="399.2" y="72" width="135" height="60" rx="6" class="c-mask"/>
           <rect x="399.2" y="72" width="135" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(405.2 78) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="466.7" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CDP + Personalize</text>
-          <text data-detail="context" x="466.7" y="122" class="t-muted" font-size="7" text-anchor="middle">audiences, variants</text>
+          <text data-node-label="" data-detail-anchor="" x="466.7" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CDP + Page builder</text>
+          <text data-detail="context" x="466.7" y="122" class="t-muted" font-size="7" text-anchor="middle">personalization, variants</text>
         </g>
 
         <g id="node-api" data-node-id="api" data-node-label="Memory API" tabindex="0" role="button" aria-label="Focus Memory API, HybridCache L1, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="HybridCache L1" data-node-context="Sequence participant">
@@ -5462,7 +5462,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>(a) The Next.js head calls Memorith server-side with an API key (e.g. slot=home-destinations)</li>
-          <li>(b) memory_* traits on the CDP guest data extension drive a Personalize / Page builder audience that picks a variant</li>
+          <li>(b) memory* traits, sent as MEMORITH_TRAITS events (embedded CDP) or a guest data extension (standalone), feed a Page builder condition that picks a variant</li>
           <li>A page can combine both: an audience-selected variant filled with Memorith items</li>
         </ul>
       </div>

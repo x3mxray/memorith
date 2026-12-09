@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "CDP Trait Sync",
+    "title": "CDP Trait Sync (embedded CDP, event sink)",
     "output": "docs/diagrams/14-cdp-sync-sequence.html",
     "viewBox": [
       1080,
@@ -16,25 +16,31 @@
       "id": "broker",
       "type": "messagebus",
       "label": "Message Broker",
-      "sublabel": "MemoryChanged"
+      "sublabel": "MemoryChanged / CdpSyncDue"
     },
     {
       "id": "sync",
       "type": "backend",
       "label": "CDP Sync Worker",
-      "sublabel": "trait projection"
+      "sublabel": "CdpTraitSync"
     },
     {
       "id": "pg",
       "type": "database",
       "label": "Postgres",
-      "sublabel": "facts + sync state"
+      "sublabel": "facts + cdp_sync_state"
     },
     {
-      "id": "cdp",
+      "id": "edge",
       "type": "cloud",
-      "label": "Sitecore CDP",
-      "sublabel": "REST API v2.1"
+      "label": "Edge proxy",
+      "sublabel": "/v1/events custom events"
+    },
+    {
+      "id": "sitecoreai",
+      "type": "external",
+      "label": "SitecoreAI",
+      "sublabel": "embedded CDP + Page builder"
     }
   ],
   "segments": [
@@ -45,18 +51,13 @@
     },
     {
       "from": 246,
-      "to": 334,
-      "label": "Upsert"
+      "to": 364,
+      "label": "Write + record"
     },
     {
-      "from": 336,
-      "to": 424,
-      "label": "Retry"
-    },
-    {
-      "from": 426,
-      "to": 484,
-      "label": "Event + record"
+      "from": 366,
+      "to": 454,
+      "label": "On failure"
     }
   ],
   "messages": [
@@ -67,14 +68,14 @@
       "y": 170,
       "label": "MemoryChanged",
       "variant": "emphasis",
-      "note": "debounced per guest"
+      "note": "same chain as the profile update"
     },
     {
       "id": "m2",
       "from": "sync",
       "to": "pg",
       "y": 200,
-      "label": "load facts + last synced traits",
+      "label": "load facts, browser_id link, sync state",
       "variant": "default"
     },
     {
@@ -82,83 +83,76 @@
       "from": "pg",
       "to": "sync",
       "y": 230,
-      "label": "facts, previous trait hash",
+      "label": "facts, last traits hash",
       "variant": "return",
-      "note": "project through the pack trait map: memory_* traits"
+      "note": "project the pack's cdpTraits to memory* keys"
     },
     {
       "id": "m4",
       "from": "sync",
-      "to": "cdp",
+      "to": "edge",
       "y": 260,
-      "label": "GET guest by guestRef",
-      "variant": "default",
-      "note": "skip when trait hash unchanged"
+      "label": "MEMORITH_TRAITS event (full snapshot)",
+      "variant": "emphasis",
+      "note": "only when the hash changed; removed keys sent empty"
     },
     {
       "id": "m5",
-      "from": "cdp",
-      "to": "sync",
+      "from": "edge",
+      "to": "sitecoreai",
       "y": 290,
-      "label": "guest",
-      "variant": "return"
+      "label": "event on the visitor's session",
+      "variant": "default",
+      "note": "a condition reads the latest one"
     },
     {
       "id": "m6",
-      "from": "sync",
-      "to": "cdp",
+      "from": "edge",
+      "to": "sync",
       "y": 320,
-      "label": "upsert data extension (memory_* traits)",
-      "variant": "emphasis",
-      "note": "a deleted fact removes its trait"
+      "label": "201 Created",
+      "variant": "return"
     },
     {
       "id": "m7",
-      "from": "cdp",
-      "to": "sync",
+      "from": "sync",
+      "to": "pg",
       "y": 350,
-      "label": "429 Too Many Requests",
-      "variant": "return"
+      "label": "mark synced: hash + snapshot",
+      "variant": "security"
     },
     {
       "id": "m8",
-      "from": "sync",
-      "to": "cdp",
+      "from": "edge",
+      "to": "sync",
       "y": 380,
-      "label": "retry with backoff + jitter",
-      "variant": "dashed"
+      "label": "429 / 5xx after retries",
+      "variant": "return",
+      "note": "caught, never thrown"
     },
     {
       "id": "m9",
-      "from": "cdp",
-      "to": "sync",
+      "from": "sync",
+      "to": "pg",
       "y": 410,
-      "label": "200 OK",
-      "variant": "return"
+      "label": "mark failed, retry_at with backoff",
+      "variant": "default"
     },
     {
       "id": "m10",
-      "from": "sync",
-      "to": "cdp",
+      "from": "broker",
+      "to": "sync",
       "y": 440,
-      "label": "custom event MEMORY_FACT_LEARNED",
+      "label": "CdpSyncDue from the retry timer",
       "variant": "dashed",
-      "note": "optional"
-    },
-    {
-      "id": "m11",
-      "from": "sync",
-      "to": "pg",
-      "y": 470,
-      "label": "save sync state + hash",
-      "variant": "security"
+      "note": "then the same steps again"
     }
   ],
   "activations": [
     {
       "participant": "sync",
       "from": 165,
-      "to": 476,
+      "to": 446,
       "type": "backend"
     },
     {
@@ -168,21 +162,33 @@
       "type": "database"
     },
     {
-      "participant": "cdp",
+      "participant": "edge",
       "from": 255,
-      "to": 296,
+      "to": 326,
       "type": "cloud"
     },
     {
-      "participant": "cdp",
-      "from": 315,
-      "to": 446,
+      "participant": "sitecoreai",
+      "from": 285,
+      "to": 296,
+      "type": "external"
+    },
+    {
+      "participant": "pg",
+      "from": 345,
+      "to": 356,
+      "type": "database"
+    },
+    {
+      "participant": "edge",
+      "from": 375,
+      "to": 386,
       "type": "cloud"
     },
     {
       "participant": "pg",
-      "from": 465,
-      "to": 476,
+      "from": 405,
+      "to": 416,
       "type": "database"
     }
   ],
@@ -191,27 +197,27 @@
       "dot": "emerald",
       "title": "Why sync to CDP",
       "items": [
-        "Marketers build audiences on memory traits (e.g. memory_travelParty = family)",
-        "Personalize and Page builder variants use traits without calling the API",
-        "Keeps CDP the profile of record for Sitecore tooling"
+        "Page builder variants pick on memory traits (memoryTravelParty = family) without calling the API",
+        "ADR-0018: the embedded CDP has no Guest REST API, so traits travel as custom events keyed by browser id",
+        "Check what was written: cdp-check --read runs the memorith_traits headless personalization"
       ]
     },
     {
       "dot": "violet",
       "title": "Trait design",
       "items": [
-        "A configurable trait map (per vertical pack) projects a small, curated set, never raw facts",
-        "Prefix configurable, default memory_; travel pack: memory_travelParty, memory_diet, memory_season, memory_maxLayover, memory_occasion, memory_lastMemoryUpdate",
-        "A deleted fact removes its trait; optional MEMORY_FACT_LEARNED custom event"
+        "The pack's cdpTraits project a small curated set, never raw facts; camelCase keys, prefix memory (ADR-0017)",
+        "Travel: memoryTravelParty (solo, couple, family or friends), memoryDiet, memorySeason, memoryMaxLayover, memoryOccasion, memoryLastMemoryUpdate",
+        "Standalone CDP: the dataExtension sink writes the same keys through the Guest REST API"
       ]
     },
     {
       "dot": "amber",
-      "title": "Rate limits",
+      "title": "Failures and limits",
       "items": [
-        "Worker concurrency is capped per tenant",
-        "429 and 5xx retry with exponential backoff",
-        "Unchanged hashes skip the call entirely"
+        "The sync shares the MemoryChanged transaction, so a CDP failure never rolls back the profile",
+        "Rate limiter and retry with Retry-After per call, then cdp_sync_state backoff and a timer",
+        "An unchanged hash makes zero calls; at most 50 ext attributes per event"
       ]
     }
   ]

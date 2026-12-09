@@ -139,7 +139,7 @@
       "id": "cdpsync",
       "type": "backend",
       "label": "CDP Sync Worker",
-      "sublabel": "memory_* trait map",
+      "sublabel": "memory* traits, sinks",
       "pos": [
         830,
         510
@@ -182,7 +182,7 @@
       "id": "cdp",
       "type": "cloud",
       "label": "Sitecore CDP",
-      "sublabel": "guest data extensions",
+      "sublabel": "trait events / extensions",
       "pos": [
         1150,
         510
@@ -435,7 +435,7 @@
       "id": "cdpsync-cdp",
       "from": "cdpsync",
       "to": "cdp",
-      "label": "upsert traits"
+      "label": "changed traits"
     },
     {
       "id": "catalog-llm",
@@ -556,7 +556,7 @@
       "title": "Cold path (async)",
       "items": [
         "POST /v1/events publishes SignalReceived; first event of a visit also publishes SessionStarted",
-        "MemoryChanged updates only guest_profile; SessionStarted warms the session cache",
+        "MemoryChanged updates guest_profile and, with CdpSync on, the CDP traits; SessionStarted warms the session cache",
         "CatalogChanged updates items only: no recommendation fan-out"
       ]
     },

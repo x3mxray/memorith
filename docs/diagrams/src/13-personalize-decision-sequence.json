@@ -27,8 +27,8 @@
     {
       "id": "pers",
       "type": "cloud",
-      "label": "CDP + Personalize",
-      "sublabel": "audiences, variants"
+      "label": "CDP + Page builder",
+      "sublabel": "personalization, variants"
     },
     {
       "id": "api",
@@ -143,9 +143,9 @@
       "from": "head",
       "to": "pers",
       "y": 434,
-      "label": "personalize() / Page builder audience",
+      "label": "personalize: page variant (Edge callFlows)",
       "variant": "emphasis",
-      "note": "audience: memory_travelParty = family"
+      "note": "condition: latest MEMORITH_TRAITS memoryTravelParty = family"
     },
     {
       "id": "m11",
@@ -246,7 +246,7 @@
       "title": "Two primary paths",
       "items": [
         "(a) The Next.js head calls Memorith server-side with an API key (e.g. slot=home-destinations)",
-        "(b) memory_* traits on the CDP guest data extension drive a Personalize / Page builder audience that picks a variant",
+        "(b) memory* traits, sent as MEMORITH_TRAITS events (embedded CDP) or a guest data extension (standalone), feed a Page builder condition that picks a variant",
         "A page can combine both: an audience-selected variant filled with Memorith items"
       ]
     },
