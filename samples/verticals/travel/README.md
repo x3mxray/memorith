@@ -28,7 +28,7 @@ In a container, mount the files and set `MEMORITH_SETTINGS` to their paths.
 ## What `appsettings.travel.json` sets
 
 - **Pack:** `Vertical:Pack = travel`. The pack holds the fact rules, the explanation texts and the CDP trait map, so they aren't repeated here. To change one for this deployment, override it under `Vertical:Packs:travel`. For example, `Vertical:Packs:travel:Explanations:reason.family` changes the "Great for families with kids" text.
-- **Catalog:** destinations and hotel options are item kinds, each with its own field map, embedding fields and filterable attributes. Each kind sets its own `Ignore` list, which replaces the global one (the Workers' defaults carry the retail sample's list). The JSON feed is the synthetic fixture. Products that leave the feed are deactivated (`MissingProducts = Deactivate`).
+- **Catalog:** destinations and hotel options are item kinds, each with its own field map, embedding fields and filterable attributes. Each kind sets its own `Ignore` list, which replaces the global one (the Workers' defaults carry the retail sample's list). It also drops the Sitecore system fields the Edge source reads (`__Created`, `__Updated`, `__Sortorder`), so an edit that changes only them doesn't count as a content change. The JSON feed is the synthetic fixture. Products that leave the feed are deactivated (`MissingProducts = Deactivate`).
 - **Slots:**
   - `home-destinations`: destinations.
   - `destination-hotels`: the hotel options of the destination given as `context` (`ContextRelation = destinationId`).
