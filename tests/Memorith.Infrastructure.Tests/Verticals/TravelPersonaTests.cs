@@ -153,7 +153,7 @@ public sealed class TravelPersonaTests
     private static (VerticalPack, IConfigurationRoot, IReadOnlyList<ProductSnapshot>) Load()
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples");
-        var config = new ConfigurationBuilder().AddJsonFile(Path.Combine(samples, "verticals", "travel", "catalog.settings.json")).Build();
+        var config = new ConfigurationBuilder().AddJsonFile(Path.Combine(samples, "verticals", "travel", "appsettings.travel.json")).Build();
         var pack = new VerticalPackLoader(new ConfigurationBuilder().Build()).Load("travel");
 
         var catalog = new CatalogOptions();

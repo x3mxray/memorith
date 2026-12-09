@@ -47,9 +47,13 @@ public sealed class ApiTestHost : WebApplicationFactory<EventsTelemetry>
     /// <summary>The fake model resolver the API uses (deterministic embeddings).</summary>
     public FakeAiRoleResolver Ai { get; } = new();
 
-    public static async Task<ApiTestHost> StartAsync(PostgresFixture postgres, IDictionary<string, string?>? settings = null)
+    public static async Task<ApiTestHost> StartAsync(PostgresFixture postgres, IDictionary<string, string?>? settings = null) =>
+        Start(await CacheTestHost.CreateMigratedDatabaseAsync(postgres), settings);
+
+    /// <summary>Starts the API on an existing, migrated database (shared with a Workers-like host, as in production).</summary>
+    public static ApiTestHost Start(string connectionString, IDictionary<string, string?>? settings = null)
     {
-        var host = new ApiTestHost(await CacheTestHost.CreateMigratedDatabaseAsync(postgres), settings);
+        var host = new ApiTestHost(connectionString, settings);
         _ = host.Server; // start now, so Wolverine's schema exists before the first test request
         return host;
     }

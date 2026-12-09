@@ -512,7 +512,7 @@ Each source maps into a **canonical catalog item** (`Product` in code) with a fl
   - The kind is in `content_hash` only when it is set, so a catalog without kinds keeps the hashes it had before item kinds existed and nothing is rewritten.
   - The engine and the profile builder use every filterable attribute: `Catalog:FilterableAttributes` plus each kind's (`CatalogOptions.AllFilterableAttributes`).
   - Slots choose kinds (`Kinds`), and a relation attribute (`ContextRelation`, for example a hotel's `destinationId`) ties items to a context item (§5.2, §5.3).
-  - Synthetic fixture: `samples/catalog/travel/` (10 destinations, 30 hotel options; invented hotels and texts, real destination names); its configuration example is `samples/verticals/travel/catalog.settings.json` (catalog, the travel pack, and the `home-destinations` / `destination-hotels` slots).
+  - Synthetic fixture: `samples/catalog/travel/` (10 destinations, 30 hotel options; invented hotels and texts, real destination names); its configuration is the travel tenant's settings file `samples/verticals/travel/appsettings.travel.json` (T4d.4: catalog, the travel pack, the `home-destinations` / `destination-hotels` / `deals` slots, extraction and CDP settings).
 
 Example field map, **retail pack**: the first client feed, a flat JSON array of Sitecore OrderCloud products with the Sitecore Content Hub description and image already merged in:
 
@@ -778,6 +778,8 @@ A small Next.js app built with the Sitecore Marketplace SDK will show a guest's 
 
 Configuration comes from environment variables and secrets (Kubernetes Secrets, Azure Key Vault, AWS Secrets Manager). Images are built with `dotnet publish /t:PublishContainer`, so no Dockerfile needs maintaining.
 
+**Tenant settings files** (T4d.4). A deployment's business settings, such as the pack, catalog kinds, slots and CDP sink (for example `samples/verticals/travel/appsettings.travel.json`), live in a JSON file instead of a long list of variables. `MEMORITH_SETTINGS` lists such files, separated by `;`. `AddServiceDefaults` layers them just above the service's `appsettings.{Environment}.json`, so user-secrets, environment variables and the command line still override them, and later files win over earlier ones. A listed file that doesn't exist stops the start. Locally, the AppHost's `--Settings` option (relative to the repository root) passes them to Api, Workers and Admin. In a container, mount the file and set the variable.
+
 ### When to turn on Valkey
 Switch the L2 cache from Postgres to Valkey (a configuration change) when any of these applies:
 - More than about 10 API pods, or the cache read/write load starts to show up in Postgres metrics.
@@ -870,7 +872,8 @@ deploy/
 samples/
   catalog/                         synthetic product feed (same shape as the first client feed; never real client data)
   catalog/travel/                  (T3c.4) synthetic destinations + hotels (no copied Skywings content)
-  verticals/travel/                (T4d.4) appsettings.travel.json, persona fixtures, sitecore/ (CDP + Personalize setup), agent/ (act-6 prompt)
+  verticals/travel/                (T4d.4) appsettings.travel.json, personas/ (Anna), sitecore/ (CDP + Personalize setup), agent/ (act-6 prompt)
+  verticals/retail/                (T4d.4) appsettings.retail.json (the synthetic perfume catalog), personas/
   head-integration/                (T4.3) Content SDK kit: server-side client, event forwarding, chat route, recommendations + "Why we suggest this" components
   personalize/                     Connection + programmable node examples (if T4.4 verifies the connection)
   marketplace-app/                 (future) Sitecore Marketplace app showing guest facts in the SitecoreAI portal

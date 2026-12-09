@@ -29,7 +29,7 @@ public sealed class RecommendationsApiFixture(PostgresFixture postgres) : IAsync
             ["Recommendations:Slots:pdp:Rerank:Enabled"] = "true",
             ["Cache:Postgres:CleanupEnabled"] = "false",
 
-            // Kind-scoped travel slots (T3c.4), as in samples/verticals/travel/catalog.settings.json.
+            // Kind-scoped travel slots (T3c.4), as in samples/verticals/travel/appsettings.travel.json.
             ["Recommendations:Slots:home-destinations:Kinds:0"] = "destination",
             ["Recommendations:Slots:destination-hotels:Kinds:0"] = "hotel",
             ["Recommendations:Slots:destination-hotels:ContextRelation"] = "destinationId",

@@ -32,9 +32,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The synthetic travel fixture and its example configuration (T3c.4). -->
+    <!-- The synthetic catalogs (retail sample, travel fixture from T3c.4), the vertical sample settings and the personas (T4d.4). -->
+    <None Include="..\..\samples\catalog\*.json;..\..\samples\catalog\*.jsonl" LinkBase="samples\catalog" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\catalog\travel\*.json" LinkBase="samples\catalog\travel" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\samples\verticals\travel\*.json" LinkBase="samples\verticals\travel" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\verticals\**\*.json" LinkBase="samples\verticals" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

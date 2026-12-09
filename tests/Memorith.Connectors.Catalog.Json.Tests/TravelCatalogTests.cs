@@ -6,17 +6,17 @@ using Shouldly;
 namespace Memorith.Connectors.Catalog.Json.Tests;
 
 /// <summary>
-/// The synthetic travel fixture (<c>samples/catalog/travel/</c>) maps with the example configuration
-/// (<c>samples/verticals/travel/catalog.settings.json</c>) and nothing else (T3c.4).
+/// The synthetic travel fixture (<c>samples/catalog/travel/</c>) maps with the travel tenant's configuration
+/// (<c>samples/verticals/travel/appsettings.travel.json</c>) and nothing else (T3c.4, T4d.4).
 /// </summary>
 public class TravelCatalogTests
 {
     private static string Folder => Path.Combine(AppContext.BaseDirectory, "samples", "catalog", "travel");
 
-    /// <summary>The example's <c>Catalog</c> section, with <c>Json:Path</c> pointed at the copy next to the test assembly.</summary>
+    /// <summary>The tenant file's <c>Catalog</c> section, with <c>Json:Path</c> pointed at the copy next to the test assembly.</summary>
     internal static IConfigurationSection Section() =>
         new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "samples", "verticals", "travel", "catalog.settings.json"))
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "samples", "verticals", "travel", "appsettings.travel.json"))
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Catalog:Json:Path"] = Folder })
             .Build()
             .GetSection(CatalogOptions.SectionName);

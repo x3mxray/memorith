@@ -10,6 +10,11 @@ var builder = DistributedApplication.CreateBuilder(args);
 var useValkey = IsEnabled(builder.Configuration, "UseValkey");
 var usePgAdmin = IsEnabled(builder.Configuration, "UsePgAdmin");
 
+// A tenant's settings files, layered over each service's appsettings (T4d.4), separated by ';' and relative to the
+// repository root: --Settings samples/verticals/travel/appsettings.travel.json (or Parameters:Settings). Passed to Api,
+// Workers and Admin as MEMORITH_SETTINGS with absolute paths; user-secrets and the environment still win over them.
+var settingsFiles = SettingsFiles(builder.Configuration, builder.AppHostDirectory);
+
 // Message transport for Wolverine (Messaging:Transport = postgres | rabbitmq | azureservicebus | kafka).
 // Only the Postgres transport runs locally; brokers are added to the model with T5.4.
 // The default ("postgres") lives in appsettings.json under Parameters:Broker, so any configuration
@@ -58,10 +63,10 @@ var migrator = builder.AddProject<Projects.Memorith_Workers>("migrator")
 builder.AddProject<Projects.Memorith_Api>("api")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
-    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey, settingsFiles);
 
 var workers = builder.AddProject<Projects.Memorith_Workers>("workers")
-    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey);
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey, settingsFiles);
 
 // Experience Edge credentials for Catalog:Source = edge (T4d.3), workers only:
 // `dotnet user-secrets set "Catalog:Edge:ApiKey" <key> --project src/Memorith.AppHost` (or Catalog:Edge:ContextId).
@@ -126,7 +131,7 @@ if (!string.IsNullOrEmpty(adminPasswordValue))
 builder.AddProject<Projects.Memorith_Admin>("admin")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health/ready", endpointName: "http")
-    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey)
+    .WithMemorithDefaults(database, valkey, broker, migrator, openAiKey, settingsFiles)
     .WaitForCompletion(adminMigrator);
 
 builder.Build().Run();
@@ -134,6 +139,34 @@ builder.Build().Run();
 // The short form (--UseValkey true) wins over Parameters:UseValkey; both default to false.
 static bool IsEnabled(IConfiguration configuration, string name) =>
     bool.TryParse(configuration[name] ?? configuration[$"Parameters:{name}"], out var enabled) && enabled;
+
+// --Settings (or Parameters:Settings): files relative to the repository root (the folder holding Memorith.slnx), as
+// absolute paths joined by ';'; null when none is set. A missing file stops the AppHost before anything starts.
+static string? SettingsFiles(IConfiguration configuration, string appHostDirectory)
+{
+    var value = configuration["Settings"] ?? configuration["Parameters:Settings"];
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        return null;
+    }
+
+    var root = new DirectoryInfo(appHostDirectory);
+    while (root is not null && !File.Exists(Path.Combine(root.FullName, "Memorith.slnx")))
+    {
+        root = root.Parent;
+    }
+
+    var baseDirectory = root?.FullName ?? appHostDirectory;
+    var files = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(file => Path.GetFullPath(file, baseDirectory))
+        .ToList();
+    foreach (var file in files.Where(f => !File.Exists(f)))
+    {
+        throw new FileNotFoundException($"--Settings lists a file that does not exist: {file}", file);
+    }
+
+    return string.Join(';', files);
+}
 
 internal static class MemorithResourceExtensions
 {
@@ -144,13 +177,19 @@ internal static class MemorithResourceExtensions
         IResourceBuilder<ValkeyResource>? valkey,
         IResourceBuilder<ParameterResource> broker,
         IResourceBuilder<ProjectResource> migrator,
-        IResourceBuilder<ParameterResource>? openAiKey)
+        IResourceBuilder<ParameterResource>? openAiKey,
+        string? settingsFiles)
     {
         service
             .WithReference(database)
             .WaitFor(database)
             .WaitForCompletion(migrator)
             .WithEnvironment("Messaging__Transport", broker);
+
+        if (settingsFiles is not null)
+        {
+            service.WithEnvironment("MEMORITH_SETTINGS", settingsFiles);
+        }
 
         if (openAiKey is not null)
         {

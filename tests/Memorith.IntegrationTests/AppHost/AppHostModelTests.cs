@@ -98,6 +98,34 @@ public class AppHostModelTests
         }
     }
 
+    [Fact]
+    public async Task Settings_files_reach_every_service_as_absolute_paths_from_the_repository_root()
+    {
+        var builder = await CreateBuilderAsync("--Settings=samples/verticals/travel/appsettings.travel.json");
+
+        foreach (var name in Services)
+        {
+            var service = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == name);
+            var file = (await EnvironmentOf(service))["MEMORITH_SETTINGS"];
+            Path.IsPathFullyQualified(file).ShouldBeTrue(file);
+            file.Replace('\\', '/').ShouldEndWith("/samples/verticals/travel/appsettings.travel.json");
+            File.Exists(file).ShouldBeTrue(file);
+        }
+
+        var migrator = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "migrator");
+        (await EnvironmentOf(migrator)).ShouldNotContainKey("MEMORITH_SETTINGS");
+
+        var plain = await CreateBuilderAsync();
+        (await EnvironmentOf(plain.Resources.OfType<ProjectResource>().Single(r => r.Name == "api"))).ShouldNotContainKey("MEMORITH_SETTINGS");
+    }
+
+    [Fact]
+    public async Task A_settings_file_that_does_not_exist_stops_the_AppHost()
+    {
+        var error = await Should.ThrowAsync<FileNotFoundException>(() => CreateBuilderAsync("--Settings=samples/verticals/nowhere.json"));
+        error.Message.ShouldContain("nowhere.json");
+    }
+
     private static Task<IDistributedApplicationTestingBuilder> CreateBuilderAsync(params string[] args) =>
         DistributedApplicationTestingBuilder.CreateAsync<Projects.Memorith_AppHost>(
             args, TestContext.Current.CancellationToken);

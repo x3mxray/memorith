@@ -1,0 +1,47 @@
+{
+  "name": "Anna, departing DXB",
+  "pack": "travel",
+  "description": "The demo persona (docs/demo/travel-skywings.md): a family of four flying from Dubai, then a couple on their anniversary, then 'forget this'. Each turn is what Anna types in the consultant chat; 'extraction' is the Extraction model's output for that turn (structured output shape), scripted in tests and used as the expected facts in rehearsals; 'reply' is the Assistant model's answer.",
+  "guestRef": "anna-dxb-browser",
+  "sessionId": "anna-dxb-session-1",
+  "turns": [
+    {
+      "act": 2,
+      "turnId": "anna-act-2",
+      "text": "This summer: me, my husband and two kids aged 5 and 8. My husband is vegetarian. We were in Bali last year. We can't manage layovers over 2 hours.",
+      "reply": "A summer beach with a short direct flight from Dubai would suit a family of four. Shall I look for resorts with a kids club and a good vegetarian menu?",
+      "extraction": {
+        "facts": [
+          { "source": 1, "type": "attribute", "subject": "travel_party", "predicate": "is", "value": "family 2+2", "text": "Travels as a family: two adults and two kids aged 5 and 8.", "confidence": 0.95, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null },
+          { "source": 1, "type": "constraint", "subject": "diet", "predicate": "is", "value": "vegetarian", "text": "Her husband is vegetarian.", "confidence": 0.95, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "companion", "about_relation": "husband" },
+          { "source": 1, "type": "life_event", "subject": "destination", "predicate": "visited", "value": "bali 2025", "text": "Visited Bali last year.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null },
+          { "source": 1, "type": "constraint", "subject": "max_layover", "predicate": "is", "value": "2 hours", "text": "Can't manage layovers over 2 hours.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null },
+          { "source": 1, "type": "intent", "subject": "travel_season", "predicate": "plans", "value": "summer", "text": "Plans to travel this summer.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null }
+        ]
+      }
+    },
+    {
+      "act": 4,
+      "turnId": "anna-act-4",
+      "text": "Change of plans: the kids are staying with grandma, it's just the two of us for our anniversary.",
+      "reply": "Congratulations! For two, an adults-only retreat with a romantic setting and a direct flight would be lovely.",
+      "extraction": {
+        "facts": [
+          { "source": 1, "type": "attribute", "subject": "travel_party", "predicate": "is", "value": "couple", "text": "Travels as a couple, without the kids this time.", "confidence": 0.95, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null },
+          { "source": 1, "type": "intent", "subject": "occasion", "predicate": "plans", "value": "anniversary", "text": "Plans the trip for their anniversary.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null }
+        ]
+      }
+    },
+    {
+      "act": 5,
+      "turnId": "anna-act-5",
+      "text": "Forget that my husband is vegetarian.",
+      "reply": "Done, I won't take that into account any more.",
+      "extraction": {
+        "facts": [
+          { "source": 1, "type": "constraint", "subject": "diet", "predicate": "is", "value": "vegetarian", "text": "Her husband is vegetarian (to forget).", "confidence": 0.95, "sensitive_category": "none", "expires_at": null, "retracts": true, "about": "companion", "about_relation": "husband" }
+        ]
+      }
+    }
+  ]
+}

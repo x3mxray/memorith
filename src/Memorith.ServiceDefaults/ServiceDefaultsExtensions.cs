@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,11 +43,18 @@ public static class ServiceDefaultsExtensions
     /// <summary>Wolverine's meters are named <c>Wolverine:{ServiceName}</c> (T0.5): message counts, durations, failures.</summary>
     public const string MessagingMeterPattern = "Wolverine:*";
 
+    /// <summary>
+    /// Environment variable (or configuration key) listing extra JSON settings files, separated by <c>;</c>
+    /// (<see cref="AddSettingsFiles"/>). The AppHost sets it from its <c>Settings</c> option.
+    /// </summary>
+    public const string SettingsFilesVariable = "MEMORITH_SETTINGS";
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
 
+        builder.AddSettingsFiles();
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
 
@@ -55,6 +64,54 @@ public static class ServiceDefaultsExtensions
             http.AddStandardResilienceHandler();
             http.AddServiceDiscovery();
         });
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Layers the JSON files listed in <see cref="SettingsFilesVariable"/> (separated by <c>;</c>, later files win) just
+    /// above <c>appsettings.{Environment}.json</c>, so user-secrets, the environment and the command line still override
+    /// them. Used for a tenant's settings, such as <c>samples/verticals/travel/appsettings.travel.json</c> (T4d.4).
+    /// A relative path is resolved against the content root. A listed file that doesn't exist stops the start.
+    /// </summary>
+    public static TBuilder AddSettingsFiles<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var value = builder.Configuration[SettingsFilesVariable];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return builder;
+        }
+
+        var sources = builder.Configuration.Sources;
+        var appSettings = new[] { "appsettings.json", $"appsettings.{builder.Environment.EnvironmentName}.json" };
+        var index = 0;
+        for (var i = 0; i < sources.Count; i++)
+        {
+            if (sources[i] is JsonConfigurationSource { Path: { } path } && appSettings.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
+                index = i + 1;
+            }
+        }
+
+        foreach (var file in value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var fullPath = Path.GetFullPath(file, builder.Environment.ContentRootPath);
+            if (!File.Exists(fullPath))
+            {
+                throw new FileNotFoundException($"{SettingsFilesVariable} lists a settings file that does not exist: {fullPath}", fullPath);
+            }
+
+            var source = new JsonConfigurationSource
+            {
+                FileProvider = new PhysicalFileProvider(Path.GetDirectoryName(fullPath)!),
+                Path = Path.GetFileName(fullPath),
+                Optional = false,
+                ReloadOnChange = false,
+            };
+            sources.Insert(index++, source);
+        }
 
         return builder;
     }

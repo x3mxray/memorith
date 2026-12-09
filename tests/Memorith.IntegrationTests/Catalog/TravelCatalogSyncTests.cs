@@ -20,10 +20,10 @@ public class TravelCatalogSyncTests(PostgresFixture postgres)
 
     private static string Samples => Path.Combine(AppContext.BaseDirectory, "samples");
 
-    /// <summary><c>samples/verticals/travel/catalog.settings.json</c>, flattened into configuration keys.</summary>
+    /// <summary><c>samples/verticals/travel/appsettings.travel.json</c>, flattened into configuration keys.</summary>
     internal static Dictionary<string, string?> TravelSettings() =>
         new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(Samples, "verticals", "travel", "catalog.settings.json"))
+            .AddJsonFile(Path.Combine(Samples, "verticals", "travel", "appsettings.travel.json"))
             .Build()
             .AsEnumerable()
             .Where(kv => kv.Value is not null)

@@ -138,6 +138,8 @@ The demo tenant therefore runs with:
 - `Ingestion:Batch:MaxSignals = 1`, so every chat turn closes its batch;
 - the batch timer at its default.
 
+Both values are in `samples/verticals/travel/appsettings.travel.json`. The scenario test `TravelScenarioTests` (T4d.4) plays acts 2, 4 and 5 with that file, from Anna's persona ([`personas/anna-dxb.json`](../../samples/verticals/travel/personas/anna-dxb.json)), through the assistant endpoint on the synthetic fixture. After each act it checks the facts, the ranking and its explanation, and the `memory*` traits.
+
 The new facts change the profile hash, so the next recommendation read misses the cache and computes inline (no LLM).
 
 ## Integration points
@@ -242,7 +244,7 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - point `Catalog:Source = edge` at the environment (T4d.3): start from `samples/verticals/travel/catalog.edge.settings.json`, fill in the ids of the `Destinations` item, the `Data/Hotels` item and the two templates, and set the Delivery API key (`Catalog:Edge:ApiKey`) or the live context ID (`Catalog:Edge:ContextId`, the same value as the head's `SITECORE_EDGE_CONTEXT_ID`) as a secret, never in the file: `dotnet user-secrets set "Catalog:Edge:ContextId" <id> --project src/Memorith.AppHost`;
    - run `sync-catalog --tenant travel`, and check that every destination and hotel option is imported and each hotel option has its `destinationId`;
    - record a few Edge responses (no secrets) and replace the synthetic ones in `tests/Memorith.Connectors.Sitecore.ExperienceEdge.Tests/Responses/`;
-   - load `samples/verticals/travel/appsettings.travel.json` (T4d.4).
+   - load the travel tenant's settings (T4d.4): `dotnet run --project src/Memorith.AppHost -- --Settings "samples/verticals/travel/appsettings.travel.json;samples/verticals/travel/catalog.edge.settings.json"`. The second file switches the catalog from the synthetic fixture to Experience Edge; leave it out to rehearse on the fixture. What the files hold and how to turn on the CDP sync: [`samples/verticals/travel/README.md`](../../samples/verticals/travel/README.md).
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)
 Written to the serialized items on 2026-12-04. This is what they contain.

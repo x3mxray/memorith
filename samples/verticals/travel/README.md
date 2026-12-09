@@ -1,0 +1,58 @@
+# Travel tenant (the Skywings demo)
+
+Settings and fixtures for a Memorith tenant on the `travel` vertical pack. The demo itself is described in [docs/demo/travel-skywings.md](../../../docs/demo/travel-skywings.md).
+
+| File | What it is |
+|---|---|
+| `appsettings.travel.json` | The tenant's settings: pack, catalog, slots, extraction pace and CDP sink. Loaded as a settings file (below). |
+| `catalog.edge.settings.json` | Switches the catalog to Sitecore Experience Edge (T4d.3). Load it **after** `appsettings.travel.json`, and fill in the item and template ids. |
+| `personas/anna-dxb.json` | The demo persona: Anna's chat turns for acts 2, 4 and 5, with the facts each turn should produce. |
+| `sitecore/` | The SitecoreAI custom condition and the headless personalization that read the `memory*` traits (T4.2, T4d.8). |
+
+## Loading the settings
+
+The services read extra JSON files listed in `MEMORITH_SETTINGS` (separated by `;`). These files override the service's `appsettings*.json`. User-secrets, environment variables and the command line override them in turn.
+
+Locally, the AppHost sets the variable for Api, Workers and Admin from `--Settings`. Paths are relative to the repository root:
+
+```bash
+# On the synthetic fixture (samples/catalog/travel)
+dotnet run --project src/Memorith.AppHost -- --Settings samples/verticals/travel/appsettings.travel.json
+
+# On Skywings' Experience Edge content
+dotnet run --project src/Memorith.AppHost -- --Settings "samples/verticals/travel/appsettings.travel.json;samples/verticals/travel/catalog.edge.settings.json"
+```
+
+In a container, mount the files and set `MEMORITH_SETTINGS` to their paths.
+
+## What `appsettings.travel.json` sets
+
+- **Pack:** `Vertical:Pack = travel`. The pack holds the fact rules, the explanation texts and the CDP trait map, so they aren't repeated here. To change one for this deployment, override it under `Vertical:Packs:travel`. For example, `Vertical:Packs:travel:Explanations:reason.family` changes the "Great for families with kids" text.
+- **Catalog:** destinations and hotel options are item kinds, each with its own field map, embedding fields and filterable attributes. Each kind sets its own `Ignore` list, which replaces the global one (the Workers' defaults carry the retail sample's list). The JSON feed is the synthetic fixture. Products that leave the feed are deactivated (`MissingProducts = Deactivate`).
+- **Slots:**
+  - `home-destinations`: destinations.
+  - `destination-hotels`: the hotel options of the destination given as `context` (`ContextRelation = destinationId`).
+  - `deals`: hotel options from every destination. Skywings' Deals component still renders its own CMS items; the slot is ready for when it lists catalog items.
+
+  Co-purchase weighs 0 everywhere: travellers don't buy baskets. The fixture and the Edge map have no stock field (`InStock = null`), so no item is dropped as out of stock. All three slots are warmed up when a session starts.
+- **Pace:** `Extraction:Mode = Eager` and `Ingestion:Batch:MaxSignals = 1`. Every chat turn is extracted at once, so a new fact reaches the Memory Inspector and the next page view within about 10 s.
+- **CDP:** the `event` sink with `Cdp:Events:SiteId = skywings`. It writes the `MEMORITH_TRAITS` events that the Page builder condition in `sitecore/` reads (ADR-0018). The sync stays off until it has somewhere to write. Turn it on together with the site's Live context ID, which is a secret:
+
+  ```bash
+  dotnet user-secrets set "Cdp:Events:ContextId" <Live context id> --project src/Memorith.AppHost
+  dotnet user-secrets set "Cdp:Sync:Enabled" true --project src/Memorith.AppHost
+  ```
+
+## The scenario test
+
+`TravelScenarioTests` (in `tests/Memorith.IntegrationTests/Scenarios`) runs the real API and a Workers-like host with this file. It plays Anna's turns through `POST /v1/assistant/{guestRef}/turns`, using fake models and a recording CDP sink. After each act it checks:
+
+- the stored facts;
+- the recommendations and their "Why we suggest this" text;
+- the `memory*` traits sent to CDP.
+
+```bash
+dotnet test --project tests/Memorith.IntegrationTests --filter-class "*TravelScenarioTests"
+```
+
+The same test runs a retail persona (`samples/verticals/retail/`) with the retail settings file, which shows the infrastructure has no travel-specific code.

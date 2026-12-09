@@ -1,0 +1,21 @@
+{
+  "name": "Layla, perfume shopper",
+  "pack": "retail",
+  "description": "A retail persona on the synthetic perfume catalog (samples/catalog), run by the same scenario test as the travel demo persona: one brand she prefers, one category she avoids. 'extraction' is the Extraction model's output for the turn; 'reply' is the Assistant model's answer.",
+  "guestRef": "layla-browser",
+  "sessionId": "layla-session-1",
+  "turns": [
+    {
+      "act": 1,
+      "turnId": "layla-turn-1",
+      "text": "I'm only into Maison Fictive these days. And no incense for me, I never burn anything at home.",
+      "reply": "Noted! Maison Fictive has a few new eaux de parfum you might like.",
+      "extraction": {
+        "facts": [
+          { "source": 1, "type": "preference", "subject": "brand", "predicate": "prefers", "value": "maison fictive", "text": "Prefers Maison Fictive.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null },
+          { "source": 1, "type": "constraint", "subject": "category", "predicate": "avoids", "value": "incense", "text": "Avoids incense.", "confidence": 0.9, "sensitive_category": "none", "expires_at": null, "retracts": false, "about": "self", "about_relation": null }
+        ]
+      }
+    }
+  ]
+}
