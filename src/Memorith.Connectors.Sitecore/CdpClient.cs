@@ -290,6 +290,59 @@ public sealed class CdpClient : ICdpClient
         return String(root, "ref");
     }
 
+    public async Task<string?> RunPersonalizationAsync(string browserId, string friendlyId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(browserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(friendlyId);
+        if (!friendlyId.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
+        {
+            throw new ArgumentException($"Friendly id '{friendlyId}' must be letters, digits, '_' or '-'.", nameof(friendlyId));
+        }
+
+        var options = Options;
+        var errors = options.Validate(events: true).Where(e => e.StartsWith("Cdp:Events", StringComparison.Ordinal)).ToList();
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(" ", errors));
+        }
+
+        using var activity = Start("cdp.personalization.run");
+        activity?.SetTag("memorith.cdp.friendly_id", friendlyId);
+        var events = options.Events;
+
+        // The shape the Skywings head's SE Inspect route sends (2026-12-09); siteId must be the site's analytics identifier.
+        var body = new JsonObject
+        {
+            ["clientKey"] = string.Empty,
+            ["channel"] = "web",
+            ["pointOfSale"] = "default",
+            ["browserId"] = browserId.Trim(),
+            ["friendlyId"] = friendlyId,
+        };
+        var uri = new Uri(events.EdgeUrl!, $"/v1/personalize/v2/callFlows?siteId={Uri.EscapeDataString(events.SiteId!.Trim())}");
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(body, options: Json) };
+        request.Headers.Add("x-sitecore-contextid", events.ContextId!.Trim());
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        using var response = await SendAsync(EventsClientName, request, "personalization_run", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response, $"run personalization {friendlyId}", cancellationToken).ConfigureAwait(false);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var parsed = JsonDocument.Parse(text);
+        }
+        catch (JsonException ex)
+        {
+            throw new CdpException($"Personalization {friendlyId} returned a response that is not JSON ({ex.Message}).", response.StatusCode, ex);
+        }
+
+        return text;
+    }
+
     internal static void ValidateValues(IReadOnlyDictionary<string, object> values)
     {
         if (values.Count == 0)

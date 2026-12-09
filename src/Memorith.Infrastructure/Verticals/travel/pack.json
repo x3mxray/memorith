@@ -134,5 +134,12 @@
     "reason.featured": "Featured",
     "reason.default": "Suggested for you"
   },
-  "cdpTraits": {}
+  "cdpTraits": {
+    "travelParty": { "from": "fact:travel_party", "values": [ "solo", "couple", "family", "friends" ] },
+    "diet": { "from": "fact:diet" },
+    "season": { "from": "fact:travel_season" },
+    "maxLayover": { "from": "fact:max_layover" },
+    "occasion": { "from": "fact:occasion" },
+    "lastMemoryUpdate": { "from": "profile:lastMemoryUpdate", "type": "date" }
+  }
 }

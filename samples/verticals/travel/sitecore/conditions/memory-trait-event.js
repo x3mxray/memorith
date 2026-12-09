@@ -1,5 +1,3 @@
-// Page builder custom condition: the visitor's latest MEMORITH_TRAITS event has memoryTravelParty = <expected value>.
-// Verified on the Skywings tenant on 2026-12-04 (spike S1). SitecoreAI exposes the visitor as `profile`; the event's ext is stored in customData.ext.
 (function () {
   const eventType = "MEMORITH_TRAITS";
   const key = "memoryTravelParty";
@@ -39,5 +37,10 @@
       : customData;
   const value = ext[key];
 
-  return typeof value === "string" && value.toLowerCase() === expected.toLowerCase();
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const words = value.toLowerCase().split(/[^a-z0-9]+/);
+  return words.indexOf(expected.toLowerCase()) >= 0;
 })();

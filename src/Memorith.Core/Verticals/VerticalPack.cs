@@ -269,7 +269,18 @@ public enum CdpTraitValueType
 /// <param name="Reduction">How many values are kept.</param>
 /// <param name="Top">For <see cref="CdpTraitReduction.Top"/>: how many.</param>
 /// <param name="Type">The value type sent to CDP.</param>
-public sealed record CdpTrait(string Key, CdpTraitSource Source, string SourceName, CdpTraitReduction Reduction, int Top, CdpTraitValueType Type);
+/// <param name="Values">
+/// For fact traits, or null: the values the trait may carry. A fact's value becomes the first of them it contains as a
+/// whole word, ignoring case (<see cref="PhraseMatcher"/>), so a marketer's condition can compare exact values.
+/// </param>
+public sealed record CdpTrait(
+    string Key,
+    CdpTraitSource Source,
+    string SourceName,
+    CdpTraitReduction Reduction,
+    int Top,
+    CdpTraitValueType Type,
+    IReadOnlyList<string>? Values = null);
 
 /// <summary>The vertical pack a tenant uses.</summary>
 public interface IVerticalPackProvider

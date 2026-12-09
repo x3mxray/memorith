@@ -908,6 +908,77 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     NpgsqlEntityTypeBuilderExtensions.IsUnlogged(b, true);
                 });
 
+            modelBuilder.Entity("Memorith.Infrastructure.Cdp.CdpSyncState", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("RetryAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retry_at");
+
+                    b.Property<string>("Sinks")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("sinks");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synced_at");
+
+                    b.Property<string>("Traits")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("traits");
+
+                    b.Property<string>("TraitsHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("traits_hash");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId", "GuestId")
+                        .HasName("pk_cdp_sync_state");
+
+                    b.HasIndex("GuestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cdp_sync_state_guest_id");
+
+                    b.HasIndex("RetryAt")
+                        .HasDatabaseName("ix_cdp_sync_state_retry_at")
+                        .HasFilter("retry_at IS NOT NULL");
+
+                    b.ToTable("cdp_sync_state", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Infrastructure.Persistence.SignalDedupeEntry", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1221,6 +1292,23 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_signal_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Infrastructure.Cdp.CdpSyncState", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithOne()
+                        .HasForeignKey("Memorith.Infrastructure.Cdp.CdpSyncState", "GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cdp_sync_state_guests_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cdp_sync_state_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Infrastructure.Persistence.SignalDedupeEntry", b =>

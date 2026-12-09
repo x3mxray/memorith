@@ -1,18 +1,28 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Memorith.Connectors.Sitecore;
 using Memorith.Core.Cdp;
 
 namespace Memorith.Workers;
 
 /// <summary>
-/// <c>cdp-check --guest &lt;guestRef&gt; [--write]</c>, <c>cdp-check --browser &lt;browserId&gt; --event</c> or
-/// <c>cdp-check --browser &lt;browserId&gt; --trait key=value [--trait ...]</c>: the manual check of
-/// the CDP connection (T4.1) with the <c>Cdp</c> configuration. Reads the guest and Memorith's data extension; with
-/// <c>--write</c> it sets the key <see cref="CheckKey"/>, reads it back and deletes it again, so no trait is touched;
-/// with <c>--event</c> it sends one <c>MEMORITH_CHECK</c> custom event for the browser through the Edge proxy; with
-/// <c>--trait</c> it sends one <see cref="TraitsEventType"/> event carrying those keys (an empty value clears a key), the
-/// shape the CDP sync's event sink sends (spike S1, T4.2).
-/// Prints each step; exit code 0 when every step worked.
+/// The manual check of the CDP connection (T4.1, T4.2) with the <c>Cdp</c> configuration. Prints each step; exit code 0
+/// when every step worked.
+/// <list type="bullet">
+/// <item><c>cdp-check --guest &lt;guestRef&gt; [--write]</c> reads the guest and Memorith's data extension (standalone
+/// CDP); with <c>--write</c> it sets the key <see cref="CheckKey"/>, reads it back and deletes it again, so no trait is
+/// touched.</item>
+/// <item><c>cdp-check --browser &lt;browserId&gt; --event</c> sends one <c>MEMORITH_CHECK</c> custom event through the
+/// Edge proxy.</item>
+/// <item><c>cdp-check --browser &lt;browserId&gt; --trait key=value [--trait ...]</c> sends one
+/// <see cref="CdpTraitEvents.EventType"/> event carrying those keys (an empty value clears a key), the shape the CDP
+/// sync's event sink sends (spike S1, ADR-0018).</item>
+/// <item><c>cdp-check --browser &lt;browserId&gt; --read [--personalization &lt;friendlyId&gt;]</c> runs a SitecoreAI
+/// headless personalization for the browser through Edge <c>callFlows</c> (default <see cref="DefaultPersonalization"/>,
+/// the template in <c>samples/verticals/travel/sitecore/personalizations/memory-traits.js</c>) and prints what it
+/// returns: with that template, the latest <c>MEMORITH_TRAITS</c> snapshot on the visitor's profile.</item>
+/// </list>
 /// </summary>
 internal static class CdpCheckCommand
 {
@@ -21,8 +31,11 @@ internal static class CdpCheckCommand
     /// <summary>The only key the write check sets, and deletes again.</summary>
     public const string CheckKey = "memorithCheck";
 
-    /// <summary>The custom event type that carries a trait snapshot.</summary>
-    public const string TraitsEventType = "MEMORITH_TRAITS";
+    /// <summary>The headless personalization <c>--read</c> runs when none is named.</summary>
+    public const string DefaultPersonalization = "memorith_traits";
+
+    // Console output only, never HTML: the relaxed encoder prints "family 2+2" instead of "family 2+2".
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static async Task<int> RunAsync(IHost host, string[] args)
     {
@@ -31,7 +44,9 @@ internal static class CdpCheckCommand
             if (!TryParse(args, out var options, out var error))
             {
                 await Console.Error.WriteLineAsync(error).ConfigureAwait(false);
-                await Console.Error.WriteLineAsync($"Usage: {Name} --guest <guestRef> [--write] | {Name} --browser <browserId> --event | {Name} --browser <browserId> --trait <key>=<value> [--trait ...]").ConfigureAwait(false);
+                await Console.Error.WriteLineAsync(
+                    $"Usage: {Name} --guest <guestRef> [--write] | {Name} --browser <browserId> --event | " +
+                    $"{Name} --browser <browserId> --trait <key>=<value> [--trait ...] | {Name} --browser <browserId> --read [--personalization <friendlyId>]").ConfigureAwait(false);
                 return 2;
             }
 
@@ -42,6 +57,11 @@ internal static class CdpCheckCommand
                 if (options.Browser is null)
                 {
                     return await CheckGuestAsync(cdp, options.Guest!, options.Write, ct).ConfigureAwait(false);
+                }
+
+                if (options.Read)
+                {
+                    return await ReadAsync(cdp, options.Browser, options.Personalization ?? DefaultPersonalization, ct).ConfigureAwait(false);
                 }
 
                 return options.Traits.Count > 0
@@ -106,18 +126,53 @@ internal static class CdpCheckCommand
 
     private static async Task<int> SendTraitsAsync(ICdpClient cdp, string browserId, IReadOnlyDictionary<string, object> traits, CancellationToken ct)
     {
-        var reference = await cdp.SendEventAsync(new CdpEvent(browserId, TraitsEventType, traits), ct).ConfigureAwait(false);
+        var reference = await cdp.SendEventAsync(new CdpEvent(browserId, CdpTraitEvents.EventType, traits), ct).ConfigureAwait(false);
         var text = string.Join(", ", traits.Select(t => $"{t.Key}={t.Value}"));
-        await Console.Out.WriteLineAsync($"event {TraitsEventType} ({text}) for browser {browserId}: accepted, ref {reference}").ConfigureAwait(false);
+        await Console.Out.WriteLineAsync($"event {CdpTraitEvents.EventType} ({text}) for browser {browserId}: accepted, ref {reference}").ConfigureAwait(false);
         return 0;
     }
 
-    internal sealed record Options(string? Guest, string? Browser, bool Write, IReadOnlyDictionary<string, object> Traits);
+    private static async Task<int> ReadAsync(ICdpClient cdp, string browserId, string friendlyId, CancellationToken ct)
+    {
+        var json = await cdp.RunPersonalizationAsync(browserId, friendlyId, ct).ConfigureAwait(false);
+        if (json is null)
+        {
+            await Console.Out.WriteLineAsync(
+                $"personalization {friendlyId}: not found for this site (create it as a headless personalization and publish it to Live; Cdp:Events:SiteId must be the site's analytics identifier)").ConfigureAwait(false);
+            return 1;
+        }
+
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("eventType", out _))
+        {
+            // The memory-traits.js shape: summarize the latest snapshot first. SitecoreAI drops a null `latest`.
+            var count = root.TryGetProperty("eventCount", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : 0;
+            if (!root.TryGetProperty("latest", out var latest) || latest.ValueKind != JsonValueKind.Object)
+            {
+                await Console.Out.WriteLineAsync($"{CdpTraitEvents.EventType}: none on this visitor's profile").ConfigureAwait(false);
+            }
+            else
+            {
+                var at = latest.TryGetProperty("createdAt", out var created) ? created.ToString() : "?";
+                var traits = latest.TryGetProperty("traits", out var t) && t.ValueKind == JsonValueKind.Object
+                    ? string.Join(", ", t.EnumerateObject().Select(p => $"{p.Name}={p.Value}"))
+                    : string.Empty;
+                await Console.Out.WriteLineAsync($"latest {CdpTraitEvents.EventType} ({count} in all) at {at}: {(traits.Length == 0 ? "empty" : traits)}").ConfigureAwait(false);
+            }
+        }
+
+        await Console.Out.WriteLineAsync($"personalization {friendlyId} returned:").ConfigureAwait(false);
+        await Console.Out.WriteLineAsync(JsonSerializer.Serialize(root, Indented)).ConfigureAwait(false);
+        return 0;
+    }
+
+    internal sealed record Options(string? Guest, string? Browser, bool Write, IReadOnlyDictionary<string, object> Traits, bool Read = false, string? Personalization = null);
 
     internal static bool TryParse(string[] args, out Options options, out string error)
     {
-        string? guest = null, browser = null;
-        bool write = false, sendEvent = false;
+        string? guest = null, browser = null, personalization = null;
+        bool write = false, sendEvent = false, read = false;
         var traits = new Dictionary<string, object>(StringComparer.Ordinal);
         error = string.Empty;
         options = new Options(null, null, false, traits);
@@ -136,6 +191,12 @@ internal static class CdpCheckCommand
                     break;
                 case "--event":
                     sendEvent = true;
+                    break;
+                case "--read":
+                    read = true;
+                    break;
+                case "--personalization" when i + 1 < args.Length:
+                    personalization = args[++i];
                     break;
                 case "--trait" when i + 1 < args.Length:
                     var pair = args[++i];
@@ -161,19 +222,25 @@ internal static class CdpCheckCommand
             return false;
         }
 
-        if (browser is not null && sendEvent == traits.Count > 0)
+        if (guest is not null && (sendEvent || traits.Count > 0 || read))
         {
-            error = "--browser needs either --event (one MEMORITH_CHECK event) or --trait <key>=<value> (one MEMORITH_TRAITS event).";
+            error = "--event, --trait and --read go with --browser, not --guest.";
             return false;
         }
 
-        if (guest is not null && (sendEvent || traits.Count > 0))
+        if (browser is not null && (sendEvent ? 1 : 0) + (traits.Count > 0 ? 1 : 0) + (read ? 1 : 0) != 1)
         {
-            error = "--event and --trait go with --browser, not --guest.";
+            error = "--browser needs one of --event (one MEMORITH_CHECK event), --trait <key>=<value> (one MEMORITH_TRAITS event) or --read (run a headless personalization).";
             return false;
         }
 
-        options = new Options(guest, browser, write, traits);
+        if (personalization is not null && !read)
+        {
+            error = "--personalization goes with --read.";
+            return false;
+        }
+
+        options = new Options(guest, browser, write, traits, read, personalization);
         return true;
     }
 }

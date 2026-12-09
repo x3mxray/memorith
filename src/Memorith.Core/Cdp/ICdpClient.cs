@@ -66,6 +66,14 @@ public interface ICdpClient
 
     /// <summary>Sends a custom event; returns CDP's event reference.</summary>
     Task<string?> SendEventAsync(CdpEvent cdpEvent, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs the SitecoreAI headless personalization <paramref name="friendlyId"/> for <paramref name="browserId"/>
+    /// through Edge <c>callFlows</c> (no CDP credentials, only the context ID and site) and returns the JSON its API
+    /// response template built, as text; null when the site has no Live personalization with that friendly id (404).
+    /// A check for people (<c>cdp-check --read</c>, ADR-0018): the CDP sync never reads CDP.
+    /// </summary>
+    Task<string?> RunPersonalizationAsync(string browserId, string friendlyId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

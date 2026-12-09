@@ -140,4 +140,11 @@ public sealed class CdpTraitOptions
 
     /// <summary><c>string</c> (default), <c>number</c>, <c>boolean</c>, <c>date</c> or <c>list</c>.</summary>
     public string? Type { get; set; }
+
+    /// <summary>
+    /// Optional, for <c>fact:</c> traits: the values the trait may carry, e.g. <c>["solo", "couple", "family", "friends"]</c>.
+    /// The fact's value becomes the first of them it contains as a whole word ("family 2+2" → <c>family</c>); a value
+    /// with none of them is left out.
+    /// </summary>
+    public List<string>? Values { get; set; }
 }

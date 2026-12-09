@@ -12,7 +12,8 @@ namespace Memorith.Connectors.Sitecore;
 public static class CdpServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="ICdpClient"/> from the <c>Cdp</c> section. Missing credentials fail on the first call, not at
+    /// Registers <see cref="ICdpClient"/> from the <c>Cdp</c> section, and the trait sinks (<see cref="CdpEventTraitSink"/>,
+    /// <see cref="CdpDataExtensionTraitSink"/>) as <see cref="ICdpTraitSink"/>. Missing credentials fail on the first call, not at
     /// startup, so a process that never calls CDP starts without them. Both HTTP clients replace the standard resilience
     /// handler (which ServiceDefaults adds to every client) with their own pipeline, outermost first:
     /// a token-bucket rate limiter (<c>Cdp:RequestsPerSecond</c>; excess requests wait), retries on 429, 408, 5xx,
@@ -29,6 +30,10 @@ public static class CdpServiceCollectionExtensions
         AddClient(services, CdpClient.RestClientName);
         AddClient(services, CdpClient.EventsClientName);
         services.TryAddSingleton<ICdpClient, CdpClient>();
+
+        // The trait sinks the CDP Sync Worker picks by name from Cdp:Sinks (ADR-0018).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICdpTraitSink, CdpEventTraitSink>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICdpTraitSink, CdpDataExtensionTraitSink>());
         return services;
     }
 

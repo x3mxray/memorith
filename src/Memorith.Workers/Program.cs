@@ -1,5 +1,6 @@
 using Memorith.Connectors.Sitecore;
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Cdp;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
@@ -68,7 +69,7 @@ builder.AddMemorithMessaging(MessagingRole.Processor, opts => opts.Discovery.Inc
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
 
-// Worker roles are registered here by configuration (CdpSync comes in a later task).
+// Worker roles are registered here by configuration.
 // Ingestion role (Ingestion:Enabled, default true): SignalReceived / IdentityLinked / ExtractionBatchDue handlers
 // and the extraction batch timer.
 builder.AddMemorithIngestion();
@@ -83,6 +84,14 @@ builder.AddMemorithGuestProfiles();
 // Recommendation role, session warm-up (Recommendation:WarmUp:Enabled, default true): SessionStarted → the engine runs
 // for each Recommendation:Session:Slots slot and the lists go to the session cache (sliding TTL). No LLM by default.
 builder.AddMemorithSessionWarmUp();
+
+// CdpSync: Cdp:Sync:Enabled (MemoryChanged → memory* traits → the Cdp:Sinks: a MEMORITH_TRAITS event through the Edge
+// proxy, and/or a standalone CDP's data extension; only when the traits changed; failures retried by a timer). ADR-0018.
+if (CdpSyncExtensions.IsCdpSyncEnabled(builder.Configuration))
+{
+    builder.Services.AddSitecoreCdp(builder.Configuration);
+    builder.AddMemorithCdpSync();
+}
 
 // CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
 if (CatalogSyncRole.IsEnabled(builder.Configuration))

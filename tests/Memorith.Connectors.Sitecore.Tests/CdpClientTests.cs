@@ -318,6 +318,40 @@ public sealed class CdpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_headless_personalization_runs_through_callFlows_without_credentials()
+    {
+        const string Answer = """{"profileId":"p-1","eventType":"MEMORITH_TRAITS","eventCount":1,"latest":{"traits":{"memoryTravelParty":"family"}},"events":[]}""";
+        _stub.On("POST", "/v1/personalize/v2/callFlows?siteId=skywings", new Reply(200, Answer));
+        var (client, services) = _stub.Build();
+        await using var owned = services;
+
+        var json = await client.RunPersonalizationAsync("089f849a-3054-4eeb-976e-4f3bdfe1aea1", "memorith_traits", Ct);
+
+        json.ShouldBe(Answer);
+        var request = _stub.Requests.ShouldHaveSingleItem();
+        request.Header("Authorization").ShouldBeNull("callFlows needs only the context ID");
+        request.Header("x-sitecore-contextid").ShouldBe("ctx-123");
+        var body = JsonDocument.Parse(request.Body).RootElement;
+        body.GetProperty("browserId").GetString().ShouldBe("089f849a-3054-4eeb-976e-4f3bdfe1aea1");
+        body.GetProperty("friendlyId").GetString().ShouldBe("memorith_traits");
+        body.GetProperty("clientKey").GetString().ShouldBe(string.Empty);
+        body.GetProperty("channel").GetString().ShouldBe("web");
+        body.GetProperty("pointOfSale").GetString().ShouldBe("default");
+    }
+
+    [Fact]
+    public async Task A_missing_personalization_is_null_and_a_bad_friendly_id_fails_before_any_call()
+    {
+        _stub.On("POST", p => p.StartsWith("/v1/personalize/v2/callFlows", StringComparison.Ordinal), new Reply(404, """{"message":"not found"}"""));
+        var (client, services) = _stub.Build();
+        await using var owned = services;
+
+        (await client.RunPersonalizationAsync("b-1", "memorith_traits", Ct)).ShouldBeNull();
+        await Should.ThrowAsync<ArgumentException>(() => client.RunPersonalizationAsync("b-1", "memorith traits", Ct));
+        _stub.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task An_event_the_proxy_does_not_accept_fails()
     {
         _stub.On("POST", p => p.StartsWith("/v1/events/v1.2/events", StringComparison.Ordinal), new Reply(200, """{"status":"ERROR","version":"1.2"}"""));

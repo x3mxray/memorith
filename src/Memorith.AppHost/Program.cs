@@ -86,6 +86,22 @@ foreach (var (key, parameter, secret) in new[] { ("ClientKey", "cdp-client-key",
     }
 }
 
+// The CdpSync role (T4.2, ADR-0018), workers only, when set in the AppHost's configuration or user-secrets:
+// Cdp:Sync:Enabled, Cdp:Sinks:0 (event | dataExtension), and for the event sink Cdp:Events:ContextId (the site's Live
+// context ID, kept as a secret like Catalog:Edge:ContextId) and Cdp:Events:SiteId (the site's analytics identifier).
+foreach (var (key, parameter, secret) in new[]
+{
+    ("Sync:Enabled", "cdp-sync-enabled", false), ("Sinks:0", "cdp-sink", false),
+    ("Events:ContextId", "cdp-events-context-id", true), ("Events:SiteId", "cdp-events-site-id", false),
+})
+{
+    var value = builder.Configuration[$"Cdp:{key}"];
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        workers.WithEnvironment($"Cdp__{key.Replace(":", "__", StringComparison.Ordinal)}", builder.AddParameter(parameter, value, secret: secret));
+    }
+}
+
 // Applies the admin identity migrations (schema admin_identity, `Memorith.Admin migrate`), then exits. A separate
 // resource because the workers must not reference the admin identity store; it runs after the main migrator, whose
 // AddDatabaseRoles migration creates the database roles. No launch profile: it serves nothing, and the profile's

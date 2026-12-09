@@ -43,6 +43,7 @@ public class VerticalPackCompilerTests
         pack.EventKindAliases["booking"].ShouldBe(SignalKind.Order);
         pack.EventKindAliases["support"].ShouldBe(SignalKind.SupportNote);
         pack.CdpTraits.ShouldHaveSingleItem().ShouldBe(new CdpTrait("travelParty", CdpTraitSource.Fact, "travel_party", CdpTraitReduction.Latest, 3, CdpTraitValueType.String));
+        TestVerticals.Travel.CdpTraits.Single(t => t.Key == "travelParty").Values.ShouldBe(["solo", "couple", "family", "friends"]);
 
         pack.FactRules.Select(r => r.Id).ShouldBe(["cheap", "family-hotels", "visited"]);
         var family = pack.FactRules.Single(r => r.Id == "family-hotels");
@@ -178,7 +179,14 @@ public class VerticalPackCompilerTests
     [InlineData("""{ "cdpTraits": { "party": { "from": "travel_party" } } }""", "cdpTraits 'party': from 'travel_party' must be fact:{subject}, aggregate:{dimension} or profile:{field}.")]
     [InlineData("""{ "cdpTraits": { "party": { "from": "fact:travel_party", "reduce": "first" } } }""", "cdpTraits 'party': unknown reduce 'first'; expected latest, top.")]
     [InlineData("""{ "cdpTraits": { "brands": { "from": "aggregate:brand", "reduce": "top", "top": 0 } } }""", "cdpTraits 'brands': top must be 1 or more.")]
-    [InlineData("""{ "cdpTraits": { "1st": { "from": "fact:x" } } }""", "cdpTraits '1st': the key must be letters, digits or '_', starting with a letter.")]
+    [InlineData("""{ "cdpTraits": { "1st": { "from": "fact:x" } } }""", "cdpTraits '1st': the key must be letters and digits, starting with a letter (it becomes a camelCase CDP key, ADR-0017).")]
+    [InlineData("""{ "cdpTraits": { "travel_party": { "from": "fact:x" } } }""", "cdpTraits 'travel_party': the key must be letters and digits, starting with a letter (it becomes a camelCase CDP key, ADR-0017).")]
+    [InlineData("""{ "cdpTraits": { "colours": { "from": "aggregate:colour" } } }""", "cdpTraits 'colours': unknown aggregate dimension 'colour'; expected brand, category, price_band or product.")]
+    [InlineData("""{ "cdpTraits": { "age": { "from": "profile:age" } } }""", "cdpTraits 'age': unknown profile field 'age'; expected lastMemoryUpdate.")]
+    [InlineData("""{ "cdpTraits": { "brand": { "from": "aggregate:brand", "values": [ "nike" ] } } }""", "cdpTraits 'brand': values apply only to fact:{subject} traits.")]
+    [InlineData("""{ "cdpTraits": { "budget": { "from": "fact:budget", "type": "number", "values": [ "low" ] } } }""", "cdpTraits 'budget': values need type string or list.")]
+    [InlineData("""{ "cdpTraits": { "party": { "from": "fact:travel_party", "values": [ "family", " " ] } } }""", "cdpTraits 'party': values must be a non-empty list of non-blank phrases.")]
+    [InlineData("""{ "cdpTraits": { "party": { "from": "fact:travel_party", "values": [] } } }""", "cdpTraits 'party': values must be a non-empty list of non-blank phrases.")]
     public void Other_problems_fail(string patch, string error) =>
         Should.Throw<VerticalPackException>(() => TestVerticals.FromJson(Patch(Pack(), patch), "demo")).Errors.ShouldBe([error]);
 

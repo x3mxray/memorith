@@ -490,9 +490,9 @@ public static class VerticalPackCompiler
             var key = rawKey.Trim();
             var where = $"cdpTraits '{key}'";
             var before = errors.Count;
-            if (key.Length == 0 || !char.IsAsciiLetter(key[0]) || !key.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_'))
+            if (key.Length == 0 || !char.IsAsciiLetter(key[0]) || !key.All(char.IsAsciiLetterOrDigit))
             {
-                errors.Add($"{where}: the key must be letters, digits or '_', starting with a letter.");
+                errors.Add($"{where}: the key must be letters and digits, starting with a letter (it becomes a camelCase CDP key, ADR-0017).");
             }
 
             var from = Blank(trait?.From) ?? string.Empty;
@@ -502,6 +502,14 @@ public static class VerticalPackCompiler
             if (colon <= 0 || !TryParse(from[..colon], out source) || sourceName.Length == 0)
             {
                 errors.Add($"{where}: from '{from}' must be fact:{{subject}}, aggregate:{{dimension}} or profile:{{field}}.");
+            }
+            else if (source == CdpTraitSource.Aggregate && !Cdp.CdpTraitProjector.TryParseDimension(sourceName, out _))
+            {
+                errors.Add($"{where}: unknown aggregate dimension '{sourceName}'; expected brand, category, price_band or product.");
+            }
+            else if (source == CdpTraitSource.Profile && !Cdp.CdpTraitProjector.ProfileFields.Contains(sourceName, StringComparer.OrdinalIgnoreCase))
+            {
+                errors.Add($"{where}: unknown profile field '{sourceName}'; expected {string.Join(", ", Cdp.CdpTraitProjector.ProfileFields)}.");
             }
 
             var reduction = CdpTraitReduction.Latest;
@@ -522,9 +530,27 @@ public static class VerticalPackCompiler
                 errors.Add($"{where}: unknown type '{t}'; expected {Expected<CdpTraitValueType>()}.");
             }
 
+            List<string>? values = null;
+            if (trait?.Values is { } rawValues)
+            {
+                values = [.. rawValues.Select(v => (v ?? string.Empty).Trim())];
+                if (source != CdpTraitSource.Fact)
+                {
+                    errors.Add($"{where}: values apply only to fact:{{subject}} traits.");
+                }
+                else if (type is not (CdpTraitValueType.String or CdpTraitValueType.List))
+                {
+                    errors.Add($"{where}: values need type string or list.");
+                }
+                else if (values.Count == 0 || values.Any(v => v.Length == 0))
+                {
+                    errors.Add($"{where}: values must be a non-empty list of non-blank phrases.");
+                }
+            }
+
             if (errors.Count == before)
             {
-                result.Add(new CdpTrait(key, source, sourceName, reduction, top, type));
+                result.Add(new CdpTrait(key, source, sourceName, reduction, top, type, values));
             }
         }
 
