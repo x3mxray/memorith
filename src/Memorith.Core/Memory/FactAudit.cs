@@ -122,4 +122,7 @@ public static class FactActors
 
     /// <summary>The actor of the expiry job.</summary>
     public static readonly string FactExpiry = System("fact-expiry");
+
+    /// <summary>The actor of an identity merge, which carries a merged guest's facts over to the guest it was merged into.</summary>
+    public static readonly string IdentityMerge = System("identity-merge");
 }

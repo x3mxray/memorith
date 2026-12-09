@@ -28,6 +28,12 @@ public sealed class IngestionTelemetry
 
     public const string MergesInstrument = "memorith.ingestion.merges";
 
+    /// <summary>
+    /// Facts carried over by merges: tag <c>action</c>, what the write cycle did on the target (add, update, delete,
+    /// none for a fact it already held, kept_newer when the target's own fact was stated later).
+    /// </summary>
+    public const string MergedFactsInstrument = "memorith.ingestion.merges.facts";
+
     /// <summary>Behaviour scores that rose through their threshold: tag <c>dimension</c>.</summary>
     public const string ThresholdsCrossedInstrument = "memorith.ingestion.thresholds.crossed";
 
@@ -39,6 +45,7 @@ public sealed class IngestionTelemetry
     private readonly Counter<long> _batchesReleased;
     private readonly Counter<long> _identitiesLinked;
     private readonly Counter<long> _merges;
+    private readonly Counter<long> _mergedFacts;
     private readonly Counter<long> _thresholdsCrossed;
 
     public IngestionTelemetry(IMeterFactory meterFactory)
@@ -51,6 +58,7 @@ public sealed class IngestionTelemetry
         _batchesReleased = meter.CreateCounter<long>(BatchesReleasedInstrument, unit: "{batch}", description: "Parked (OnReturn) batches released to extraction, by trigger.");
         _identitiesLinked = meter.CreateCounter<long>(IdentitiesLinkedInstrument, unit: "{identity}", description: "Further identities linked to guests, by kind.");
         _merges = meter.CreateCounter<long>(MergesInstrument, unit: "{merge}", description: "Guests merged into another guest.");
+        _mergedFacts = meter.CreateCounter<long>(MergedFactsInstrument, unit: "{fact}", description: "Facts carried over to the merge target, by what the write cycle did with them.");
         _thresholdsCrossed = meter.CreateCounter<long>(ThresholdsCrossedInstrument, unit: "{score}", description: "Behaviour scores that rose through their threshold, by dimension.");
     }
 
@@ -67,6 +75,8 @@ public sealed class IngestionTelemetry
     internal void IdentityLinked(string kind) => _identitiesLinked.Add(1, new KeyValuePair<string, object?>("kind", kind));
 
     internal void Merged() => _merges.Add(1);
+
+    internal void MergedFact(string action) => _mergedFacts.Add(1, new KeyValuePair<string, object?>("action", action));
 
     internal void ThresholdCrossed(string dimension) => _thresholdsCrossed.Add(1, new KeyValuePair<string, object?>("dimension", dimension));
 }

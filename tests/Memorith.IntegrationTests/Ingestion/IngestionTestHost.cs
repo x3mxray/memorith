@@ -232,9 +232,28 @@ internal sealed class IngestionTestHost : IAsyncDisposable
     }
 
     /// <summary>Publishes an already sent message again (a redelivery).</summary>
-    public Task RepublishAsync(SignalReceived message) =>
-        InTransactionAsync(message.TenantId, async services =>
+    public Task RepublishAsync(SignalReceived message) => PublishAsync(message.TenantId, message);
+
+    /// <summary>Publishes <paramref name="message"/> through the outbox, as a handler would (also a redelivery).</summary>
+    public Task PublishAsync<TMessage>(Guid tenantId, TMessage message)
+        where TMessage : class, IMemorithMessage =>
+        InTransactionAsync(tenantId, async services =>
             await services.GetRequiredService<IMessagePublisher>().PublishAsync(message));
+
+    /// <summary>
+    /// Runs <paramref name="work"/> in a fresh scope for <paramref name="tenantId"/>, inside a transaction that is
+    /// committed afterwards (for direct calls to code that needs one, such as the write cycle).
+    /// </summary>
+    public async Task<T> InTransactionAsync<T>(Guid tenantId, Func<MemorithDbContext, Task<T>> work)
+    {
+        await using var scope = PostgresFixture.CreateScope(Services, tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        var result = await work(db);
+        await db.SaveChangesAsync(Ct);
+        await transaction.CommitAsync(Ct);
+        return result;
+    }
 
     /// <summary>
     /// Runs <paramref name="work"/> in a transaction with the outbox and commits, the way intake does: inside the

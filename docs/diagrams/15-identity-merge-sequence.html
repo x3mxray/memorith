@@ -5015,9 +5015,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Time Segments -->
         <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="0" x="48" y="150" width="984" height="94" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="246" width="984" height="118" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="246" width="984" height="88" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="366" width="984" height="88" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="336" width="984" height="88" rx="10" class="c-lane" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="3" x="48" y="426" width="984" height="28" rx="10" class="c-lane" stroke-width="1"/>
 
         <!-- Lifelines -->
         <path d="M 129.5 142 L 129.5 600" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
@@ -5030,28 +5032,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Activations -->
         <rect x="293.1" y="165" width="10" height="71" rx="3" class="c-mask"/>
         <rect x="293.1" y="165" width="10" height="71" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="630.3" y="255" width="10" height="191" rx="3" class="c-mask"/>
-        <rect x="630.3" y="255" width="10" height="191" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="798.9" y="285" width="10" height="41" rx="3" class="c-mask"/>
-        <rect x="798.9" y="285" width="10" height="41" rx="3" class="c-cloud" stroke-width="1"/>
-        <rect x="967.5" y="345" width="10" height="71" rx="3" class="c-mask"/>
-        <rect x="967.5" y="345" width="10" height="71" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="630.3" y="255" width="10" height="71" rx="3" class="c-mask"/>
+        <rect x="630.3" y="255" width="10" height="71" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="630.3" y="345" width="10" height="101" rx="3" class="c-mask"/>
+        <rect x="630.3" y="345" width="10" height="101" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="798.9" y="285" width="10" height="131" rx="3" class="c-mask"/>
+        <rect x="798.9" y="285" width="10" height="131" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="967.5" y="435" width="10" height="15" rx="3" class="c-mask"/>
+        <rect x="967.5" y="435" width="10" height="15" rx="3" class="c-backend" stroke-width="1"/>
 
         <!-- Messages -->
-        <g data-edge-from="head" data-edge-to="api" data-edge-label="POST /v1/events IDENTITY" data-edge-key="0" data-edge-id="m1">
+        <g data-edge-from="head" data-edge-to="api" data-edge-label="IDENTITY (ids hashed at intake)" data-edge-key="0" data-edge-id="m1">
           <path data-composition-edge-from="head" data-composition-edge-to="api" data-composition-edge-id="m1" data-composition-points="136.5,170;291.1,170" d="M 136.5 170 L 291.1 170" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="128.60000000000002" y="150" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="213.8" y="160" class="t-edge-emphasis" font-size="11" text-anchor="middle">POST /v1/events IDENTITY</text>
+          <rect x="105.50000000000001" y="150" width="216.6" height="18" rx="3" class="c-mask"/>
+          <text x="213.8" y="160" class="t-edge-emphasis" font-size="11" text-anchor="middle">IDENTITY (ids hashed at intake)</text>
         </g>
-        <text data-detail="fine" x="148.5" y="188" class="t-dim" font-size="7">email / customer id, hashed</text>
         </g>
 
-        <g data-edge-from="api" data-edge-to="broker" data-edge-label="IdentityLinked" data-edge-key="1" data-edge-id="m2">
-          <path data-composition-edge-from="api" data-composition-edge-to="broker" data-composition-edge-id="m2" data-composition-points="305.1,200;459.7,200" d="M 305.1 200 L 459.7 200" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-edge-from="api" data-edge-to="queue" data-edge-label="SignalReceived (phone guest)" data-edge-key="1" data-edge-id="m2">
+          <path data-composition-edge-from="api" data-composition-edge-to="queue" data-composition-edge-id="m2" data-composition-points="305.1,200;459.7,200" d="M 305.1 200 L 459.7 200" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="330.2" y="180" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="382.4" y="190" class="t-edge-dashed" font-size="11" text-anchor="middle">IdentityLinked</text>
+          <rect x="284" y="180" width="196.79999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="382.4" y="190" class="t-edge-dashed" font-size="11" text-anchor="middle">SignalReceived (phone guest)</text>
         </g>
         </g>
 
@@ -5063,60 +5066,59 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="broker" data-edge-to="ing" data-edge-label="IdentityLinked" data-edge-key="3" data-edge-id="m4">
-          <path data-composition-edge-from="broker" data-composition-edge-to="ing" data-composition-edge-id="m4" data-composition-points="473.7,260;628.3,260" d="M 473.7 260 L 628.3 260" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <g data-edge-from="queue" data-edge-to="ing" data-edge-label="SignalReceived" data-edge-key="3" data-edge-id="m4">
+          <path data-composition-edge-from="queue" data-composition-edge-to="ing" data-composition-edge-id="m4" data-composition-points="473.7,260;628.3,260" d="M 473.7 260 L 628.3 260" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
           <rect x="498.8" y="240" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="551" y="250" class="t-edge-emphasis" font-size="11" text-anchor="middle">IdentityLinked</text>
+          <text x="551" y="250" class="t-muted" font-size="11" text-anchor="middle">SignalReceived</text>
         </g>
         </g>
 
-        <g data-edge-from="ing" data-edge-to="cdp" data-edge-label="lookup guest by identifier" data-edge-key="4" data-edge-id="m5">
-          <path data-composition-edge-from="ing" data-composition-edge-to="cdp" data-composition-edge-id="m5" data-composition-points="642.3,290;796.9,290" d="M 642.3 290 L 796.9 290" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <g data-edge-from="ing" data-edge-to="pg" data-edge-label="identity held: set merged_into" data-edge-key="4" data-edge-id="m5">
+          <path data-composition-edge-from="ing" data-composition-edge-to="pg" data-composition-edge-id="m5" data-composition-points="642.3,290;796.9,290" d="M 642.3 290 L 796.9 290" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <g data-detail="context">
-          <rect x="627.8" y="270" width="183.6" height="18" rx="3" class="c-mask"/>
-          <text x="719.5999999999999" y="280" class="t-muted" font-size="11" text-anchor="middle">lookup guest by identifier</text>
+          <rect x="614.5999999999999" y="270" width="210" height="18" rx="3" class="c-mask"/>
+          <text x="719.5999999999999" y="280" class="t-edge-security" font-size="11" text-anchor="middle">identity held: set merged_into</text>
         </g>
         </g>
 
-        <g data-edge-from="cdp" data-edge-to="ing" data-edge-label="known guestRef" data-edge-key="5" data-edge-id="m6">
-          <path data-composition-edge-from="cdp" data-composition-edge-to="ing" data-composition-edge-id="m6" data-composition-points="796.9,320;642.3,320" d="M 796.9 320 L 642.3 320" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+        <g data-edge-from="ing" data-edge-to="queue" data-edge-label="IdentityLinked to known guest" data-edge-key="5" data-edge-id="m6">
+          <path data-composition-edge-from="ing" data-composition-edge-to="queue" data-composition-edge-id="m6" data-composition-points="628.3,320;473.7,320" d="M 628.3 320 L 473.7 320" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="667.3999999999999" y="300" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="719.5999999999999" y="310" class="t-muted" font-size="11" text-anchor="middle">known guestRef</text>
+          <rect x="449.3" y="300" width="203.39999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="551" y="310" class="t-edge-dashed" font-size="11" text-anchor="middle">IdentityLinked to known guest</text>
         </g>
         </g>
 
-        <g data-edge-from="ing" data-edge-to="pg" data-edge-label="write identity_link (anon to known)" data-edge-key="6" data-edge-id="m7">
-          <path data-composition-edge-from="ing" data-composition-edge-to="pg" data-composition-edge-id="m7" data-composition-points="642.3,350;965.5,350" d="M 642.3 350 L 965.5 350" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-edge-from="queue" data-edge-to="ing" data-edge-label="IdentityLinked (known partition)" data-edge-key="6" data-edge-id="m7">
+          <path data-composition-edge-from="queue" data-composition-edge-to="ing" data-composition-edge-id="m7" data-composition-points="473.7,350;628.3,350" d="M 473.7 350 L 628.3 350" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="682.4" y="330" width="243" height="18" rx="3" class="c-mask"/>
-          <text x="803.9" y="340" class="t-edge-security" font-size="11" text-anchor="middle">write identity_link (anon to known)</text>
+          <rect x="439.4" y="330" width="223.2" height="18" rx="3" class="c-mask"/>
+          <text x="551" y="340" class="t-edge-emphasis" font-size="11" text-anchor="middle">IdentityLinked (known partition)</text>
         </g>
         </g>
 
-        <g data-edge-from="ing" data-edge-to="pg" data-edge-label="merge facts + aggregates" data-edge-key="7" data-edge-id="m8">
-          <path data-composition-edge-from="ing" data-composition-edge-to="pg" data-composition-edge-id="m8" data-composition-points="642.3,380;965.5,380" d="M 642.3 380 L 965.5 380" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <g data-edge-from="ing" data-edge-to="pg" data-edge-label="move links, signals, batches, consent" data-edge-key="7" data-edge-id="m8">
+          <path data-composition-edge-from="ing" data-composition-edge-to="pg" data-composition-edge-id="m8" data-composition-points="642.3,380;796.9,380" d="M 642.3 380 L 796.9 380" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="718.7" y="360" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="803.9000000000001" y="370" class="t-edge-emphasis" font-size="11" text-anchor="middle">merge facts + aggregates</text>
-        </g>
-        <text data-detail="fine" x="654.3" y="398" class="t-dim" font-size="7">consolidation rules keep provenance and newest value</text>
-        </g>
-
-        <g data-edge-from="pg" data-edge-to="ing" data-edge-label="merged guest" data-edge-key="8" data-edge-id="m9">
-          <path data-composition-edge-from="pg" data-composition-edge-to="ing" data-composition-edge-id="m9" data-composition-points="965.5,410;642.3,410" d="M 965.5 410 L 642.3 410" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
-        <g data-detail="context">
-          <rect x="758.3" y="390" width="91.19999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="803.9" y="400" class="t-muted" font-size="11" text-anchor="middle">merged guest</text>
+          <rect x="591.4999999999999" y="360" width="256.2" height="18" rx="3" class="c-mask"/>
+          <text x="719.5999999999999" y="370" class="t-muted" font-size="11" text-anchor="middle">move links, signals, batches, consent</text>
         </g>
         </g>
 
-        <g data-edge-from="ing" data-edge-to="broker" data-edge-label="MemoryChanged (known guest)" data-edge-key="9" data-edge-id="m10">
-          <path data-composition-edge-from="ing" data-composition-edge-to="broker" data-composition-edge-id="m10" data-composition-points="628.3,440;473.7,440" d="M 628.3 440 L 473.7 440" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-edge-from="ing" data-edge-to="pg" data-edge-label="carry facts through FactWriteCycle" data-edge-key="8" data-edge-id="m9">
+          <path data-composition-edge-from="ing" data-composition-edge-to="pg" data-composition-edge-id="m9" data-composition-points="642.3,410;796.9,410" d="M 642.3 410 L 796.9 410" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="455.9" y="420" width="190.2" height="18" rx="3" class="c-mask"/>
-          <text x="551" y="430" class="t-edge-dashed" font-size="11" text-anchor="middle">MemoryChanged (known guest)</text>
+          <rect x="601.3999999999999" y="390" width="236.39999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="719.5999999999999" y="400" class="t-edge-emphasis" font-size="11" text-anchor="middle">carry facts through FactWriteCycle</text>
+        </g>
+        </g>
+
+        <g data-edge-from="ing" data-edge-to="down" data-edge-label="ExtractionBatchReady, MemoryChanged" data-edge-key="9" data-edge-id="m10">
+          <path data-composition-edge-from="ing" data-composition-edge-to="down" data-composition-edge-id="m10" data-composition-points="642.3,440;965.5,440" d="M 642.3 440 L 965.5 440" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-detail="context">
+          <rect x="682.4" y="420" width="243" height="18" rx="3" class="c-mask"/>
+          <text x="803.9" y="430" class="t-edge-dashed" font-size="11" text-anchor="middle">ExtractionBatchReady, MemoryChanged</text>
         </g>
         </g>
 
@@ -5130,13 +5132,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="62" y="237" class="t-dim" font-size="9" font-weight="600">Resolve</text>
         </g>
         <g data-graph-role="segment-label" data-segment-id="2">
-          <rect x="56" y="344" width="42" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="357" class="t-dim" font-size="9" font-weight="600">Merge</text>
+          <rect x="56" y="314" width="42" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="327" class="t-dim" font-size="9" font-weight="600">Merge</text>
+        </g>
+        <g data-graph-role="segment-label" data-segment-id="3">
+          <rect x="56" y="404" width="66" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="417" class="t-dim" font-size="9" font-weight="600">Downstream</text>
         </g>
 
         <!-- Participants -->
-        <g id="node-head" data-node-id="head" data-node-label="SitecoreAI Head" tabindex="0" role="button" aria-label="Focus SitecoreAI Head, Cloud SDK IDENTITY, Sequence participant" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Cloud SDK IDENTITY" data-node-context="Sequence participant">
-          <title>SitecoreAI Head · Cloud SDK IDENTITY · Sequence participant</title>
+        <g id="node-head" data-node-id="head" data-node-label="SitecoreAI Head" tabindex="0" role="button" aria-label="Focus SitecoreAI Head, login, second device, Sequence participant" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="login, second device" data-node-context="Sequence participant">
+          <title>SitecoreAI Head · login, second device · Sequence participant</title>
           <rect x="62" y="72" width="135" height="60" rx="6" class="c-mask"/>
           <rect x="62" y="72" width="135" height="60" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(68 78) scale(0.6875)">
@@ -5146,22 +5152,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="129.5" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SitecoreAI Head</text>
-          <text data-detail="context" x="129.5" y="122" class="t-muted" font-size="7" text-anchor="middle">Cloud SDK IDENTITY</text>
+          <text data-detail="context" x="129.5" y="122" class="t-muted" font-size="7" text-anchor="middle">login, second device</text>
         </g>
 
-        <g id="node-api" data-node-id="api" data-node-label="Memory API" tabindex="0" role="button" aria-label="Focus Memory API, Events, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Events" data-node-context="Sequence participant">
-          <title>Memory API · Events · Sequence participant</title>
+        <g id="node-api" data-node-id="api" data-node-label="Memorith API" tabindex="0" role="button" aria-label="Focus Memorith API, POST /v1/events, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="POST /v1/events" data-node-context="Sequence participant">
+          <title>Memorith API · POST /v1/events · Sequence participant</title>
           <rect x="230.60000000000002" y="72" width="135" height="60" rx="6" class="c-mask"/>
           <rect x="230.60000000000002" y="72" width="135" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(236.60000000000002 78) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="298.1" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Memory API</text>
-          <text data-detail="context" x="298.1" y="122" class="t-muted" font-size="7" text-anchor="middle">Events</text>
+          <text data-node-label="" data-detail-anchor="" x="298.1" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Memorith API</text>
+          <text data-detail="context" x="298.1" y="122" class="t-muted" font-size="7" text-anchor="middle">POST /v1/events</text>
         </g>
 
-        <g id="node-broker" data-node-id="broker" data-node-label="Message Broker" tabindex="0" role="button" aria-label="Focus Message Broker, IdentityLinked, Sequence participant" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="IdentityLinked" data-node-context="Sequence participant">
-          <title>Message Broker · IdentityLinked · Sequence participant</title>
+        <g id="node-queue" data-node-id="queue" data-node-label="Message Queue" tabindex="0" role="button" aria-label="Focus Message Queue, partitioned by guest, Sequence participant" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="partitioned by guest" data-node-context="Sequence participant">
+          <title>Message Queue · partitioned by guest · Sequence participant</title>
           <rect x="399.2" y="72" width="135" height="60" rx="6" class="c-mask"/>
           <rect x="399.2" y="72" width="135" height="60" rx="6" class="c-messagebus" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(405.2 78) scale(0.6875)">
@@ -5170,42 +5176,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
             <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="466.7" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Message Broker</text>
-          <text data-detail="context" x="466.7" y="122" class="t-muted" font-size="7" text-anchor="middle">IdentityLinked</text>
+          <text data-node-label="" data-detail-anchor="" x="466.7" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Message Queue</text>
+          <text data-detail="context" x="466.7" y="122" class="t-muted" font-size="7" text-anchor="middle">partitioned by guest</text>
         </g>
 
-        <g id="node-ing" data-node-id="ing" data-node-label="Ingestion Worker" tabindex="0" role="button" aria-label="Focus Ingestion Worker, identity resolver, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="identity resolver" data-node-context="Sequence participant">
-          <title>Ingestion Worker · identity resolver · Sequence participant</title>
+        <g id="node-ing" data-node-id="ing" data-node-label="Ingestion Worker" tabindex="0" role="button" aria-label="Focus Ingestion Worker, merge handler, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="merge handler" data-node-context="Sequence participant">
+          <title>Ingestion Worker · merge handler · Sequence participant</title>
           <rect x="567.8" y="72" width="135" height="60" rx="6" class="c-mask"/>
           <rect x="567.8" y="72" width="135" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(573.8 78) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="635.3" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Ingestion Worker</text>
-          <text data-detail="context" x="635.3" y="122" class="t-muted" font-size="7" text-anchor="middle">identity resolver</text>
+          <text data-detail="context" x="635.3" y="122" class="t-muted" font-size="7" text-anchor="middle">merge handler</text>
         </g>
 
-        <g id="node-cdp" data-node-id="cdp" data-node-label="Sitecore CDP" tabindex="0" role="button" aria-label="Focus Sitecore CDP, guest lookup, Sequence participant" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="guest lookup" data-node-context="Sequence participant">
-          <title>Sitecore CDP · guest lookup · Sequence participant</title>
+        <g id="node-pg" data-node-id="pg" data-node-label="Postgres" tabindex="0" role="button" aria-label="Focus Postgres, one transaction, Sequence participant" aria-pressed="false" data-node-kind="database" data-node-sublabel="one transaction" data-node-context="Sequence participant">
+          <title>Postgres · one transaction · Sequence participant</title>
           <rect x="736.4" y="72" width="135" height="60" rx="6" class="c-mask"/>
-          <rect x="736.4" y="72" width="135" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(742.4 78) scale(0.6875)">
-            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="803.9" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Sitecore CDP</text>
-          <text data-detail="context" x="803.9" y="122" class="t-muted" font-size="7" text-anchor="middle">guest lookup</text>
-        </g>
-
-        <g id="node-pg" data-node-id="pg" data-node-label="Postgres" tabindex="0" role="button" aria-label="Focus Postgres, facts + identity_link, Sequence participant" aria-pressed="false" data-node-kind="database" data-node-sublabel="facts + identity_link" data-node-context="Sequence participant">
-          <title>Postgres · facts + identity_link · Sequence participant</title>
-          <rect x="905" y="72" width="135" height="60" rx="6" class="c-mask"/>
-          <rect x="905" y="72" width="135" height="60" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(911 78) scale(0.6875)">
+          <rect x="736.4" y="72" width="135" height="60" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(742.4 78) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="972.5" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Postgres</text>
-          <text data-detail="context" x="972.5" y="122" class="t-muted" font-size="7" text-anchor="middle">facts + identity_link</text>
+          <text data-node-label="" data-detail-anchor="" x="803.9" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Postgres</text>
+          <text data-detail="context" x="803.9" y="122" class="t-muted" font-size="7" text-anchor="middle">one transaction</text>
+        </g>
+
+        <g id="node-down" data-node-id="down" data-node-label="Downstream Roles" tabindex="0" role="button" aria-label="Focus Downstream Roles, extraction, profile, CDP, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="extraction, profile, CDP" data-node-context="Sequence participant">
+          <title>Downstream Roles · extraction, profile, CDP · Sequence participant</title>
+          <rect x="905" y="72" width="135" height="60" rx="6" class="c-mask"/>
+          <rect x="905" y="72" width="135" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(911 78) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="972.5" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Downstream Roles</text>
+          <text data-detail="context" x="972.5" y="122" class="t-muted" font-size="7" text-anchor="middle">extraction, profile, CDP</text>
         </g>
 
         <!-- Legend -->
@@ -5414,9 +5420,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Identity keys</h3>
         </div>
         <ul>
-          <li>CDP guestRef is the primary key for memory</li>
-          <li>Anonymous browser guests are merged when IDENTITY arrives</li>
-          <li>identity_link keeps both refs for audit and late events</li>
+          <li>Built in: browser_id and cdp_guest_ref</li>
+          <li>Site logins are configured providers (ADR-0019)</li>
+          <li>Intake and reads follow merged_into to the known guest</li>
         </ul>
       </div>
 
@@ -5426,9 +5432,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Merge rules</h3>
         </div>
         <ul>
-          <li>Duplicate facts collapse with combined provenance</li>
-          <li>Conflicts keep the newest fact and supersede the older one</li>
-          <li>Aggregates are summed, then recomputed</li>
+          <li>Facts pass the write cycle by rules, no LLM call</li>
+          <li>The newer statement wins; the older becomes history</li>
+          <li>Scores summed; consent: the later decision wins</li>
         </ul>
       </div>
 
@@ -5438,9 +5444,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Downstream</h3>
         </div>
         <ul>
-          <li>MemoryChanged refreshes the merged guest_profile</li>
-          <li>CDP Sync Worker pushes traits to the known guest</li>
-          <li>Late events for the anonymous ref are redirected</li>
+          <li>Parked and ready text is extracted for the known guest</li>
+          <li>MemoryChanged rebuilds the profile and CDP traits</li>
+          <li>Late events for the phone are forwarded</li>
         </ul>
       </div>
     </div>

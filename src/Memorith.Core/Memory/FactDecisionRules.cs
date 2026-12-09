@@ -81,6 +81,9 @@ public sealed record FactSimilarityThresholds(double Duplicate = 0.95, double Am
 /// </remarks>
 public static class FactDecisionRules
 {
+    /// <summary>The reason of a decision <see cref="KeepNewer"/> turned into no change: the guest's fact is newer than the candidate.</summary>
+    public const string OlderEvidence = "older_evidence";
+
     public static FactDecision Decide(
         FactCandidate candidate,
         IReadOnlyCollection<MemoryFact> active,
@@ -151,6 +154,23 @@ public static class FactDecisionRules
 
         // 7. Something new.
         return FactDecision.Of(FactAction.Add, null, "new");
+    }
+
+    /// <summary>
+    /// For a candidate stated at a known earlier time (a fact carried over by an identity merge): an UPDATE or a
+    /// DELETE of a fact that was stated later becomes no change with reason <see cref="OlderEvidence"/>, because the
+    /// newer statement wins. "Stated" is <see cref="MemoryFact.UpdatedAt"/>, the last time evidence touched the fact.
+    /// Without <paramref name="statedAt"/> the candidate is the newest evidence and the decision stands.
+    /// </summary>
+    public static FactDecision KeepNewer(FactDecision decision, DateTimeOffset? statedAt)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        return statedAt is { } at
+            && decision.Action is FactAction.Update or FactAction.Delete
+            && decision.Target is { } target
+            && target.UpdatedAt > at
+            ? FactDecision.Of(FactAction.None, target, OlderEvidence)
+            : decision;
     }
 
     /// <summary>

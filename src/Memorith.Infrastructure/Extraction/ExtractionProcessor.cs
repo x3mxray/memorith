@@ -138,8 +138,8 @@ public sealed partial class ExtractionProcessor(
         var guest = await db.Guests.AsNoTracking().FirstOrDefaultAsync(g => g.Id == guestId, ct).ConfigureAwait(false);
         if (guest?.MergedInto is not null)
         {
-            // Merged away before the batch was handled; its signals move with the merge. Fact consolidation of
-            // merged guests is T4.5, so they are left pending here.
+            // Merged away before the batch was handled: the merge moves the batch and its signals to the target and
+            // publishes ExtractionBatchReady there while they are pending, so they are left pending here.
             LogGuestMerged(logger, message.BatchId, guestId);
             return ([], "guest_merged");
         }
@@ -203,6 +203,13 @@ public sealed partial class ExtractionProcessor(
             var result = await writeCycle.ApplyAsync(db, tenantId, guestId, plan, FactSource.Extraction, Thresholds, now, ct).ConfigureAwait(false);
             if (result is null)
             {
+                if (await db.Guests.AsNoTracking().AnyAsync(g => g.Id == guestId && g.MergedInto != null, ct).ConfigureAwait(false))
+                {
+                    // Merged while the model was working: the target extracts the signals (see above).
+                    LogGuestMerged(logger, message.BatchId, guestId);
+                    return ([], "guest_merged");
+                }
+
                 // The guest stopped being active while the model was working.
                 await MarkAsync(db, tenantId, [.. texts.Select(t => t.SignalId)], Skipped, ct).ConfigureAwait(false);
                 return ([], "guest_inactive");

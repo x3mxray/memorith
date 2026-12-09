@@ -2,8 +2,10 @@ using System.Diagnostics;
 using Memorith.Core.Behaviour;
 using Memorith.Core.Guests;
 using Memorith.Core.Ingestion;
+using Memorith.Core.Memory;
 using Memorith.Core.Messages;
 using Memorith.Core.Signals;
+using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,11 +18,13 @@ namespace Memorith.Infrastructure.Ingestion;
 /// <see cref="SignalReceivedIngestion"/> and its siblings, which run each guest's messages one at a time and in order (partitioned by
 /// guest id) inside one transaction on <see cref="MemorithDbContext"/>. Outgoing messages are returned to
 /// the handler, so they join that transaction (outbox). No LLM is called here: behaviour becomes scores in
-/// code, and text is only collected into batches for the Extraction Worker.
+/// code, text is only collected into batches for the Extraction Worker, and a merge carries facts over by rules
+/// alone (an ambiguous one is added; a later extraction can still consolidate it).
 /// </summary>
 public sealed partial class IngestionProcessor(
     IOptions<IngestionOptions> options,
     IOptions<ExtractionOptions> extraction,
+    FactWriteCycle writeCycle,
     IngestionTelemetry telemetry,
     TimeProvider clock,
     ILogger<IngestionProcessor> logger)
@@ -29,6 +33,7 @@ public sealed partial class IngestionProcessor(
 
     private static readonly string Deferred = SnakeCaseEnumConverter<ExtractionState>.ToDatabase(ExtractionState.Deferred);
     private static readonly string Pending = SnakeCaseEnumConverter<ExtractionState>.ToDatabase(ExtractionState.Pending);
+    private static readonly string ActiveFact = SnakeCaseEnumConverter<FactStatus>.ToDatabase(FactStatus.Active);
 
     private IngestionOptions Options => options.Value;
 
@@ -50,15 +55,14 @@ public sealed partial class IngestionProcessor(
     }
 
     /// <summary>
-    /// <see cref="IdentityLinked"/> with a merged guest: the basic merge, in the target guest's partition. Moves
-    /// the source guest's identity links, signals, behaviour scores, session state and batches to the target,
-    /// and publishes <see cref="MemoryChanged"/> when anything moved. Idempotent: a second run finds nothing to move.
+    /// <see cref="IdentityLinked"/> with a merged guest: the merge, in the target guest's partition (architecture
+    /// §6.4). Moves the source guest's identity links, signals, behaviour scores (summed), session state and
+    /// batches to the target; carries its active facts over through <see cref="FactWriteCycle"/> and moves its fact
+    /// history; folds its consent decisions into the target's; releases the target's parked batches and hands moved
+    /// batches with pending text to extraction. Publishes <see cref="MemoryChanged"/> (<see cref="MemoryChangeSource.Merge"/>)
+    /// for the target, which rebuilds its profile and CDP traits, and for the source when it still has a profile, which
+    /// removes it. All of it is one transaction. Idempotent: a second run finds nothing to move.
     /// </summary>
-    /// <remarks>
-    /// Facts are not consolidated here: the source guest's <c>memory_fact</c> rows stay with it until the
-    /// identity-merge task (T4.5) consolidates them through the write cycle. Consent rows also stay with the
-    /// source, as the record of what that shopper decided.
-    /// </remarks>
     public async Task<IReadOnlyList<object>> HandleIdentityLinkedAsync(IdentityLinked message, MemorithDbContext db, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -93,17 +97,29 @@ public sealed partial class IngestionProcessor(
         }
 
         var now = clock.GetUtcNow();
-        var moved = await MergeAsync(db, message.TenantId, sourceId, target.Id, now, cancellationToken).ConfigureAwait(false);
+        var tenantId = message.TenantId;
+        var moved = await MergeAsync(db, tenantId, sourceId, target.Id, now, cancellationToken).ConfigureAwait(false);
+        var facts = await CarryFactsOverAsync(db, tenantId, sourceId, target.Id, now, cancellationToken).ConfigureAwait(false);
+        var consents = await FoldConsentAsync(db, tenantId, sourceId, target.Id, cancellationToken).ConfigureAwait(false);
         var outgoing = new List<object>();
-        await ReleaseParkedAsync(db, message.TenantId, target.Id, "merge", now, outgoing, cancellationToken).ConfigureAwait(false);
+        await ReleaseParkedAsync(db, tenantId, target.Id, "merge", now, outgoing, cancellationToken).ConfigureAwait(false);
         await CloseMovedBatchesAsync(db, moved.OpenBatches, target.Id, now, outgoing, cancellationToken).ConfigureAwait(false);
+        await HandOverReadyBatchesAsync(db, moved.ReadyBatches, target.Id, now, outgoing, cancellationToken).ConfigureAwait(false);
         activity?.SetTag("memorith.merge.signals_moved", moved.Signals);
         activity?.SetTag("memorith.merge.aggregates_moved", moved.Aggregates);
+        activity?.SetTag("memorith.merge.facts_carried", facts.Carried);
+        activity?.SetTag("memorith.merge.facts_changed", facts.Changed.Count);
 
-        if (moved.Any)
+        if (moved.Any || facts.Any || consents > 0)
         {
             telemetry.Merged();
-            outgoing.Add(new MemoryChanged(message.TenantId, target.Id, MemoryChangeSource.Merge, [], now));
+            outgoing.Add(new MemoryChanged(tenantId, target.Id, MemoryChangeSource.Merge, facts.Changed, now));
+        }
+
+        if (await db.GuestProfiles.AnyAsync(p => p.GuestId == sourceId, cancellationToken).ConfigureAwait(false))
+        {
+            // The profile builder removes a merged guest's profile when it handles a change for it.
+            outgoing.Add(new MemoryChanged(tenantId, sourceId, MemoryChangeSource.Merge, [], now));
         }
 
         return outgoing;
@@ -620,25 +636,197 @@ public sealed partial class IngestionProcessor(
         var batches = await db.ExtractionBatches.AsTracking().Where(b => b.GuestId == sourceId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var open = new List<ExtractionBatch>();
+        var ready = new List<ExtractionBatch>();
         foreach (var batch in batches)
         {
             if (batch.Status == ExtractionBatchStatus.Open)
             {
                 // Closed before it moves, so the target's own open batch never conflicts with it.
                 open.Add(batch);
+                continue;
             }
-            else
+
+            batch.MoveTo(targetId);
+            if (batch.Status == ExtractionBatchStatus.Ready)
             {
-                batch.MoveTo(targetId);
+                ready.Add(batch);
             }
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // T4.5 hook: consolidate the source guest's memory_fact rows into the target through the write cycle here.
         LogMerged(logger, sourceId, targetId, signals, sourceAggregates.Count);
-        return new MergeResult(links, signals, sourceAggregates.Count, sourceState is not null || batches.Count > 0, open);
+        return new MergeResult(links, signals, sourceAggregates.Count, sourceState is not null || batches.Count > 0, open, ready);
     }
+
+    /// <summary>
+    /// Carries the source guest's active facts over to the target through <see cref="FactWriteCycle"/>, oldest
+    /// first, and moves the source's whole fact history (every <c>memory_fact</c> and <c>fact_audit</c> row) to the
+    /// target. Each carried fact is a candidate that keeps its type, subject, predicate, value, text, confidence,
+    /// expiry, who it is about, its source and its evidence (the signals of its audit rows, which moved with the
+    /// signals); the rules decide ADD / UPDATE / DELETE / no change against the target's facts, and the newer
+    /// statement wins (<see cref="FactDecisionRules.KeepNewer"/>). No model is called: an ambiguous case is added.
+    /// The source's fact is then superseded by the fact that now holds it on the target, with an audit row, so every
+    /// carried fact has a trail from the source's history to the target's active fact.
+    /// </summary>
+    private async Task<FactCarryOver> CarryFactsOverAsync(
+        MemorithDbContext db, Guid tenantId, Guid sourceId, Guid targetId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // Locked, so the expiry job (which skips locked rows) leaves them alone. No write cycle can start on the source
+        // any more: merged_into is set, and the guest lock refuses a merged guest.
+        var carried = await db.MemoryFacts
+            .FromSql($"SELECT * FROM memory_fact WHERE tenant_id = {tenantId} AND guest_id = {sourceId} AND status = {ActiveFact} FOR UPDATE")
+            .IgnoreQueryFilters([MemorithDbContext.TenantFilter])
+            .AsTracking()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        IReadOnlyList<Guid> changed = [];
+        if (carried.Count > 0)
+        {
+            carried = [.. carried.OrderBy(f => f.UpdatedAt).ThenBy(f => f.Id)];
+            var result = await ApplyCarriedAsync(db, tenantId, targetId, carried, now, cancellationToken).ConfigureAwait(false);
+            if (result is null)
+            {
+                // The target stopped being active (erasure); the facts stay with the source.
+                LogMergeSkipped(logger, sourceId, targetId, "the target guest is not active; facts not carried over");
+                return new FactCarryOver(0, 0, []);
+            }
+
+            changed = result.ChangedFactIds;
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // The history moves with the guest, so the target holds every fact and audit row of the person (erasure
+        // finds them by guest id). Moved after the save, so the rows written above move too.
+        var history = await db.Database.ExecuteSqlAsync(
+            $"UPDATE memory_fact SET guest_id = {targetId} WHERE tenant_id = {tenantId} AND guest_id = {sourceId}",
+            cancellationToken).ConfigureAwait(false);
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE fact_audit SET guest_id = {targetId} WHERE tenant_id = {tenantId} AND guest_id = {sourceId}",
+            cancellationToken).ConfigureAwait(false);
+        return new FactCarryOver(carried.Count, history, changed);
+    }
+
+    private async Task<WriteCycleResult?> ApplyCarriedAsync(
+        MemorithDbContext db, Guid tenantId, Guid targetId, List<MemoryFact> carried, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var ids = carried.Select(f => f.Id).ToList();
+        var audits = await db.FactAudits.AsNoTracking().Where(a => ids.Contains(a.FactId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var evidence = audits.GroupBy(a => a.FactId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.SelectMany(a => a.SignalIds).Distinct()]);
+
+        var settings = extraction.Value;
+        var plan = new List<PlannedFact>(carried.Count);
+        foreach (var fact in carried)
+        {
+            var candidate = FactCandidate.Create(
+                    fact.Type, fact.Subject, fact.Predicate, fact.Value, fact.Text, fact.Confidence, fact.ExpiresAt,
+                    retracts: false, evidence.GetValueOrDefault(fact.Id))
+                .WithAbout(fact.About, fact.AboutRelation);
+            var embedding = fact.Embedding ?? ReadOnlyMemory<float>.Empty;
+            var similar = embedding.IsEmpty
+                ? []
+                : await FactSearch.SearchAsync(db, tenantId, targetId, embedding, Math.Max(1, settings.SimilarFacts), settings.AmbiguousSimilarity, cancellationToken)
+                    .ConfigureAwait(false);
+            plan.Add(new PlannedFact(candidate, embedding, [.. similar.Select(h => new SimilarFactRef(h.Fact.Id, h.Score))], FactActors.IdentityMerge)
+            {
+                CarriedOver = new CarriedOverFact(fact.Source, fact.UpdatedAt),
+            });
+        }
+
+        // Each planned fact keeps its own source (CarriedOver); the argument is only the default.
+        var thresholds = new FactSimilarityThresholds(settings.DuplicateSimilarity, settings.AmbiguousSimilarity);
+        var result = await writeCycle.ApplyAsync(db, tenantId, targetId, plan, FactSource.Extraction, thresholds, now, cancellationToken)
+            .ConfigureAwait(false);
+        if (result is null)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < carried.Count; i++)
+        {
+            var fact = carried[i];
+            var applied = result.Applied[i];
+            var before = fact.ToSnapshotJson();
+            var signals = plan[i].Candidate.SignalIds;
+            if ((applied.Added ?? applied.Target) is { } holder)
+            {
+                fact.Supersede(holder.Id, now);
+                db.FactAudits.Add(FactAudit.For(fact, FactAuditAction.Update, before, FactActors.IdentityMerge, signals, now));
+            }
+            else
+            {
+                // Not expected (a carried fact is never a retraction, so it is always added or matched); it must
+                // not stay active on a merged guest either way.
+                fact.Erase(now);
+                db.FactAudits.Add(FactAudit.For(fact, FactAuditAction.Delete, before, FactActors.IdentityMerge, signals, now));
+            }
+
+            telemetry.MergedFact(applied.Reason == FactDecisionRules.OlderEvidence ? "kept_newer" : FactActionTag(applied.Action));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Folds the source guest's consent decisions into the target's, one row per purpose: the later decision wins
+    /// (<see cref="Consent.Record"/>), since both guests are now the same person. The source's rows are removed.
+    /// </summary>
+    private static async Task<int> FoldConsentAsync(MemorithDbContext db, Guid tenantId, Guid sourceId, Guid targetId, CancellationToken cancellationToken)
+    {
+        var source = await db.Consents.AsTracking().Where(c => c.GuestId == sourceId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (source.Count == 0)
+        {
+            return 0;
+        }
+
+        var target = await db.Consents.AsTracking().Where(c => c.GuestId == targetId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var decision in source)
+        {
+            if (target.FirstOrDefault(c => c.Purpose == decision.Purpose) is { } current)
+            {
+                current.Record(decision.Granted, decision.Source, decision.At);
+            }
+            else
+            {
+                db.Consents.Add(new Consent(Guid.CreateVersion7(decision.At), tenantId, targetId, decision.Purpose, decision.Granted, decision.Source, decision.At));
+            }
+
+            db.Consents.Remove(decision);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return source.Count;
+    }
+
+    /// <summary>
+    /// Hands the moved <c>ready</c> batches that still have pending signals to extraction in the target's partition.
+    /// Their <see cref="ExtractionBatchReady"/> may have been handled for the source after it was merged, which
+    /// leaves the signals pending (<c>guest_merged</c>); a batch already extracted has none and is skipped, and a
+    /// second delivery finds nothing pending.
+    /// </summary>
+    private static async Task HandOverReadyBatchesAsync(
+        MemorithDbContext db, IReadOnlyList<ExtractionBatch> ready, Guid targetId, DateTimeOffset now, List<object> outgoing, CancellationToken cancellationToken)
+    {
+        foreach (var batch in ready)
+        {
+            var ids = batch.SignalIds.ToList();
+            if (await db.Signals.AnyAsync(s => ids.Contains(s.Id) && s.ExtractionState == ExtractionState.Pending, cancellationToken).ConfigureAwait(false))
+            {
+                outgoing.Add(new ExtractionBatchReady(batch.TenantId, targetId, batch.Id, ids, now));
+            }
+        }
+    }
+
+    private static string FactActionTag(FactAction action) => action switch
+    {
+        FactAction.Add => "add",
+        FactAction.Update => "update",
+        FactAction.Delete => "delete",
+        _ => "none",
+    };
 
     private static Activity? StartActivity(string name, Guid tenantId, Guid guestId)
     {
@@ -676,8 +864,17 @@ public sealed partial class IngestionProcessor(
 
     private sealed record IdentityOutcome(bool NewKnownIdentity, MergeTarget? MergeInto);
 
-    private sealed record MergeResult(int Links, int Signals, int Aggregates, bool OtherState, IReadOnlyList<ExtractionBatch> OpenBatches)
+    private sealed record MergeResult(
+        int Links, int Signals, int Aggregates, bool OtherState, IReadOnlyList<ExtractionBatch> OpenBatches, IReadOnlyList<ExtractionBatch> ReadyBatches)
     {
         public bool Any => Links > 0 || Signals > 0 || Aggregates > 0 || OtherState || OpenBatches.Count > 0;
+    }
+
+    /// <param name="Carried">Active facts carried over through the write cycle.</param>
+    /// <param name="History">Fact rows moved to the target (the carried ones and the source's history).</param>
+    /// <param name="Changed">Facts of the target the write cycle created or changed.</param>
+    private sealed record FactCarryOver(int Carried, int History, IReadOnlyList<Guid> Changed)
+    {
+        public bool Any => Carried > 0 || History > 0;
     }
 }

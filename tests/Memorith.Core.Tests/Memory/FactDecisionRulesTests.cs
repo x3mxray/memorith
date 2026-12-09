@@ -207,6 +207,28 @@ public class FactDecisionRulesTests
     public void Keys_are_normalized(string key, string expected) => FactCandidate.NormalizeKey(key).ShouldBe(expected);
 
     [Fact]
+    public void An_older_statement_does_not_replace_or_delete_a_newer_fact()
+    {
+        // The guest's facts were stated at T0; carried-over evidence from before T0 loses, from after T0 wins.
+        var size = Active("shoe_size", "is", "eu 43");
+        var update = Decide(Candidate("shoe_size", "is", "eu 44"), [size]);
+        var older = FactDecisionRules.KeepNewer(update, T0.AddDays(-1));
+        older.Action.ShouldBe(FactAction.None);
+        older.Target.ShouldBe(size);
+        older.Reason.ShouldBe(FactDecisionRules.OlderEvidence);
+        older.AddsCandidate(Candidate("shoe_size", "is", "eu 44")).ShouldBeFalse();
+        FactDecisionRules.KeepNewer(update, T0.AddDays(1)).ShouldBe(update, "a later statement still updates");
+        FactDecisionRules.KeepNewer(update, null).ShouldBe(update, "new evidence is always the newest");
+
+        var avoids = Active("material", "avoids", "leather");
+        var contradiction = Decide(Candidate("material", "prefers", "leather"), [avoids]);
+        FactDecisionRules.KeepNewer(contradiction, T0.AddDays(-1)).Reason.ShouldBe(FactDecisionRules.OlderEvidence);
+
+        var add = Decide(Candidate("brand", "prefers", "adidas"), [Active("brand", "prefers", "nike")]);
+        FactDecisionRules.KeepNewer(add, T0.AddDays(-1)).ShouldBe(add, "an older fact that conflicts with nothing is still added");
+    }
+
+    [Fact]
     public void Reinforcement_never_lowers_confidence() =>
         (FactDecisionRules.Reinforced(0.9, 0.6), FactDecisionRules.Reinforced(0.6, 0.9)).ShouldBe((0.9, 0.9));
 

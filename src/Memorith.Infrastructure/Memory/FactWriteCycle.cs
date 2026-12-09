@@ -22,7 +22,17 @@ public sealed record ConsolidationVerdict(FactAction Action, Guid? TargetId, str
 public sealed record PlannedFact(FactCandidate Candidate, ReadOnlyMemory<float> Embedding, IReadOnlyList<SimilarFactRef> Similar, string Actor)
 {
     public ConsolidationVerdict? Verdict { get; init; }
+
+    /// <summary>Set for a fact carried over from another guest by an identity merge; null for new evidence.</summary>
+    public CarriedOverFact? CarriedOver { get; init; }
 }
+
+/// <summary>
+/// What a fact carried over by an identity merge keeps from the merged guest's fact: its <see cref="FactSource"/>, and
+/// when evidence last touched it (<see cref="MemoryFact.UpdatedAt"/>). The write cycle then lets a newer fact of the
+/// guest win (<see cref="FactDecisionRules.KeepNewer"/>), and a stored copy holds from <paramref name="StatedAt"/>.
+/// </summary>
+public sealed record CarriedOverFact(FactSource Source, DateTimeOffset StatedAt);
 
 /// <summary>What the write cycle did with one candidate.</summary>
 /// <param name="Candidate">The candidate.</param>
@@ -67,7 +77,7 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
 
     /// <summary>
     /// Applies <paramref name="plan"/> for one guest. Returns null (and changes nothing) when the guest does not
-    /// exist in the tenant or is not active.
+    /// exist in the tenant, is not active or was merged into another guest.
     /// </summary>
     /// <exception cref="InvalidOperationException">No transaction is open on <paramref name="db"/>.</exception>
     public async Task<WriteCycleResult?> ApplyAsync(
@@ -122,7 +132,8 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
                 (decision, actor) = Resolve(decision, item.Verdict, actor);
             }
 
-            applied.Add(Apply(db, tenantId, guestId, active, item, decision, actor, source, now));
+            decision = FactDecisionRules.KeepNewer(decision, item.CarriedOver?.StatedAt);
+            applied.Add(Apply(db, tenantId, guestId, active, item, decision, actor, item.CarriedOver?.Source ?? source, now));
         }
 
         var result = new WriteCycleResult(applied);
@@ -130,11 +141,15 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
         return result;
     }
 
-    /// <summary>Locks the guest row for the transaction; false when the guest is missing or not active.</summary>
+    /// <summary>
+    /// Locks the guest row for the transaction; false when the guest is missing, not active or merged into another
+    /// guest. A merged guest's facts were carried over to the merge target, so nothing may be written to it after
+    /// that (Postgres re-checks <c>merged_into</c> after waiting for the row lock).
+    /// </summary>
     internal static async Task<bool> LockGuestAsync(MemorithDbContext db, Guid tenantId, Guid guestId, CancellationToken cancellationToken)
     {
         var locked = await db.Database
-            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM guest WHERE id = {guestId} AND tenant_id = {tenantId} AND status = {ActiveGuest} FOR UPDATE")
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM guest WHERE id = {guestId} AND tenant_id = {tenantId} AND status = {ActiveGuest} AND merged_into IS NULL FOR UPDATE")
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return locked.Count == 1;
@@ -183,7 +198,8 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
         var reinforced = false;
         switch (decision.Action)
         {
-            case FactAction.None when target is not null:
+            // An older statement leaves the newer fact as it is; it is not repeat evidence for it.
+            case FactAction.None when target is not null && decision.Reason != FactDecisionRules.OlderEvidence:
             {
                 var confidence = FactDecisionRules.Reinforced(target.Confidence, candidate.Confidence);
                 if (confidence > target.Confidence)
@@ -250,11 +266,16 @@ public sealed class FactWriteCycle(MemoryTelemetry telemetry, IVerticalPackProvi
             c.ExpiresAt);
 
         // Candidate → Validated → Active: the guards (sensitive categories, confidence, instructions) ran before
-        // the candidate reached the write cycle; only candidates that passed them are planned.
+        // the candidate reached the write cycle; only candidates that passed them are planned. A fact carried over
+        // by a merge holds from when it was stated, so later rules and "latest fact" choices see its real age.
         fact.SetAbout(c.About, c.AboutRelation);
-        fact.SetEmbedding(item.Embedding, now);
+        if (!item.Embedding.IsEmpty)
+        {
+            fact.SetEmbedding(item.Embedding, now);
+        }
+
         fact.Validate(now);
-        fact.Activate(now);
+        fact.Activate(item.CarriedOver?.StatedAt ?? now);
         return fact;
     }
 

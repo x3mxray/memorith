@@ -1,3 +1,5 @@
+using Memorith.Infrastructure.Memory;
+using Memorith.Infrastructure.Verticals;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -44,6 +46,11 @@ public static class IngestionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddMetrics();
         services.TryAddSingleton<IngestionTelemetry>();
+
+        // A merge carries facts over through the write cycle (rules only, no model call).
+        services.AddMemorithVerticals();
+        services.TryAddSingleton<MemoryTelemetry>();
+        services.TryAddSingleton<FactWriteCycle>();
         services.TryAddSingleton<IngestionProcessor>();
         services.TryAddSingleton<ExtractionBatchTimer>();
         services.AddHostedService(sp => sp.GetRequiredService<ExtractionBatchTimer>());

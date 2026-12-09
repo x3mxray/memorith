@@ -30,7 +30,7 @@ public static class SignalReceivedIngestion
     }
 }
 
-/// <summary>Handles <see cref="IdentityLinked"/> (Ingestion role): the basic guest merge.</summary>
+/// <summary>Handles <see cref="IdentityLinked"/> (Ingestion role): the guest merge, facts and consent included.</summary>
 public static class IdentityLinkedIngestion
 {
     public static async Task<OutgoingMessages> HandleAsync(

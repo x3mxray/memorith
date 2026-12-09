@@ -16,37 +16,37 @@
       "id": "head",
       "type": "frontend",
       "label": "SitecoreAI Head",
-      "sublabel": "Cloud SDK IDENTITY"
+      "sublabel": "login, second device"
     },
     {
       "id": "api",
       "type": "backend",
-      "label": "Memory API",
-      "sublabel": "Events"
+      "label": "Memorith API",
+      "sublabel": "POST /v1/events"
     },
     {
-      "id": "broker",
+      "id": "queue",
       "type": "messagebus",
-      "label": "Message Broker",
-      "sublabel": "IdentityLinked"
+      "label": "Message Queue",
+      "sublabel": "partitioned by guest"
     },
     {
       "id": "ing",
       "type": "backend",
       "label": "Ingestion Worker",
-      "sublabel": "identity resolver"
-    },
-    {
-      "id": "cdp",
-      "type": "cloud",
-      "label": "Sitecore CDP",
-      "sublabel": "guest lookup"
+      "sublabel": "merge handler"
     },
     {
       "id": "pg",
       "type": "database",
       "label": "Postgres",
-      "sublabel": "facts + identity_link"
+      "sublabel": "one transaction"
+    },
+    {
+      "id": "down",
+      "type": "backend",
+      "label": "Downstream Roles",
+      "sublabel": "extraction, profile, CDP"
     }
   ],
   "segments": [
@@ -57,13 +57,18 @@
     },
     {
       "from": 246,
-      "to": 364,
+      "to": 334,
       "label": "Resolve"
     },
     {
-      "from": 366,
-      "to": 454,
+      "from": 336,
+      "to": 424,
       "label": "Merge"
+    },
+    {
+      "from": 426,
+      "to": 454,
+      "label": "Downstream"
     }
   ],
   "messages": [
@@ -72,16 +77,15 @@
       "from": "head",
       "to": "api",
       "y": 170,
-      "label": "POST /v1/events IDENTITY",
-      "variant": "emphasis",
-      "note": "email / customer id, hashed"
+      "label": "IDENTITY (ids hashed at intake)",
+      "variant": "emphasis"
     },
     {
       "id": "m2",
       "from": "api",
-      "to": "broker",
+      "to": "queue",
       "y": 200,
-      "label": "IdentityLinked",
+      "label": "SignalReceived (phone guest)",
       "variant": "dashed"
     },
     {
@@ -94,59 +98,58 @@
     },
     {
       "id": "m4",
-      "from": "broker",
+      "from": "queue",
       "to": "ing",
       "y": 260,
-      "label": "IdentityLinked",
-      "variant": "emphasis"
+      "label": "SignalReceived",
+      "variant": "default"
     },
     {
       "id": "m5",
       "from": "ing",
-      "to": "cdp",
+      "to": "pg",
       "y": 290,
-      "label": "lookup guest by identifier",
-      "variant": "default"
+      "label": "identity held: set merged_into",
+      "variant": "security"
     },
     {
       "id": "m6",
-      "from": "cdp",
-      "to": "ing",
+      "from": "ing",
+      "to": "queue",
       "y": 320,
-      "label": "known guestRef",
-      "variant": "return"
+      "label": "IdentityLinked to known guest",
+      "variant": "dashed"
     },
     {
       "id": "m7",
-      "from": "ing",
-      "to": "pg",
+      "from": "queue",
+      "to": "ing",
       "y": 350,
-      "label": "write identity_link (anon to known)",
-      "variant": "security"
+      "label": "IdentityLinked (known partition)",
+      "variant": "emphasis"
     },
     {
       "id": "m8",
       "from": "ing",
       "to": "pg",
       "y": 380,
-      "label": "merge facts + aggregates",
-      "variant": "emphasis",
-      "note": "consolidation rules keep provenance and newest value"
+      "label": "move links, signals, batches, consent",
+      "variant": "default"
     },
     {
       "id": "m9",
-      "from": "pg",
-      "to": "ing",
+      "from": "ing",
+      "to": "pg",
       "y": 410,
-      "label": "merged guest",
-      "variant": "return"
+      "label": "carry facts through FactWriteCycle",
+      "variant": "emphasis"
     },
     {
       "id": "m10",
       "from": "ing",
-      "to": "broker",
+      "to": "down",
       "y": 440,
-      "label": "MemoryChanged (known guest)",
+      "label": "ExtractionBatchReady, MemoryChanged",
       "variant": "dashed"
     }
   ],
@@ -160,20 +163,26 @@
     {
       "participant": "ing",
       "from": 255,
+      "to": 326,
+      "type": "backend"
+    },
+    {
+      "participant": "ing",
+      "from": 345,
       "to": 446,
       "type": "backend"
     },
     {
-      "participant": "cdp",
-      "from": 285,
-      "to": 326,
-      "type": "cloud"
-    },
-    {
       "participant": "pg",
-      "from": 345,
+      "from": 285,
       "to": 416,
       "type": "database"
+    },
+    {
+      "participant": "down",
+      "from": 435,
+      "to": 450,
+      "type": "backend"
     }
   ],
   "cards": [
@@ -181,27 +190,27 @@
       "dot": "emerald",
       "title": "Identity keys",
       "items": [
-        "CDP guestRef is the primary key for memory",
-        "Anonymous browser guests are merged when IDENTITY arrives",
-        "identity_link keeps both refs for audit and late events"
+        "Built in: browser_id and cdp_guest_ref",
+        "Site logins are configured providers (ADR-0019)",
+        "Intake and reads follow merged_into to the known guest"
       ]
     },
     {
       "dot": "violet",
       "title": "Merge rules",
       "items": [
-        "Duplicate facts collapse with combined provenance",
-        "Conflicts keep the newest fact and supersede the older one",
-        "Aggregates are summed, then recomputed"
+        "Facts pass the write cycle by rules, no LLM call",
+        "The newer statement wins; the older becomes history",
+        "Scores summed; consent: the later decision wins"
       ]
     },
     {
       "dot": "amber",
       "title": "Downstream",
       "items": [
-        "MemoryChanged refreshes the merged guest_profile",
-        "CDP Sync Worker pushes traits to the known guest",
-        "Late events for the anonymous ref are redirected"
+        "Parked and ready text is extracted for the known guest",
+        "MemoryChanged rebuilds the profile and CDP traits",
+        "Late events for the phone are forwarded"
       ]
     }
   ]
