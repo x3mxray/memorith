@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Memorith.Api.Authentication;
+using Memorith.Api.Events;
 using Memorith.Api.RateLimiting;
 using Memorith.Core.Access;
 using Memorith.Core.Catalog;
@@ -50,9 +51,10 @@ public static class RecommendationsEndpoints
         [FromQuery, Description("The placement: home (default), pdp, cart or another configured slot (lower-case letters, digits, '-', '_').")] string? slot,
         [FromQuery, Description("How many items, 1 to the slot's maximum (50 by default); default 10.")] int? limit,
         [FromQuery, Description("SKU of the product in view (PDP) or the last cart item: its co-purchase neighbours are blended in.")] string? context,
-        [FromQuery, Description("The kind of guestRef: browser_id (default), cdp_guest_ref or ordercloud_user.")] string? guestRefKind,
+        [FromQuery, Description(GuestReference.KindDescription)] string? guestRefKind,
         HttpContext http,
         RecommendationReader reader,
+        IIdentityProviders identities,
         IRecommendationSettingsProvider settings,
         CancellationToken cancellationToken)
     {
@@ -63,7 +65,7 @@ public static class RecommendationsEndpoints
             errors["slot"] = [$"Must be {RecommendationSlots.Rule}."];
         }
 
-        var refKind = ParseGuestRefKind(guestRefKind, errors);
+        var reference = GuestReference.Resolve(identities.Get(tenantId), guestRefKind, guestRef, errors);
         if (context is not null && (string.IsNullOrWhiteSpace(context) || context.Trim().Length > CatalogFieldMapper.MaxSkuLength))
         {
             errors["context"] = [$"Must be a SKU of 1–{CatalogFieldMapper.MaxSkuLength} characters."];
@@ -84,7 +86,7 @@ public static class RecommendationsEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var result = await reader.ReadAsync(new RecommendationReadRequest(tenantId, refKind, guestRef, slotName, take, context?.Trim()), cancellationToken)
+        var result = await reader.ReadAsync(new RecommendationReadRequest(tenantId, reference!.Value.Kind, reference.Value.Value, slotName, take, context?.Trim()), cancellationToken)
             .ConfigureAwait(false);
         if (result.Items is null)
         {
@@ -95,21 +97,5 @@ public static class RecommendationsEndpoints
         }
 
         return TypedResults.Ok(RecommendationsResponse.From(result));
-    }
-
-    private static IdentityKind ParseGuestRefKind(string? value, Dictionary<string, string[]> errors)
-    {
-        switch (value)
-        {
-            case null or "browser_id":
-                return IdentityKind.BrowserId;
-            case "cdp_guest_ref":
-                return IdentityKind.CdpGuestRef;
-            case "ordercloud_user":
-                return IdentityKind.OrdercloudUser;
-            default:
-                errors["guestRefKind"] = ["Must be browser_id, cdp_guest_ref or ordercloud_user."];
-                return IdentityKind.BrowserId;
-        }
     }
 }

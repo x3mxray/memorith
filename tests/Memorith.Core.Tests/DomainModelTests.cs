@@ -48,23 +48,6 @@ public class DomainModelTests
     }
 
     [Fact]
-    public void Email_identities_are_stored_as_normalized_sha256_hashes()
-    {
-        var link = IdentityLink.ForEmail(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "  Shopper@Example.COM ", Now);
-
-        link.Kind.ShouldBe(IdentityKind.EmailSha256);
-        link.Value.ShouldBe("a85e9ca18f34935ab9b0381b25bfad2455444112b0149270fd88e3da172fe196");
-        EmailHash.IsHash(link.Value).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void A_plain_email_cannot_be_stored_as_an_email_identity()
-    {
-        Should.Throw<ArgumentException>(() =>
-            new IdentityLink(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), IdentityKind.EmailSha256, "shopper@example.com", Now));
-    }
-
-    [Fact]
     public void Consent_keeps_the_newest_decision()
     {
         var consent = new Consent(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ConsentPurpose.Profiling, granted: true, "cmp", Now);

@@ -43,6 +43,7 @@ foreach (var scope in ApiScopes.All)
 builder.Services.AddMemorithRateLimiting(builder.Configuration);
 
 builder.Services.AddMemorithConsent(builder.Configuration);
+builder.Services.AddMemorithIdentity(builder.Configuration);
 builder.Services.AddMemorithEvents(builder.Configuration);
 builder.Services.AddMemorithMemoryApi(builder.Configuration);
 

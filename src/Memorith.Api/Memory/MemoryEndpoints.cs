@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Memorith.Api.Authentication;
+using Memorith.Api.Events;
 using Memorith.Core.Access;
 using Memorith.Core.Ai;
 using Memorith.Core.Guests;
@@ -33,7 +34,7 @@ public static class MemoryEndpoints
     public const int MaxTextLength = 1024;
     public const int MaxValueLength = 4096;
 
-    private const string GuestRefKindDescription = "The kind of guestRef: browser_id (default), cdp_guest_ref or ordercloud_user.";
+    private const string GuestRefKindDescription = GuestReference.KindDescription;
 
     public static IServiceCollection AddMemorithMemoryApi(this IServiceCollection services, IConfiguration configuration)
     {
@@ -109,6 +110,7 @@ public static class MemoryEndpoints
         [FromQuery, Description("Page size, 1–100 (default 50).")] int? limit,
         HttpContext http,
         IGuestFinder guests,
+        IIdentityProviders identities,
         MemorithDbContext db,
         MemoryApiTelemetry telemetry,
         CancellationToken cancellationToken)
@@ -119,7 +121,7 @@ public static class MemoryEndpoints
         activity?.SetTag("memorith.tenant_id", tenantId);
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var refKind = ParseGuestRefKind(guestRefKind, errors);
+        var reference = GuestReference.Resolve(identities.Get(tenantId), guestRefKind, guestRef, errors);
         FactStatus? statusFilter = FactStatus.Active;
         if (string.Equals(status, "all", StringComparison.OrdinalIgnoreCase))
         {
@@ -149,7 +151,7 @@ public static class MemoryEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var guest = await FindGuestAsync(guests, tenantId, refKind, guestRef, cancellationToken).ConfigureAwait(false);
+        var guest = await FindGuestAsync(guests, tenantId, reference!.Value, cancellationToken).ConfigureAwait(false);
         if (guest is null)
         {
             telemetry.Record(activity, operation, "guest_not_found");
@@ -187,6 +189,7 @@ public static class MemoryEndpoints
         [FromBody] AddFactRequest request,
         HttpContext http,
         IGuestFinder guests,
+        IIdentityProviders identities,
         IConsentProvider consent,
         IFactWriter writer,
         MemoryApiTelemetry telemetry,
@@ -199,7 +202,7 @@ public static class MemoryEndpoints
         activity?.SetTag("memorith.tenant_id", tenantId);
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var refKind = ParseGuestRefKind(guestRefKind, errors);
+        var reference = GuestReference.Resolve(identities.Get(tenantId), guestRefKind, guestRef, errors);
         var fact = ValidateFact(request, clock.GetUtcNow(), errors);
         if (errors.Count > 0 || fact is null)
         {
@@ -207,7 +210,7 @@ public static class MemoryEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var guest = await FindGuestAsync(guests, tenantId, refKind, guestRef, cancellationToken).ConfigureAwait(false);
+        var guest = await FindGuestAsync(guests, tenantId, reference!.Value, cancellationToken).ConfigureAwait(false);
         if (guest is null)
         {
             telemetry.Record(activity, operation, "guest_not_found");
@@ -215,7 +218,7 @@ public static class MemoryEndpoints
         }
 
         var granted = await consent.IsGrantedAsync(
-            new ConsentQuery(tenantId, refKind, guestRef.Trim(), ConsentPurpose.Personalization, request.Consent?.Personalization),
+            new ConsentQuery(tenantId, reference.Value.Kind, reference.Value.Value, ConsentPurpose.Personalization, request.Consent?.Personalization),
             cancellationToken).ConfigureAwait(false);
         if (!granted)
         {
@@ -264,6 +267,7 @@ public static class MemoryEndpoints
         [FromQuery, Description(GuestRefKindDescription)] string? guestRefKind,
         HttpContext http,
         IGuestFinder guests,
+        IIdentityProviders identities,
         IFactWriter writer,
         MemoryApiTelemetry telemetry,
         CancellationToken cancellationToken)
@@ -275,14 +279,14 @@ public static class MemoryEndpoints
         activity?.SetTag("memorith.fact_id", factId);
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var refKind = ParseGuestRefKind(guestRefKind, errors);
+        var reference = GuestReference.Resolve(identities.Get(tenantId), guestRefKind, guestRef, errors);
         if (errors.Count > 0)
         {
             telemetry.Record(activity, operation, "invalid");
             return TypedResults.ValidationProblem(errors);
         }
 
-        var guest = await FindGuestAsync(guests, tenantId, refKind, guestRef, cancellationToken).ConfigureAwait(false);
+        var guest = await FindGuestAsync(guests, tenantId, reference!.Value, cancellationToken).ConfigureAwait(false);
         if (guest is null)
         {
             telemetry.Record(activity, operation, "guest_not_found");
@@ -316,6 +320,7 @@ public static class MemoryEndpoints
         [FromBody] SearchFactsRequest request,
         HttpContext http,
         IGuestFinder guests,
+        IIdentityProviders identities,
         FactEmbedder embedder,
         FactSearch search,
         MemoryApiTelemetry telemetry,
@@ -327,7 +332,7 @@ public static class MemoryEndpoints
         activity?.SetTag("memorith.tenant_id", tenantId);
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var refKind = ParseGuestRefKind(guestRefKind, errors);
+        var reference = GuestReference.Resolve(identities.Get(tenantId), guestRefKind, guestRef, errors);
         var limit = request?.Limit ?? DefaultSearchLimit;
         var minScore = request?.MinScore;
         if (string.IsNullOrWhiteSpace(request?.Query))
@@ -355,7 +360,7 @@ public static class MemoryEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var guest = await FindGuestAsync(guests, tenantId, refKind, guestRef, cancellationToken).ConfigureAwait(false);
+        var guest = await FindGuestAsync(guests, tenantId, reference!.Value, cancellationToken).ConfigureAwait(false);
         if (guest is null)
         {
             telemetry.Record(activity, operation, "guest_not_found");
@@ -380,9 +385,10 @@ public static class MemoryEndpoints
     }
 
     /// <summary>The active guest behind the reference in the tenant; null when unknown, merged away without a target, or being erased.</summary>
-    private static async Task<GuestResolution?> FindGuestAsync(IGuestFinder guests, Guid tenantId, IdentityKind kind, string guestRef, CancellationToken cancellationToken)
+    private static async Task<GuestResolution?> FindGuestAsync(
+        IGuestFinder guests, Guid tenantId, (IdentityKind Kind, string Value) reference, CancellationToken cancellationToken)
     {
-        var guest = await guests.FindAsync(tenantId, kind, guestRef, cancellationToken).ConfigureAwait(false);
+        var guest = await guests.FindAsync(tenantId, reference.Kind, reference.Value, cancellationToken).ConfigureAwait(false);
         return guest is { Status: GuestStatus.Active } ? guest : null;
     }
 
@@ -462,22 +468,6 @@ public static class MemoryEndpoints
         else if (value.Trim().Length > maxLength)
         {
             errors[field] = [$"At most {maxLength} characters."];
-        }
-    }
-
-    private static IdentityKind ParseGuestRefKind(string? value, Dictionary<string, string[]> errors)
-    {
-        switch (value)
-        {
-            case null or "browser_id":
-                return IdentityKind.BrowserId;
-            case "cdp_guest_ref":
-                return IdentityKind.CdpGuestRef;
-            case "ordercloud_user":
-                return IdentityKind.OrdercloudUser;
-            default:
-                errors["guestRefKind"] = ["Must be browser_id, cdp_guest_ref or ordercloud_user."];
-                return IdentityKind.BrowserId;
         }
     }
 

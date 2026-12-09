@@ -223,7 +223,7 @@ public sealed class AssistantApiTests(AssistantApiFixture fixture) : IClassFixtu
         var (_, client) = await TenantAsync("invalid", ApiScopes.AssistantWrite);
         var before = Model.Requests.Count;
         using var invalid = await client.PostAsJsonAsync(
-            "/v1/assistant/anna@example.com/turns?guestRefKind=email", new { turnId = new string('x', 300), text = " " }, Ct);
+            "/v1/assistant/anna@example.com/turns?guestRefKind=loyaltyCard", new { turnId = new string('x', 300), text = " " }, Ct);
 
         invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await invalid.Content.ReadAsStringAsync(Ct);

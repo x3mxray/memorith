@@ -18,17 +18,12 @@ internal sealed class GuestResolver(MemorithDbContext db) : IGuestResolver
     public async Task<GuestResolution> ResolveAsync(Guid tenantId, IdentityKind kind, string value, DateTimeOffset at, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        if (kind == IdentityKind.EmailSha256 && !EmailHash.IsHash(value))
-        {
-            throw new ArgumentException("Email references must be SHA-256 hashes.", nameof(value));
-        }
-
         if (db.Database.CurrentTransaction is null)
         {
             throw new InvalidOperationException("Guest resolution must run inside the caller's transaction.");
         }
 
-        var kindName = SnakeCaseEnumConverter<IdentityKind>.ToDatabase(kind);
+        var kindName = kind.Name;
         if (await FindAsync(tenantId, kindName, value, cancellationToken).ConfigureAwait(false) is { } existing)
         {
             return existing;

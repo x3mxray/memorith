@@ -13,6 +13,8 @@ namespace Memorith.IntegrationTests.Ingestion;
 
 public class IngestionWorkerTests(PostgresFixture postgres)
 {
+    private static readonly IdentityKind Email = new("email");
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -141,10 +143,10 @@ public class IngestionWorkerTests(PostgresFixture postgres)
         (await ExtractionStatesAsync(host, tenantId, first, second)).ShouldAllBe(s => s == ExtractionState.Pending);
 
         var linked = await host.Probe.WaitForAsync<IdentityLinked>(l => l.GuestId == guestId, "the email link");
-        linked.Kind.ShouldBe(IdentityKind.EmailSha256);
+        linked.Kind.ShouldBe(Email);
         linked.MergedGuestId.ShouldBeNull();
         var links = await host.QueryAsync(tenantId, db => db.IdentityLinks.Where(l => l.GuestId == guestId).Select(l => l.Kind).ToListAsync(Ct));
-        links.ShouldBe([IdentityKind.BrowserId, IdentityKind.EmailSha256], ignoreOrder: true);
+        links.ShouldBe([IdentityKind.BrowserId, Email], ignoreOrder: true);
 
         // Known now: later batches go to extraction at once.
         var third = await host.SendAsync(tenantId, guestId, SignalKind.Chat, text: "and in blue?");
@@ -281,7 +283,7 @@ public class IngestionWorkerTests(PostgresFixture postgres)
         });
         var tenantId = await host.SeedTenantAsync("merge");
         var email = EmailHash.Compute("known@example.com");
-        var known = await host.SeedGuestAsync(tenantId, (IdentityKind.EmailSha256, email));
+        var known = await host.SeedGuestAsync(tenantId, (Email, email));
         var anonymous = await host.SeedGuestAsync(tenantId);
         var now = DateTimeOffset.UtcNow;
 
@@ -294,7 +296,7 @@ public class IngestionWorkerTests(PostgresFixture postgres)
 
         var merged = await host.Probe.WaitForAsync<IdentityLinked>(l => l.MergedGuestId == anonymous, "the merge");
         merged.GuestId.ShouldBe(known);
-        merged.Kind.ShouldBe(IdentityKind.EmailSha256);
+        merged.Kind.ShouldBe(Email);
         var change = await host.Probe.WaitForAsync<MemoryChanged>(m => m.GuestId == known && m.Source == MemoryChangeSource.Merge, "MemoryChanged for the merge");
         change.TenantId.ShouldBe(tenantId);
 
@@ -324,6 +326,31 @@ public class IngestionWorkerTests(PostgresFixture postgres)
         var lateOwner = await host.QueryAsync(tenantId, db => db.Signals.Where(s => s.Id == late.SignalId).Select(s => s.GuestId).SingleAsync(Ct));
         lateOwner.ShouldBe(known);
         (await host.QueryAsync(tenantId, db => db.BehaviourAggregates.AnyAsync(a => a.GuestId == known && a.Key == "sku-2", Ct))).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Any_configured_provider_links_and_merges_guests()
+    {
+        // ADR-0019: the Ingestion Worker knows no provider names; it links whatever identifiers intake stored.
+        await using var host = await IngestionTestHost.StartAsync(postgres);
+        var tenantId = await host.SeedTenantAsync("membership");
+        var membership = new IdentityKind("membershipId");
+        var known = await host.SeedGuestAsync(tenantId, (membership, "SW-1042"));
+        var anonymous = await host.SeedGuestAsync(tenantId);
+        var view = await host.SendAsync(tenantId, anonymous, SignalKind.View, data: new JsonObject { ["productId"] = "bali" });
+        await host.WaitProcessedAsync(tenantId, view);
+
+        var login = await host.SendAsync(tenantId, anonymous, SignalKind.Identity,
+            identifiers: [("membershipId", "SW-1042"), ("email", EmailHash.Compute("anna@example.com"))]);
+
+        var merged = await host.Probe.WaitForAsync<IdentityLinked>(l => l.MergedGuestId == anonymous, "the merge");
+        merged.GuestId.ShouldBe(known);
+        merged.Kind.ShouldBe(membership);
+        await host.WaitProcessedAsync(tenantId, login);
+
+        var links = await host.QueryAsync(tenantId, db => db.IdentityLinks.Where(l => l.GuestId == known).Select(l => l.Kind).ToListAsync(Ct));
+        links.ShouldBe([membership, IdentityKind.BrowserId, IdentityKind.BrowserId, Email], ignoreOrder: true, "its own browser id and the merged one");
+        (await host.QueryAsync(tenantId, db => db.Guests.SingleAsync(g => g.Id == anonymous, Ct))).MergedInto.ShouldBe(known);
     }
 
     private static Task<List<ExtractionState>> ExtractionStatesAsync(IngestionTestHost host, Guid tenantId, params SignalReceived[] signals)

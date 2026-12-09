@@ -7,8 +7,9 @@ namespace Memorith.Core.Intake;
 /// <see cref="IdentityLink"/> on first sight. Joins the caller's open transaction.
 /// </summary>
 /// <remarks>
-/// Only the event's primary reference is resolved here. Linking further identities (an email on an
-/// IDENTITY event) and merging guests belong to the Ingestion Worker (T2.2).
+/// Only the event's primary reference is resolved here. Linking further identities (the identifiers of an
+/// IDENTITY event) and merging guests belong to the Ingestion Worker (T2.2). <c>value</c> is the stored form: a
+/// hashed provider's reference is hashed by the caller (<see cref="IdentityProvider.StoredValue"/>).
 /// </remarks>
 public interface IGuestResolver
 {

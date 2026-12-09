@@ -241,8 +241,10 @@ public sealed class EventsApiTests(EventsApiFixture fixture, PostgresFixture pos
         }
 
         var hash = EmailHash.Compute("jane.doe@example.com");
-        var identity = JsonDocument.Parse(payloads.Single(p => p.Contains("emailSha256", StringComparison.Ordinal))).RootElement;
-        identity.GetProperty("emailSha256").GetString().ShouldBe(hash);
+        var identity = JsonDocument.Parse(payloads.Single(p => p.Contains("identifiers", StringComparison.Ordinal))).RootElement;
+        var identifier = identity.GetProperty("identifiers").EnumerateArray().ShouldHaveSingleItem();
+        identifier.GetProperty("provider").GetString().ShouldBe("email");
+        identifier.GetProperty("id").GetString().ShouldBe(hash);
         identity.GetProperty("data").GetProperty("customerEmailSha256").GetString().ShouldBe(hash);
         payloads.ShouldContain(p => p.Contains("Mail me at [email] please", StringComparison.Ordinal));
     }

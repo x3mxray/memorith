@@ -201,7 +201,7 @@ public sealed class RecommendationsApiTests(RecommendationsApiFixture fixture) :
     public async Task Invalid_parameters_are_400()
     {
         var (_, client) = await TenantAsync("invalid");
-        foreach (var query in new[] { "limit=0", "limit=51", "slot=Bad%20Slot", "guestRefKind=email", "context=%20" })
+        foreach (var query in new[] { "limit=0", "limit=51", "slot=Bad%20Slot", "guestRefKind=loyaltyCard", "context=%20" })
         {
             using var response = await client.GetAsync($"/v1/recommendations/b-1?{query}", Ct);
             response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, query);

@@ -78,14 +78,14 @@ public class TenantFilterTests(PostgresFixture postgres)
         await using var scope = PostgresFixture.CreateScope(services, tenantId);
         var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
         db.IdentityLinks.Add(new IdentityLink(Guid.CreateVersion7(), tenantId, guestId, IdentityKind.CdpGuestRef, "cdp-123", TestData.Now));
-        db.IdentityLinks.Add(IdentityLink.ForEmail(Guid.CreateVersion7(), tenantId, guestId, " Shopper@Example.com ", TestData.Now));
+        db.IdentityLinks.Add(new IdentityLink(Guid.CreateVersion7(), tenantId, guestId, new IdentityKind("email"), EmailHash.Compute(" Shopper@Example.com "), TestData.Now));
         db.Consents.Add(new Consent(Guid.CreateVersion7(), tenantId, guestId, ConsentPurpose.Personalization, granted: true, "cmp", TestData.Now));
         await db.SaveChangesAsync(Ct);
 
         var kinds = await db.Database
             .SqlQuery<string>($"SELECT kind || ':' || value AS \"Value\" FROM identity_link ORDER BY kind")
             .ToListAsync(Ct);
-        kinds.ShouldBe(["cdp_guest_ref:cdp-123", "email_sha256:" + EmailHash.Compute("shopper@example.com")]);
+        kinds.ShouldBe(["cdp_guest_ref:cdp-123", "email:" + EmailHash.Compute("shopper@example.com")]);
 
         var status = await db.Database.SqlQuery<string>($"SELECT status AS \"Value\" FROM guest").SingleAsync(Ct);
         status.ShouldBe("active");

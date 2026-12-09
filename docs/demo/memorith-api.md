@@ -16,7 +16,7 @@ Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). L
   - 403: missing scope;
   - 429: rate limited;
   - 400: invalid body (the whole batch is rejected).
-- **Guest reference:** `guestRef` plus `guestRefKind`, which is `browser_id` (the default), `cdp_guest_ref` or `ordercloud_user`. Skywings uses the **Cloud SDK browser id**: in the browser `getBrowserId()` from `@sitecore-cloudsdk/core/browser` (Cloud SDK 0.5.8; it returns an empty string until the SDK has created its cookie), on the server the cookie `sc_<Live context id>`. Read it when sending, never cache it: on a first visit the personalize middleware can replace the id that Cloud SDK created, so a first view may land on another id. A `guestRef` that looks like an email address is rejected.
+- **Guest reference:** `guestRef` plus `guestRefKind`, which is `browser_id` (the default), `cdp_guest_ref`, or one of the tenant's identity providers: for the Skywings tenant `email` or `membershipId` (configured in Memorith, not fixed in code). Skywings uses the **Cloud SDK browser id**: in the browser `getBrowserId()` from `@sitecore-cloudsdk/core/browser` (Cloud SDK 0.5.8; it returns an empty string until the SDK has created its cookie), on the server the cookie `sc_<Live context id>`. Read it when sending, never cache it: on a first visit the personalize middleware can replace the id that Cloud SDK created, so a first view may land on another id. A `guestRef` that looks like an email address is rejected, except with `guestRefKind=email` (Memorith hashes it before the lookup).
 - **Item ids:** Memorith's catalog ids are Sitecore item ids as **lower-case GUIDs with dashes** (the Content SDK's route item id), for example the Maldives page `511d9bea-3d93-5cfa-96f3-f466018eb425`. Send the same form in `data.sku` and `context`.
 
 ## ✅ `POST /v1/events`: forward behaviour and chat text
@@ -31,7 +31,11 @@ Send one event or an array of them (at most 100 per request, 1 MB in total). Sco
   "occurredAt": "2026-12-09T10:00:00Z",
   "sessionId": "optional",
   "text": "required for CHAT and REVIEW",
-  "email": "only on IDENTITY; Memorith stores just its SHA-256",
+  "identifiers": [                    // usually on IDENTITY (the demo login): Cloud SDK's identifiers shape
+    { "provider": "email", "id": "anna@example.com" },   // stored only as its SHA-256
+    { "provider": "membershipId", "id": "SW-1042" }
+  ],
+  "email": "shorthand for { provider: email, id }",
   "data": { "sku": "<destination or hotel option item id>", "category": "Beach" },
   "consent": { "personalization": true }
 }
@@ -39,6 +43,7 @@ Send one event or an array of them (at most 100 per request, 1 MB in total). Sco
 
 - **The viewed item:** VIEW events carry the item's Sitecore id in `data.sku` (or `data.productId`), the same id Memorith's catalog uses (Experience Edge source, T4d.3). That id is what links behaviour to the item.
 - **Event kinds** are strings, matched ignoring case. The travel pack also accepts `BOOKING` and `ORDER_CHECKOUT` (→ ORDER) and `CONFIRM` (→ CHECKOUT). Any other kind rejects the request.
+- **Identities:** `identifiers` link the visitor to Skywings' identity providers, `email` and `membershipId` (the same names as the SitecoreAI identity rules). An identity that another guest already holds merges the two guests: a login on a second device brings that device's visitor into the known guest. An unknown provider rejects the request.
 - **Consent:** without `consent.personalization: true`, the event is dropped (until a real consent source exists).
 - **Response:** 202, with one outcome per event: `accepted`, `duplicate` or `dropped` (`no_consent`, `guest_erased`).
 - **Chat turns** don't need this endpoint: the assistant endpoint below stores them.

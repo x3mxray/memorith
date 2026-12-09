@@ -38,16 +38,16 @@ internal sealed class EventIntake(
 
     /// <param name="tenantId">The caller's tenant.</param>
     /// <param name="events">The validated events.</param>
-    /// <param name="kinds">Each event's signal kind, resolved by <see cref="EventKinds.Resolve"/> (aliases applied).</param>
+    /// <param name="resolved">Each event resolved by <see cref="EventValidator.Validate"/>: kind, guest reference and identities.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     public async Task<EventsAcceptedResponse> IngestAsync(
-        Guid tenantId, IReadOnlyList<EventRequest> events, IReadOnlyList<SignalKind> kinds, CancellationToken cancellationToken)
+        Guid tenantId, IReadOnlyList<EventRequest> events, IReadOnlyList<ResolvedEvent> resolved, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(events);
-        ArgumentNullException.ThrowIfNull(kinds);
-        if (kinds.Count != events.Count)
+        ArgumentNullException.ThrowIfNull(resolved);
+        if (resolved.Count != events.Count)
         {
-            throw new ArgumentException("One kind per event is needed.", nameof(kinds));
+            throw new ArgumentException("One resolved entry per event is needed.", nameof(resolved));
         }
 
         using var activity = EventsTelemetry.ActivitySource.StartActivity("events.ingest");
@@ -57,16 +57,17 @@ internal sealed class EventIntake(
 
         var receivedAt = clock.GetUtcNow();
         var results = new EventResult?[events.Count];
-        var admitted = new List<(int Index, EventRequest Event, SignalKind Kind)>(events.Count);
+        var admitted = new List<(int Index, EventRequest Event, ResolvedEvent Resolved)>(events.Count);
         for (var i = 0; i < events.Count; i++)
         {
             var e = events[i];
+            var r = resolved[i];
             var granted = await consent.IsGrantedAsync(
-                new ConsentQuery(tenantId, EventRequest.ToIdentityKind(e.GuestRefKind), e.GuestRef!, ConsentPurpose.Personalization, e.Consent?.Personalization),
+                new ConsentQuery(tenantId, r.GuestRefKind, r.GuestRef, ConsentPurpose.Personalization, e.Consent?.Personalization),
                 cancellationToken).ConfigureAwait(false);
             if (granted)
             {
-                admitted.Add((i, e, kinds[i]));
+                admitted.Add((i, e, r));
             }
             else
             {
@@ -91,7 +92,7 @@ internal sealed class EventIntake(
         var final = results.Select(r => r!).ToList();
         for (var i = 0; i < final.Count; i++)
         {
-            telemetry.Record(kinds[i], final[i].Outcome, final[i].Reason);
+            telemetry.Record(resolved[i].Kind, final[i].Outcome, final[i].Reason);
         }
 
         var response = new EventsAcceptedResponse(
@@ -107,7 +108,7 @@ internal sealed class EventIntake(
 
     private async Task<List<(int Index, EventResult Result)>> StoreAsync(
         Guid tenantId,
-        List<(int Index, EventRequest Event, SignalKind Kind)> admitted,
+        List<(int Index, EventRequest Event, ResolvedEvent Resolved)> admitted,
         DateTimeOffset receivedAt,
         CancellationToken cancellationToken)
     {
@@ -124,10 +125,10 @@ internal sealed class EventIntake(
 
         var results = new List<(int, EventResult)>(admitted.Count);
         var resolved = new Dictionary<(IdentityKind, string), GuestResolution>();
-        foreach (var (index, e, kind) in admitted)
+        foreach (var (index, e, r) in admitted)
         {
-            var refKind = EventRequest.ToIdentityKind(e.GuestRefKind);
-            var guestRef = e.GuestRef!.Trim();
+            var refKind = r.GuestRefKind;
+            var guestRef = r.GuestRef;
             if (!resolved.TryGetValue((refKind, guestRef), out var guest))
             {
                 guest = await guests.ResolveAsync(tenantId, refKind, guestRef, receivedAt, cancellationToken).ConfigureAwait(false);
@@ -144,10 +145,10 @@ internal sealed class EventIntake(
                 Guid.CreateVersion7(receivedAt),
                 tenantId,
                 guest.GuestId,
-                kind,
+                r.Kind,
                 e.EventId!,
                 Source,
-                BuildPayload(e),
+                BuildPayload(e, r),
                 e.OccurredAt?.ToUniversalTime() ?? receivedAt,
                 receivedAt);
 
@@ -169,11 +170,15 @@ internal sealed class EventIntake(
     }
 
     /// <summary>
-    /// The stored <c>signal.payload</c>: <c>{"data":{...},"text":"...","sessionId":"...","emailSha256":"..."}</c>
-    /// (absent members omitted). No plain email address is ever stored.
+    /// The stored <c>signal.payload</c>:
+    /// <c>{"data":{...},"text":"...","sessionId":"...","identifiers":[{"provider":"...","id":"..."}]}</c> (absent members
+    /// omitted). The identifiers are in their stored form (hashed for a hashed provider), so no plain email address
+    /// is ever stored.
     /// </summary>
-    internal static string BuildPayload(EventRequest e)
+    internal static string BuildPayload(EventRequest e, ResolvedEvent resolved)
     {
+        ArgumentNullException.ThrowIfNull(e);
+        ArgumentNullException.ThrowIfNull(resolved);
         var payload = new JsonObject();
         if (e.Data is { } data)
         {
@@ -192,9 +197,10 @@ internal sealed class EventIntake(
             payload["sessionId"] = e.SessionId;
         }
 
-        if (!string.IsNullOrWhiteSpace(e.Email))
+        if (resolved.Identities.Count > 0)
         {
-            payload["emailSha256"] = EmailHash.Compute(e.Email);
+            payload["identifiers"] = new JsonArray([.. resolved.Identities.Select(i =>
+                (JsonNode)new JsonObject { ["provider"] = i.Kind.Name, ["id"] = i.Value })]);
         }
 
         return payload.ToJsonString();

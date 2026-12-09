@@ -3,22 +3,21 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Memorith.Core.Guests;
+using Memorith.Core.Signals;
 
 namespace Memorith.Api.Events;
 
-/// <summary>The kind of identifier in <see cref="EventRequest.GuestRef"/>.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<GuestRefKind>))]
-public enum GuestRefKind
+/// <summary>
+/// One identity of the visitor, in the shape of the Cloud SDK IDENTITY event's <c>identifiers</c>: the provider is
+/// one the tenant configures (<c>Identity:Providers</c>, ADR-0019), such as <c>email</c> or <c>membershipId</c>.
+/// </summary>
+public sealed record EventIdentifier
 {
-    /// <summary>Sitecore Cloud SDK browser id (the default).</summary>
-    [JsonStringEnumMemberName("browser_id")]
-    BrowserId,
+    /// <summary>The identity provider's name.</summary>
+    public string? Provider { get; init; }
 
-    [JsonStringEnumMemberName("cdp_guest_ref")]
-    CdpGuestRef,
-
-    [JsonStringEnumMemberName("ordercloud_user")]
-    OrdercloudUser,
+    /// <summary>The visitor's id with that provider. A hashed provider's id (email) is stored only as its SHA-256.</summary>
+    public string? Id { get; init; }
 }
 
 /// <summary>Consent state the caller read from its consent management platform.</summary>
@@ -45,8 +44,11 @@ public sealed record EventRequest
     /// <summary>The shopper: by default the Cloud SDK browser id. Never an email address (use <see cref="Email"/>).</summary>
     public string? GuestRef { get; init; }
 
-    /// <summary>The kind of <see cref="GuestRef"/>; default <c>browser_id</c>.</summary>
-    public GuestRefKind? GuestRefKind { get; init; }
+    /// <summary>
+    /// The kind of <see cref="GuestRef"/>: <c>browser_id</c> (default), <c>cdp_guest_ref</c>, or one of the tenant's
+    /// identity providers.
+    /// </summary>
+    public string? GuestRefKind { get; init; }
 
     /// <summary>When the event happened (default: when it was received). At most 5 minutes in the future.</summary>
     public DateTimeOffset? OccurredAt { get; init; }
@@ -57,23 +59,32 @@ public sealed record EventRequest
     /// <summary>Free text: the chat message or review. Required for CHAT and REVIEW (and aliases of them). Email addresses in it are redacted.</summary>
     public string? Text { get; init; }
 
-    /// <summary>The shopper's email, e.g. on IDENTITY. Only its SHA-256 hash is stored.</summary>
+    /// <summary>The shopper's email, e.g. on IDENTITY: shorthand for the identifier <c>{ provider: "email", id }</c>. Only its SHA-256 hash is stored.</summary>
     public string? Email { get; init; }
+
+    /// <summary>
+    /// The visitor's identities, usually on IDENTITY (a login): each links the guest to a configured identity
+    /// provider, and an identity another guest already holds merges the two guests.
+    /// </summary>
+    public IReadOnlyList<EventIdentifier>? Identifiers { get; init; }
 
     /// <summary>Event details (product id, query, order lines, ...). Email addresses in it are hashed or redacted.</summary>
     [Description("Event details as a JSON object, e.g. {\"productId\":\"sku-1\"}.")]
     public JsonObject? Data { get; init; }
 
     public EventConsent? Consent { get; init; }
-
-    internal static IdentityKind ToIdentityKind(GuestRefKind? kind) => kind switch
-    {
-        null or Events.GuestRefKind.BrowserId => IdentityKind.BrowserId,
-        Events.GuestRefKind.CdpGuestRef => IdentityKind.CdpGuestRef,
-        Events.GuestRefKind.OrdercloudUser => IdentityKind.OrdercloudUser,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown guest reference kind."),
-    };
 }
+
+/// <summary>An event after validation: its signal kind, guest reference and identities, resolved for the tenant.</summary>
+/// <param name="Kind">The signal kind (pack aliases applied).</param>
+/// <param name="GuestRefKind">The kind of the guest reference.</param>
+/// <param name="GuestRef">The guest reference in its stored form (hashed for a hashed provider).</param>
+/// <param name="Identities">The identities the event carries, in their stored form.</param>
+internal sealed record ResolvedEvent(
+    SignalKind Kind,
+    IdentityKind GuestRefKind,
+    string GuestRef,
+    IReadOnlyList<(IdentityKind Kind, string Value)> Identities);
 
 /// <summary>
 /// The body of <c>POST /v1/events</c>: one event object, or an array of events.

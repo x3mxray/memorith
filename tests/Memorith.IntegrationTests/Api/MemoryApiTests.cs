@@ -128,7 +128,7 @@ public sealed class MemoryApiTests(MemoryApiFixture fixture) : IClassFixture<Mem
         page2.Items.ShouldHaveSingleItem().Id.ShouldBe(size.Id);
         page2.NextOffset.ShouldBeNull();
 
-        using var invalid = await client.GetAsync("/v1/guests/browser-1/facts?status=bogus&limit=1000&guestRefKind=email", Ct);
+        using var invalid = await client.GetAsync("/v1/guests/browser-1/facts?status=bogus&limit=1000&guestRefKind=loyaltyCard", Ct);
         invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await invalid.Content.ReadAsStringAsync(Ct);
         problem.ShouldContain("status");
@@ -389,7 +389,7 @@ public sealed class MemoryApiTests(MemoryApiFixture fixture) : IClassFixture<Mem
         return await Host.AddKeyAsync(tenant, scopes, DateTimeOffset.UtcNow);
     }
 
-    private async Task<Guid> SeedGuestAsync(Guid tenantId, string reference, IdentityKind kind = IdentityKind.BrowserId)
+    private async Task<Guid> SeedGuestAsync(Guid tenantId, string reference, IdentityKind kind = default)
     {
         var now = DateTimeOffset.UtcNow;
         var guest = new Guest(Guid.CreateVersion7(), tenantId, now);

@@ -177,7 +177,8 @@ internal sealed class IngestionTestHost : IAsyncDisposable
 
     /// <summary>
     /// Stores a signal and publishes <see cref="SignalReceived"/> in one transaction, as intake does. The payload
-    /// has intake's shape: <c>{"data":...,"text":...,"sessionId":...,"emailSha256":...}</c>.
+    /// has intake's shape: <c>{"data":...,"text":...,"sessionId":...,"identifiers":[{"provider","id"}]}</c>, ids in their
+    /// stored form; <paramref name="emailSha256"/> is shorthand for the identifier of provider <c>email</c>.
     /// </summary>
     public async Task<SignalReceived> SendAsync(
         Guid tenantId,
@@ -187,7 +188,8 @@ internal sealed class IngestionTestHost : IAsyncDisposable
         string? text = null,
         JsonObject? data = null,
         string? emailSha256 = null,
-        string? sessionId = null)
+        string? sessionId = null,
+        IReadOnlyList<(string Provider, string Id)>? identifiers = null)
     {
         var payload = new JsonObject();
         if (data is not null)
@@ -205,9 +207,15 @@ internal sealed class IngestionTestHost : IAsyncDisposable
             payload["sessionId"] = sessionId;
         }
 
+        var all = (identifiers ?? []).ToList();
         if (emailSha256 is not null)
         {
-            payload["emailSha256"] = emailSha256;
+            all.Insert(0, ("email", emailSha256));
+        }
+
+        if (all.Count > 0)
+        {
+            payload["identifiers"] = new JsonArray([.. all.Select(i => (JsonNode)new JsonObject { ["provider"] = i.Provider, ["id"] = i.Id })]);
         }
 
         var now = DateTimeOffset.UtcNow;

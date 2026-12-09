@@ -305,7 +305,7 @@ public sealed partial class IngestionProcessor(
             if (existing is null)
             {
                 var linkId = Guid.CreateVersion7(at);
-                var kindName = SnakeCaseEnumConverter<IdentityKind>.ToDatabase(kind);
+                var kindName = kind.Name;
                 var claimed = await db.Database.ExecuteSqlAsync(
                     $"""
                     INSERT INTO identity_link (id, tenant_id, guest_id, kind, value, created_at)
@@ -524,11 +524,13 @@ public sealed partial class IngestionProcessor(
         return !await IsKnownAsync(db, guestId, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>A guest is known once it has an email or OrderCloud user identity.</summary>
-    private static Task<bool> IsKnownAsync(MemorithDbContext db, Guid guestId, CancellationToken cancellationToken) =>
-        db.IdentityLinks.AnyAsync(
-            l => l.GuestId == guestId && (l.Kind == IdentityKind.EmailSha256 || l.Kind == IdentityKind.OrdercloudUser),
-            cancellationToken);
+    /// <summary>A guest is known once it has an identity from a configured provider (anything but the anonymous built-in kinds).</summary>
+    private static Task<bool> IsKnownAsync(MemorithDbContext db, Guid guestId, CancellationToken cancellationToken)
+    {
+        var browserId = IdentityKind.BrowserId;
+        var cdpGuestRef = IdentityKind.CdpGuestRef;
+        return db.IdentityLinks.AnyAsync(l => l.GuestId == guestId && l.Kind != browserId && l.Kind != cdpGuestRef, cancellationToken);
+    }
 
     /// <summary>Releases the guest's parked batches to extraction: their signals go back to <c>pending</c>.</summary>
     private async Task ReleaseParkedAsync(

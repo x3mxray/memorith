@@ -5,6 +5,7 @@ using Memorith.Api.Events;
 using Memorith.Api.RateLimiting;
 using Memorith.Core.Access;
 using Memorith.Core.Ai;
+using Memorith.Core.Guests;
 using Memorith.Core.Intake;
 using Memorith.Core.Memory;
 using Memorith.Core.Signals;
@@ -40,7 +41,7 @@ public static class AssistantEndpoints
     internal const string ReasonAiUnavailable = "ai_unavailable";
     internal const string ReasonInvalidOutput = "invalid_output";
 
-    private const string GuestRefKindDescription = "The kind of guestRef: browser_id (default), cdp_guest_ref or ordercloud_user.";
+    private const string GuestRefKindDescription = GuestReference.KindDescription;
 
     public static IServiceCollection AddMemorithAssistant(this IServiceCollection services, IConfiguration configuration)
     {
@@ -90,6 +91,7 @@ public static class AssistantEndpoints
         EventIntake intake,
         IGuestFinder guests,
         IVerticalPackProvider packs,
+        IIdentityProviders identities,
         AssistantResponder responder,
         MemorithDbContext db,
         IOptions<AssistantOptions> options,
@@ -103,7 +105,7 @@ public static class AssistantEndpoints
         activity?.SetTag("memorith.tenant_id", tenantId);
 
         var settings = options.Value;
-        var errors = Validate(guestRef, guestRefKind, request, settings, out var refKind);
+        var errors = Validate(identities.Get(tenantId), guestRef, guestRefKind, request, settings, out var reference);
         if (errors.Count > 0)
         {
             telemetry.Record(activity, "invalid");
@@ -117,14 +119,15 @@ public static class AssistantEndpoints
             EventId = EventIdPrefix + turnId,
             Kind = EventKinds.Name(SignalKind.Chat),
             GuestRef = guestRef,
-            GuestRefKind = refKind,
+            GuestRefKind = reference.Kind.Name,
             SessionId = string.IsNullOrWhiteSpace(request.SessionId) ? null : request.SessionId.Trim(),
             Text = text,
             Consent = request.Consent,
         };
 
         // The same intake as POST /v1/events: consent first, then the guest and the signal in one transaction.
-        var intakeResult = (await intake.IngestAsync(tenantId, [chat], [SignalKind.Chat], cancellationToken).ConfigureAwait(false)).Results[0];
+        var resolved = new ResolvedEvent(SignalKind.Chat, reference.Kind, reference.Value, []);
+        var intakeResult = (await intake.IngestAsync(tenantId, [chat], [resolved], cancellationToken).ConfigureAwait(false)).Results[0];
         switch (intakeResult.Outcome)
         {
             case EventOutcome.Duplicate:
@@ -136,7 +139,7 @@ public static class AssistantEndpoints
         }
 
         // Stored. From here on the visitor always gets a reply: the model's, or the fixed fallback.
-        var guest = await guests.FindAsync(tenantId, EventRequest.ToIdentityKind(refKind), guestRef.Trim(), cancellationToken).ConfigureAwait(false);
+        var guest = await guests.FindAsync(tenantId, reference.Kind, reference.Value, cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         var facts = guest is null || settings.MaxFacts == 0
             ? []
@@ -187,37 +190,15 @@ public static class AssistantEndpoints
     }
 
     private static Dictionary<string, string[]> Validate(
-        string guestRef, string? guestRefKind, AssistantTurnRequest? request, AssistantOptions settings, out GuestRefKind refKind)
+        IdentityProviderSet providers,
+        string guestRef,
+        string? guestRefKind,
+        AssistantTurnRequest? request,
+        AssistantOptions settings,
+        out (IdentityKind Kind, string Value) reference)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        refKind = GuestRefKind.BrowserId;
-        switch (guestRefKind)
-        {
-            case null or "browser_id":
-                break;
-            case "cdp_guest_ref":
-                refKind = GuestRefKind.CdpGuestRef;
-                break;
-            case "ordercloud_user":
-                refKind = GuestRefKind.OrdercloudUser;
-                break;
-            default:
-                errors["guestRefKind"] = ["Must be browser_id, cdp_guest_ref or ordercloud_user."];
-                break;
-        }
-
-        if (string.IsNullOrWhiteSpace(guestRef))
-        {
-            errors["guestRef"] = ["Required."];
-        }
-        else if (guestRef.Length > EventValidator.MaxGuestRefLength)
-        {
-            errors["guestRef"] = [$"At most {EventValidator.MaxGuestRefLength} characters."];
-        }
-        else if (!string.Equals(EmailScrubber.RedactText(guestRef), guestRef, StringComparison.Ordinal))
-        {
-            errors["guestRef"] = ["Must not be an email address."];
-        }
+        reference = GuestReference.Resolve(providers, guestRefKind, guestRef, errors) ?? (IdentityKind.BrowserId, string.Empty);
 
         if (request is null)
         {

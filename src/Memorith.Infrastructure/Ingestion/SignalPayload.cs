@@ -6,7 +6,9 @@ namespace Memorith.Infrastructure.Ingestion;
 
 /// <summary>
 /// What the Ingestion Worker reads from a stored <c>signal.payload</c>
-/// (<c>{"data":{...},"text":"...","sessionId":"...","emailSha256":"..."}</c>, architecture §6.3). Only
+/// (<c>{"data":{...},"text":"...","sessionId":"...","identifiers":[{"provider":"...","id":"..."}]}</c>,
+/// architecture §6.3). Intake already named and hashed the identifiers (ADR-0019), so no configuration is needed
+/// here. Only
 /// structured fields are read here; <c>text</c> is never parsed and never leaves the database for an LLM
 /// from this worker.
 /// </summary>
@@ -17,10 +19,11 @@ internal sealed record SignalPayload(
     IReadOnlyList<string> Brands,
     IReadOnlyList<string> Categories)
 {
-    /// <summary>Data member carrying the OrderCloud user id (e.g. on IDENTITY or ORDER).</summary>
-    public const string OrderCloudUserMember = "ordercloudUserId";
+    /// <summary>Payload member with the event's identities: <c>[{"provider","id"}]</c>, ids in their stored form.</summary>
+    public const string IdentifiersMember = "identifiers";
 
     private const int MaxItems = 100;
+    private const int MaxIdentifiers = 20;
 
     public static SignalPayload Parse(string payload)
     {
@@ -32,18 +35,25 @@ internal sealed record SignalPayload(
         var categories = new List<string>();
 
         var sessionId = String(root, "sessionId");
-        if (String(root, "emailSha256") is { } email && EmailHash.IsHash(email))
+        if (Array(root, IdentifiersMember) is { } identifiers)
         {
-            identities.Add((IdentityKind.EmailSha256, email));
+            foreach (var identifier in identifiers.EnumerateArray().Take(MaxIdentifiers))
+            {
+                if (identifier.ValueKind == JsonValueKind.Object
+                    && String(identifier, "provider") is { } provider && IdentityKind.IsValidName(provider)
+                    && String(identifier, "id") is { } id)
+                {
+                    var kind = new IdentityKind(provider);
+                    if (!kind.IsBuiltIn && !identities.Contains((kind, id)))
+                    {
+                        identities.Add((kind, id));
+                    }
+                }
+            }
         }
 
         if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
         {
-            if (String(data, OrderCloudUserMember) is { } user)
-            {
-                identities.Add((IdentityKind.OrdercloudUser, user));
-            }
-
             // An order or cart lists its lines; a view or add names one product.
             var lines = Array(data, "items") ?? Array(data, "lines") ?? Array(data, "products");
             if (lines is { } list)

@@ -40,7 +40,8 @@ internal sealed class IdentityLinkConfiguration : IEntityTypeConfiguration<Ident
         builder.ToTable("identity_link");
         builder.HasKey(l => l.Id);
         builder.Property(l => l.Id).ValueGeneratedNever();
-        builder.Property(l => l.Kind).HasConversion(new SnakeCaseEnumConverter<IdentityKind>()).HasMaxLength(32);
+        // A built-in kind or a configured identity provider's name (ADR-0019).
+        builder.Property(l => l.Kind).HasConversion(k => k.Name, v => new IdentityKind(v)).HasMaxLength(IdentityKind.MaxLength);
         builder.Property(l => l.Value).HasMaxLength(512);
 
         builder.HasOne<Tenant>().WithMany().HasForeignKey(l => l.TenantId).OnDelete(DeleteBehavior.Restrict);

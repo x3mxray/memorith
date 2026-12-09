@@ -1,7 +1,9 @@
 using System.Globalization;
-using Memorith.Core.Intake;
+using System.Text.Json.Nodes;
+using Memorith.Core.Guests;
 using Memorith.Core.Signals;
 using Memorith.Core.Verticals;
+using Memorith.Infrastructure.Intake;
 
 namespace Memorith.Api.Events;
 
@@ -9,20 +11,24 @@ namespace Memorith.Api.Events;
 internal static class EventValidator
 {
     public const int MaxEventIdLength = 256;
-    public const int MaxGuestRefLength = 512;
+    public const int MaxGuestRefLength = GuestReference.MaxLength;
+    public const int MaxIdentifiers = 20;
     public const int MaxSessionIdLength = 128;
     public const int MaxTextLength = 16_000;
     public static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Validates <paramref name="batch"/> and resolves each event's kind with the tenant's <paramref name="pack"/>
-    /// (<see cref="EventKinds.Resolve"/>); <paramref name="kinds"/> has one entry per event when there are no errors.
+    /// Validates <paramref name="batch"/> and resolves each event for the tenant: its kind with the tenant's
+    /// <paramref name="pack"/> (<see cref="EventKinds.Resolve"/>), its guest reference and identities with the tenant's
+    /// identity <paramref name="providers"/> (ADR-0019). <paramref name="resolved"/> has one entry per event when there
+    /// are no errors.
     /// </summary>
     public static Dictionary<string, string[]> Validate(
-        EventBatch? batch, int maxBatchSize, DateTimeOffset now, VerticalPack pack, out IReadOnlyList<SignalKind> kinds)
+        EventBatch? batch, int maxBatchSize, DateTimeOffset now, VerticalPack pack, IdentityProviderSet providers, out IReadOnlyList<ResolvedEvent> resolved)
     {
         ArgumentNullException.ThrowIfNull(pack);
-        kinds = [];
+        ArgumentNullException.ThrowIfNull(providers);
+        resolved = [];
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (batch is null || batch.Events.Count == 0)
         {
@@ -36,7 +42,7 @@ internal static class EventValidator
             return errors;
         }
 
-        var resolved = new SignalKind[batch.Events.Count];
+        var results = new ResolvedEvent[batch.Events.Count];
         for (var i = 0; i < batch.Events.Count; i++)
         {
             var e = batch.Events[i];
@@ -60,7 +66,6 @@ internal static class EventValidator
             else if (EventKinds.Resolve(e.Kind, pack) is { } known)
             {
                 kind = known;
-                resolved[i] = known;
             }
             else
             {
@@ -68,18 +73,14 @@ internal static class EventValidator
                 Add("kind", $"Unknown kind '{Shorten(e.Kind)}'; expected {string.Join(", ", EventKinds.BuiltInNames)}{aliases}.");
             }
 
-            if (string.IsNullOrWhiteSpace(e.GuestRef))
+            var refErrors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var guestRef = GuestReference.Resolve(providers, e.GuestRefKind, e.GuestRef, refErrors);
+            foreach (var (field, messages) in refErrors)
             {
-                Add("guestRef", "Required.");
+                errors[$"{at}.{field}"] = messages;
             }
-            else if (e.GuestRef.Length > MaxGuestRefLength)
-            {
-                Add("guestRef", $"At most {MaxGuestRefLength} characters.");
-            }
-            else if (!string.Equals(EmailScrubber.RedactText(e.GuestRef), e.GuestRef, StringComparison.Ordinal))
-            {
-                Add("guestRef", "Must not be an email address; send the email in 'email' instead (only its hash is stored).");
-            }
+
+            var identities = Identities(e, providers, Add);
 
             if (kind is { } k && EventKinds.IsText(k) && string.IsNullOrWhiteSpace(e.Text))
             {
@@ -95,23 +96,124 @@ internal static class EventValidator
                 Add("sessionId", $"At most {MaxSessionIdLength} characters.");
             }
 
-            if (e.Email is { } email && (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal)))
-            {
-                Add("email", "Not an email address.");
-            }
-
             if (e.OccurredAt is { } occurredAt && occurredAt > now + MaxClockSkew)
             {
                 Add("occurredAt", "Must not be in the future.");
+            }
+
+            if (kind is { } signalKind && guestRef is { } reference)
+            {
+                results[i] = new ResolvedEvent(signalKind, reference.Kind, reference.Value, identities);
             }
         }
 
         if (errors.Count == 0)
         {
-            kinds = resolved;
+            resolved = results;
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// The event's identities in their stored form: <c>identifiers</c>, the <c>email</c> shorthand and any provider's
+    /// <c>DataMember</c> in <c>data</c>, without repeats.
+    /// </summary>
+    private static List<(IdentityKind Kind, string Value)> Identities(EventRequest e, IdentityProviderSet providers, Action<string, string> add)
+    {
+        var identities = new List<(IdentityKind, string)>();
+        void Take(IdentityProvider provider, string id)
+        {
+            var stored = provider.StoredValue(id);
+            if (!identities.Contains((provider.Kind, stored)))
+            {
+                identities.Add((provider.Kind, stored));
+            }
+        }
+
+        if (e.Identifiers is { } identifiers)
+        {
+            if (identifiers.Count > MaxIdentifiers)
+            {
+                add("identifiers", $"At most {MaxIdentifiers} identifiers.");
+                return identities;
+            }
+
+            for (var j = 0; j < identifiers.Count; j++)
+            {
+                var field = string.Create(CultureInfo.InvariantCulture, $"identifiers[{j}]");
+                if (CheckIdentifier(identifiers[j]?.Provider, identifiers[j]?.Id, providers, field, add) is { } provider)
+                {
+                    Take(provider, identifiers[j]!.Id!);
+                }
+            }
+        }
+
+        if (e.Email is { } email)
+        {
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal))
+            {
+                add("email", "Not an email address.");
+            }
+            else if (!providers.TryGetProvider(IdentityOptions.EmailProvider, out var emailProvider))
+            {
+                add("email", $"This tenant has no '{IdentityOptions.EmailProvider}' identity provider.");
+            }
+            else
+            {
+                Take(emailProvider, email);
+            }
+        }
+
+        if (e.Data is { } data)
+        {
+            foreach (var provider in providers.Providers.Where(p => p.DataMember is not null))
+            {
+                if (data[provider.DataMember!] is JsonValue value && value.TryGetValue<string>(out var id) && !string.IsNullOrWhiteSpace(id)
+                    && CheckIdentifier(provider.Kind.Name, id, providers, $"data.{provider.DataMember}", add) is not null)
+                {
+                    Take(provider, id);
+                }
+            }
+        }
+
+        return identities;
+    }
+
+    private static IdentityProvider? CheckIdentifier(string? name, string? id, IdentityProviderSet providers, string field, Action<string, string> add)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            add($"{field}.provider", "Required.");
+            return null;
+        }
+
+        if (!providers.TryGetProvider(name, out var provider))
+        {
+            var known = providers.Providers.Count == 0 ? "none is configured" : $"expected {string.Join(", ", providers.Providers.Select(p => p.Kind.Name))}";
+            add($"{field}.provider", $"Unknown identity provider '{Shorten(name)}'; {known}.");
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            add($"{field}.id", "Required.");
+            return null;
+        }
+
+        if (id.Length > MaxGuestRefLength)
+        {
+            add($"{field}.id", $"At most {MaxGuestRefLength} characters.");
+            return null;
+        }
+
+        if (provider.Hash == IdentityHash.None && GuestReference.ContainsEmail(id))
+        {
+            add($"{field}.id", $"Must not be an email address: '{provider.Kind}' is not a hashed provider.");
+            return null;
+        }
+
+        return provider;
     }
 
     // The kind is echoed in the error; a long one is cut so the response stays small.

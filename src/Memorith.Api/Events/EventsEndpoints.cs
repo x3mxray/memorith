@@ -1,6 +1,7 @@
 using Memorith.Api.Authentication;
 using Memorith.Api.RateLimiting;
 using Memorith.Core.Access;
+using Memorith.Core.Guests;
 using Memorith.Core.Verticals;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -46,8 +47,10 @@ public static class EventsEndpoints
             .WithDescription(
                 "The body is one event object or an array of them. Idempotent by eventId within the caller's tenant: " +
                 "a repeat returns 202 with outcome 'duplicate' and stores nothing. Events without personalization consent " +
-                "are dropped (outcome 'dropped', reason 'no_consent'). Plain email addresses are never stored: 'email' is " +
-                "hashed (SHA-256) and addresses inside 'data' and 'text' are hashed or redacted. Requires scope events:write.")
+                "are dropped (outcome 'dropped', reason 'no_consent'). 'identifiers' link the visitor to the tenant's identity " +
+                "providers (for example email or membershipId); an identity another guest holds merges the two. Plain email " +
+                "addresses are never stored: 'email' is hashed (SHA-256) and addresses inside 'data' and 'text' are hashed or " +
+                "redacted. Requires scope events:write.")
             .Accepts<EventBatch>("application/json")
             .Produces<EventsAcceptedResponse>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
@@ -66,18 +69,21 @@ public static class EventsEndpoints
         EventIntake intake,
         IOptions<EventsOptions> options,
         IVerticalPackProvider packs,
+        IIdentityProviders identities,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The tenant's pack may define kind aliases (BOOKING → ORDER), so kinds are resolved per tenant.
+        // The tenant's pack may define kind aliases (BOOKING → ORDER) and its settings the identity providers, so
+        // kinds, guest references and identifiers are resolved per tenant.
         var tenantId = http.User.GetTenantId();
-        var errors = EventValidator.Validate(batch, options.Value.MaxBatchSize, clock.GetUtcNow(), packs.Get(tenantId), out var kinds);
+        var errors = EventValidator.Validate(
+            batch, options.Value.MaxBatchSize, clock.GetUtcNow(), packs.Get(tenantId), identities.Get(tenantId), out var resolved);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var response = await intake.IngestAsync(tenantId, batch.Events, kinds, cancellationToken).ConfigureAwait(false);
+        var response = await intake.IngestAsync(tenantId, batch.Events, resolved, cancellationToken).ConfigureAwait(false);
         return TypedResults.Accepted((string?)null, response);
     }
 }
