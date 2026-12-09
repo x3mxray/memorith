@@ -62,8 +62,8 @@ Events need no CDP credentials: Cloud SDK posts them to the Edge proxy (`edge-pl
 | Affinities | — | Scored only from views of pages tagged in Optimization › Affinities; no API. Used in the demo only if spike S1 shows them clearly in the SitecoreAI UI |
 
 The route for act 3's Page builder variant (T4.2, T4d.8):
-- **Custom event + custom condition** (the plan): the CdpSync worker's `event` sink sends `MEMORITH_TRAITS` through the Edge proxy for the visitor's browser id, and a custom condition reads the latest one from the guest's sessions. "Forget this" sends a new snapshot without the key.
-- **Profile import + custom condition**, for identified visitors, if conditions can't read event data.
+- **Custom event + custom condition** (verified in spike S1): the CdpSync worker's `event` sink sends `MEMORITH_TRAITS` through the Edge proxy for the visitor's browser id, and a custom condition reads the latest one from the visitor's sessions. "Forget this" sends a new snapshot without the key. It works at once, but on the profile it is just an event in the session list.
+- **Profile extensions through Profile import** (proposed, to test): the `memory*` values become fields of the SitecoreAI profile, shown in the profile, the Profile schema and the audience builder, so memory is visible **as a SitecoreAI feature**. Profile import needs an identifier, so Memorith first gives the anonymous visitor a pseudonymous one with an IDENTITY event. Sitecore's example batches take about a minute.
 - **Head-side variant:** the head picks the hero itself from Memorith's read (integration point 1). Always works, but the audience no longer lives in Page builder.
 - **Standalone CDP / Personalize** (a client's licensed tenant): data extensions, a Personalize custom condition and a Connection, as designed. Used only for a **recorded video segment**, not the live demo.
 
@@ -71,6 +71,40 @@ The route for act 3's Page builder variant (T4.2, T4d.8):
 |---|---|---|
 | `destination` | Title, ShortDescription, Content, Country, Continent, Label (for example Beach), Rating, NumberOfReviews, Temperatures, TripDuration, TripPeriods. Flight Info: Airports, Price, FlightTime, DirectFlights. Quick Facts: Visa, TimeZone, Currency, Language. Linked: Activities, Weather, TravelTips, Hotels, Highlights. **To add (T4d.2):** `DirectFromDXB` (checkbox), `FlightHoursFromDXB` (number), `PriceFromUsd` (number), `Seasons` (multi-value: spring, summer, autumn, winter), `FamilyFriendly`, `Romantic` (checkboxes) | Embedding text: title, descriptions, label, continent, activities. Categories: Label, Continent. Price: `PriceFromUsd` (the "from $799" text stays in attributes). Filterable: `directFromDXB`, `seasons`, `familyFriendly`, `romantic`, `continent`, `label` |
 | `hotel` (hotel option of a destination) | Title, Description, PopularOptions, PriceRange (free text, local currency). **To add (T4d.2):** `FamilyFriendly`, `AdultsOnly`, `VegetarianFriendly`, `KidsClub` (checkboxes) | Related to its destination through the destination's `Hotels` field. The Edge source writes the destination's id into each hotel option as `destinationId` (T4d.3), which `ContextRelation` uses. Filterable: the four new flags |
+
+### SitecoreAI setup for memory in CDP (spike S1)
+Steps done in the SitecoreAI UI by the team; Memorith's side runs from `Memorith.Workers cdp-check`. Results are recorded in architecture risk #25.
+
+**A. Custom event + custom condition** (verified 2026-12-04)
+1. Send a trait snapshot for a test browser: `cdp-check --browser <browserId> --trait memoryTravelParty=family [--trait memoryDiet=vegetarian]`. The browser id is the value of the site's `sc_<Live context id>` cookie.
+2. In **Performance › Profiles**, open the visitor: the session's events list `MEMORITH_TRAITS` with the values under `customData.ext`.
+3. In Page builder, on the page to personalize (the home hero), create a variant with a **custom condition** and paste [`samples/verticals/travel/sitecore/conditions/memory-trait-event.js`](../../samples/verticals/travel/sitecore/conditions/memory-trait-event.js). Its parameter *expected value* is `family` or `couple`; make one variant for each. Publish.
+4. Open the site in the browser with that id: the variant shows. Send `--trait memoryTravelParty=couple` and reload: the couple variant shows.
+
+**B. Profile extensions through Profile import** (proposed, to test)
+1. **Identity rule:** add a rule for the provider `memorith` in SitecoreAI's identity rules. Memorith never sends a raw email (it keeps only hashes), so it identifies a profile by a pseudonymous id of its own.
+2. **Profile schema:** **Optimization › Profile schema › Extensions › Add field**: key `memoryTravelParty`, type string; the same for `memoryDiet`. Click **Save**, then **Publish Schema**. A key can't be renamed later.
+3. **Import credentials:** **Performance › Settings › Profile import › Credentials** gives the API endpoint and an API key. They go in the AppHost user-secrets as `Cdp:Import:BaseUrl` and `Cdp:Import:ApiKey`, never in the repository. (Done for the demo tenant on 2026-12-04; the key answers `GET /v1/batches`.)
+4. Memorith sends an IDENTITY event for the test browser with the identifier `memorith` / `<pseudonymous id>`, then imports one record: `{"recordType":"profile","identifiers":[{"provider":"memorith","id":"<pseudonymous id>"}],"extensions":{"memoryTravelParty":"family"}}`.
+5. Check:
+   - the batch status (`COMPLETED`) and how long it took;
+   - the visitor's profile in **Performance › Profiles** shows `extensions.memoryTravelParty`;
+   - the audience builder offers the field under **Profile › Extensions**;
+   - a custom condition can read `profile.extensions.memoryTravelParty`.
+6. "Forget this" imports the key as `null`, which deletes the field. The demo reset can hard-delete a test profile with a batch uploaded as `operationType=DELETE`.
+
+**C. Affinities** (to test; kept for the demo only if the UI shows them clearly)
+
+What they would show: in act 1, SitecoreAI's own affinities show *what* Anna clicked (`travelstyle = beach`); in act 3 the same profile shows Memorith's extensions with *why* (family, a vegetarian partner). Memorith doesn't write affinities: the pages' tags drive them.
+1. In SitecoreAI, open **Optimization › Affinities** for the `skywings` site.
+2. Select the **Maldives** page and add an affinity: name `travelstyle`, value `beach`. Do the same on **Bali**. On a city destination (for example Dubai), add `travelstyle` = `city`. Names and values allow only lowercase a–z, 0–9 and `_`; at most 10 affinities per page.
+3. Save, and publish if the screen asks.
+4. In a new incognito window, open the live site and view Maldives and Bali two or three times each, then the city page once.
+5. In **Performance › Profiles**, open that visitor and check:
+   - whether the overview shows **Top affinities** with `beach` first;
+   - whether the profile's JSON has scores under `traits.affinities`.
+   Scores update during the session and are saved to the profile when it ends, so check again later if they are empty at first.
+6. Optional: in Page builder, add a variant on a test page with the built-in **Top affinity** condition, `travelstyle` = `beach`, and check that it shows for that browser.
 
 ## Demo scenario
 Layout: the site on the left, the **Memory Inspector** on the right. The inspector is the Admin guest explorer's live mode: facts appear as they are learned, with category, source and time. The persona is **Anna, flying from Dubai (DXB)**.
