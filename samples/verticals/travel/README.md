@@ -6,7 +6,7 @@ Settings and fixtures for a Memorith tenant on the `travel` vertical pack. The d
 |---|---|
 | `appsettings.travel.json` | The tenant's settings: pack, catalog, slots, extraction pace and CDP sink. Loaded as a settings file (below). |
 | `catalog.edge.settings.json` | Switches the catalog to Sitecore Experience Edge (T4d.3). Load it **after** `appsettings.travel.json`. Its item and template ids are the Skywings demo environment's (another environment has its own); hotel options are read only when a destination links them (`LinkedOnly`). |
-| `personas/anna-dxb.json` | The demo persona: Anna's chat turns for acts 2, 4 and 5, with the facts each turn should produce. |
+| `personas/anna-dxb.json` | The demo persona: Anna's chat turns for acts 2, 4 and 5, with the facts each turn should produce, plus her login email and the phone (second browser id) of act 5. |
 | `sitecore/` | The SitecoreAI custom condition and the headless personalization that read the `memory*` traits (T4.2, T4d.8). |
 
 ## Loading the settings
@@ -46,7 +46,7 @@ In a container, mount the files and set `MEMORITH_SETTINGS` to their paths.
 
 ## The scenario test
 
-`TravelScenarioTests` (in `tests/Memorith.IntegrationTests/Scenarios`) runs the real API and a Workers-like host with this file. It first sends act 1's beach views through `POST /v1/events`, then plays Anna's turns through `POST /v1/assistant/{guestRef}/turns`, using fake models and a recording CDP sink. After each act it checks:
+`TravelScenarioTests` (in `tests/Memorith.IntegrationTests/Scenarios`) runs the real API and a Workers-like host with this file. It first sends act 1's beach views through `POST /v1/events`, then plays Anna's turns through `POST /v1/assistant/{guestRef}/turns`, using fake models and a recording CDP sink. Before act 5 she logs in on the laptop (an IDENTITY event with her email), then views a destination on her phone and logs in there too: the phone's visitor merges into the laptop's, and act 5's "forget this" is typed on the phone. After each act it checks:
 
 - the stored facts;
 - the recommendations and their "Why we suggest this" text;

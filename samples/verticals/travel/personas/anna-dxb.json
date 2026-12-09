@@ -1,9 +1,11 @@
 {
   "name": "Anna, departing DXB",
   "pack": "travel",
-  "description": "The demo persona (docs/demo/travel-skywings.md): a family of four flying from Dubai, then a couple on their anniversary, then 'forget this'. Each turn is what Anna types in the consultant chat; 'extraction' is the Extraction model's output for that turn (structured output shape), scripted in tests and used as the expected facts in rehearsals; 'reply' is the Assistant model's answer.",
+  "description": "The demo persona (docs/demo/travel-skywings.md): a family of four flying from Dubai, then a couple on their anniversary, then, logged in on her phone, 'forget this'. Each turn is what Anna types in the consultant chat; 'extraction' is the Extraction model's output for that turn (structured output shape), scripted in tests and used as the expected facts in rehearsals; 'reply' is the Assistant model's answer. 'email' is the demo login (an invented address); 'secondDevice' is the phone of act 5, whose visitor merges into the laptop's when she logs in there too. Act 5's turn is typed on the phone.",
   "guestRef": "anna-dxb-browser",
   "sessionId": "anna-dxb-session-1",
+  "email": "anna.dxb@example.com",
+  "secondDevice": { "guestRef": "anna-dxb-phone", "sessionId": "anna-dxb-phone-session-1" },
   "turns": [
     {
       "act": 2,

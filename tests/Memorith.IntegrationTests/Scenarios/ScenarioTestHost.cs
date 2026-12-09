@@ -42,12 +42,28 @@ internal sealed record Persona(string Name, string Pack, string GuestRef, string
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>The demo login's email, if the persona logs in.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Another device the persona uses (its own browser id and session), if any.</summary>
+    public PersonaDevice? SecondDevice { get; init; }
+
     public static Persona Load(string pack, string name) =>
         JsonSerializer.Deserialize<Persona>(File.ReadAllText(Path.Combine(ScenarioTestHost.Samples, "verticals", pack, "personas", name + ".json")), Json)
         ?? throw new InvalidOperationException($"Persona {pack}/{name} is empty.");
 
     public PersonaTurn Act(int act) => Turns.Single(t => t.Act == act);
+
+    /// <summary>The same persona on <see cref="SecondDevice"/>: its browser id and session instead of the first device's.</summary>
+    public Persona OnSecondDevice()
+    {
+        var device = SecondDevice ?? throw new InvalidOperationException($"Persona {Name} has no second device.");
+        return this with { GuestRef = device.GuestRef, SessionId = device.SessionId };
+    }
 }
+
+/// <summary>A device of a <see cref="Persona"/>: the Cloud SDK browser id it sends and its session.</summary>
+internal sealed record PersonaDevice(string GuestRef, string SessionId);
 
 /// <summary>One chat turn of a <see cref="Persona"/>.</summary>
 internal sealed record PersonaTurn(int Act, string TurnId, string Text, string Reply, JsonElement Extraction);
@@ -286,6 +302,51 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
                 return processed == skus.Length;
             },
             $"{skus.Length} views of {persona.GuestRef} to be ingested");
+    }
+
+    /// <summary>
+    /// The demo login on the persona's device: an IDENTITY event with the persona's email in Cloud SDK's identifiers shape
+    /// (<c>POST /v1/events</c>, hashed at intake). Waits until ingestion has handled it, which links the email to the
+    /// device's guest or, when another guest already holds it, merges the device's guest into that one first (the merge
+    /// runs in the target's partition before the forwarded signal). Returns the guest the signal ended up with.
+    /// </summary>
+    public async Task<Guid> LoginAsync(Persona persona)
+    {
+        var email = persona.Email.ShouldNotBeNull($"persona {persona.Name} has no login email");
+        var eventId = $"{persona.GuestRef}:login";
+        using var response = await Client.PostAsJsonAsync(
+            "/v1/events",
+            new
+            {
+                eventId,
+                kind = "IDENTITY",
+                guestRef = persona.GuestRef,
+                sessionId = persona.SessionId,
+                identifiers = new[] { new { provider = "email", id = email } },
+                consent = new { personalization = true },
+            },
+            Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync(Ct));
+
+        Guid guestId = default;
+        await WaitForAsync(
+            async () =>
+            {
+                await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
+                var signal = await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().Signals.AsNoTracking()
+                    .Where(s => s.EventId == eventId)
+                    .Select(s => new { s.GuestId, s.ProcessedAt })
+                    .SingleOrDefaultAsync(Ct);
+                if (signal?.ProcessedAt is null)
+                {
+                    return false;
+                }
+
+                guestId = signal.GuestId;
+                return true;
+            },
+            $"the login of {persona.GuestRef}");
+        return guestId;
     }
 
     /// <summary><c>GET /v1/recommendations/{guestRef}</c>, as the head's server-side read.</summary>

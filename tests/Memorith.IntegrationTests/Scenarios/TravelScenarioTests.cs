@@ -12,13 +12,13 @@ namespace Memorith.IntegrationTests.Scenarios;
 /// The demo's story on the travel tenant configuration (T4d.4): Anna's beach views (act 1), then acts 2 → 4 → 5 from
 /// <c>samples/verticals/travel/personas/anna-dxb.json</c>, played through the assistant endpoint against the synthetic
 /// travel fixture with <c>samples/verticals/travel/appsettings.travel.json</c>. After each act it checks the facts, the
-/// ranking and its explanation, and the <c>memory*</c> traits the CDP sink receives. The same infrastructure runs a
-/// retail persona when the settings file selects the retail pack.
+/// ranking and its explanation, and the <c>memory*</c> traits the CDP sink receives. Act 5 is played on her phone after
+/// she logs in on both devices (the identity merge, T4.5), then "forget this". The same infrastructure runs a retail
+/// persona when the settings file selects the retail pack.
 /// </summary>
 /// <remarks>
 /// Embeddings are the deterministic fake (random per text), so their similarity adds only a few hundredths to a score:
 /// the assertions rely on the fact rules' margins, and leave the order of items that only noise separates open.
-/// Act 5's login on another device (identity merge) waits for T4.5; here act 5 is "forget this".
 /// </remarks>
 [Collection(SerialCollection.Name)]
 public sealed class TravelScenarioTests(PostgresFixture postgres)
@@ -101,8 +101,27 @@ public sealed class TravelScenarioTests(PostgresFixture postgres)
         Traits(afterAct4)["memoryOccasion"].ShouldBe("anniversary");
         Traits(afterAct4)["memoryDiet"].ShouldBe("vegetarian");
 
-        // Act 5: "forget that my husband is vegetarian".
-        await host.PlayAsync(anna, anna.Act(5));
+        // Before she leaves the laptop, she logs in (the demo login: email only).
+        var laptop = (await host.GuestIdAsync(anna.GuestRef)).ShouldNotBeNull();
+        (await host.LoginAsync(anna)).ShouldBe(laptop, "a new identity is linked; nothing to merge");
+
+        // Act 5, on her phone: an anonymous visitor at first, who knows nothing about her.
+        var phone = anna.OnSecondDevice();
+        await host.ViewAsync(phone, "dst-zanzibar", "dst-zanzibar");
+        var phoneGuest = (await host.GuestIdAsync(phone.GuestRef)).ShouldNotBeNull();
+        phoneGuest.ShouldNotBe(laptop);
+        (await host.FactsAsync(phone.GuestRef)).ShouldBeEmpty();
+
+        // She logs in on the phone: the email is the laptop guest's, so the phone's visitor merges into it (T4.5).
+        (await host.LoginAsync(phone)).ShouldBe(laptop);
+        (await host.GuestIdAsync(phone.GuestRef)).ShouldBe(laptop, "the phone's browser id now resolves to her");
+        Active(await host.FactsAsync(phone.GuestRef)).Select(f => f.Subject).ShouldBe(
+            ["diet", "destination", "max_layover", "travel_season", "travel_party", "occasion"], ignoreOrder: true, "her memory is there");
+        hotels = await host.RecommendAsync(phone, "destination-hotels", context: "dst-zanzibar");
+        hotels.Items[0].Sku.ShouldBe("htl-zanzibar-adults", "the phone gets her ranking, not an anonymous one");
+
+        // Act 5, still on the phone: "forget that my husband is vegetarian".
+        await host.PlayAsync(phone, anna.Act(5));
 
         all = await host.FactsAsync(anna.GuestRef);
         all.Single(f => f.Subject == "diet").Status.ShouldBe(FactStatus.Erased);
@@ -113,6 +132,7 @@ public sealed class TravelScenarioTests(PostgresFixture postgres)
         Explanation(hotels.Items[0]).ShouldBe(("reason.romantic", "Romantic, adults only"));
 
         var afterAct5 = (await host.TraitWritesAsync(anna.GuestRef)).Last();
+        afterAct5.Target.BrowserId.ShouldBe(phone.GuestRef, "the traits go to the browser id she uses now");
         afterAct5.Traits.ShouldNotContainKey("memoryDiet");
         afterAct5.RemovedKeys.ShouldBe(["memoryDiet"], "CDP gets the key cleared, not left behind");
         Traits(afterAct5)["memoryTravelParty"].ShouldBe("couple");

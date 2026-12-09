@@ -143,7 +143,7 @@ The demo tenant therefore runs with:
 - `Ingestion:Batch:MaxSignals = 1`, so every chat turn closes its batch;
 - the batch timer at its default.
 
-Both values are in `samples/verticals/travel/appsettings.travel.json`. The scenario test `TravelScenarioTests` (T4d.4) plays acts 2, 4 and 5 with that file, from Anna's persona ([`personas/anna-dxb.json`](../../samples/verticals/travel/personas/anna-dxb.json)), through the assistant endpoint on the synthetic fixture. After each act it checks the facts, the ranking and its explanation, and the `memory*` traits.
+Both values are in `samples/verticals/travel/appsettings.travel.json`. The scenario test `TravelScenarioTests` (T4d.4) plays acts 2, 4 and 5 with that file, from Anna's persona ([`personas/anna-dxb.json`](../../samples/verticals/travel/personas/anna-dxb.json)), through the assistant endpoint on the synthetic fixture. Act 5 runs on a second browser id after a login on both devices, so the phone's visitor merges into the laptop's (T4.5) before "forget this". After each act it checks the facts, the ranking and its explanation, and the `memory*` traits.
 
 The new facts change the profile hash, so the next recommendation read misses the cache and computes inline (no LLM).
 
