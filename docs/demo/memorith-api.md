@@ -70,7 +70,41 @@ Send one event or an array of them (at most 100 per request, 1 MB in total). Sco
   - `deals`: hotel options across destinations (a guess until the site maps its Deals to catalog items).
 - **`itemId` and `kind`:** `itemId` is the same as `sku`; `kind` is `destination` or `hotel`.
 - **Hotel options have no page of their own:** their `url` is the item path under `/Data/Hotels/...`. Link a hotel option to its destination's page.
-- **"Why we suggest this":** render `explanation.text` (or localize by `explanation.key` and `args`).
+- **"Why we suggest this":** render `explanation.text` (or localize by `explanation.key` and `args`) on **every card**. Every item carries exactly one explanation (decided 2026-12-09). The keys are defined below.
+
+### Explanation keys
+Each card's score is a sum of parts: similarity, browsing, fact rules, popularity, newness, business boosts. The explanation names the part that added the **most** to that card's score. The texts are the travel pack's (`src/Memorith.Infrastructure/Verticals/travel/pack.json`); a deployment can override them.
+
+**From what the visitor said** (facts from the chat or an explicit fact):
+
+| Key | Text | Shown when |
+|---|---|---|
+| `reason.family` | Great for families with kids | The visitor travels as a family, and the destination or hotel option is family friendly, or the hotel option has a kids club. |
+| `reason.vegetarian` | Vegetarian-friendly menu | Someone in the party is vegetarian or vegan, and the hotel option has a vegetarian menu. |
+| `reason.season` | Best in {value} | The visitor said when they travel (for example summer), and that season is one of the destination's best seasons. |
+| `reason.romantic` | Romantic, adults only | The trip is for an anniversary or a honeymoon **and** the visitor travels as a couple. The hotel option is adults only, or the destination is romantic. |
+| `reason.preference` | Because you prefer {value} | The visitor stated a liking for a value of an item field, for example a continent. |
+| `reason.direct` | Direct flight from DXB | Defined, but not shown today. The short-layover rule **hides** destinations without a direct flight instead of raising the ones with one, and only raising produces a reason. |
+| `reason.rule` | {label} | A fact rule without its own text. Every travel rule has its own, so it isn't shown. |
+
+**From browsing** (page views, no chat):
+
+| Key | Text | Shown when |
+|---|---|---|
+| `reason.category` | Because you often look at {category} | The visitor viewed several items with this label (`Beach`, `City`, …). After act 1 it reads "Because you often look at Beach". |
+| `reason.price_band` | Within your usual budget | The price falls in the range of the items the visitor viewed. |
+
+**Generic** (no single fact or label to name):
+
+| Key | Text | Shown when |
+|---|---|---|
+| `reason.similar` | Matches the trip you have in mind | The biggest part is **similarity in meaning**. Memorith writes the visitor's profile as text (what they told us, plus the labels they browse most) and turns it into a vector with an embedding model. It does the same for each item's name, label, country, continent, activities and description, and compares the two. The item reads like this visitor's profile as a whole, but no one stated fact or label explains it. |
+| `reason.popular` | Popular with travellers right now | Many visitors view or book it. Every item gets this one when the list itself is the popular list (`source: popular`: an unknown or new visitor). |
+| `reason.new` | New on our site | Memorith added the item to its catalog recently. Newness halves every 30 days and counts from Memorith's first sync, not the Sitecore publish date. |
+| `reason.featured` | Featured | A business boost from configuration. The travel tenant sets none, so it isn't shown. |
+| `reason.default` | Suggested for you | Nothing added to the score, or the item fills up a short popular list from the catalog. |
+
+`reason.brand`, `reason.product`, `reason.attribute`, `reason.bought_together`, `reason.complements_order` and `reason.frequently_bought` exist for retail. They don't occur on the travel tenant: it has no brands, doesn't turn single viewed items into preferences, and gives co-purchase no weight.
 
 ## ✅ Memory API: `/v1/guests/{guestRef}/...`
 - `GET .../facts?status=active&type=&offset=&limit=` (`memory:read`): the active facts, newest first. The site uses them sparingly (for example the chat's greeting, or SE Inspect's Memory tab, S5c). The demo's inspector is Memorith Admin.

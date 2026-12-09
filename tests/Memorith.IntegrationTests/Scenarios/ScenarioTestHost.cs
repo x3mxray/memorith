@@ -10,6 +10,7 @@ using Memorith.Core.Ai;
 using Memorith.Core.Cdp;
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
+using Memorith.Core.Signals;
 using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Catalog;
 using Memorith.Infrastructure.Cdp;
@@ -194,7 +195,7 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
     {
         var (tenantId, key) = await Api.CreateTenantWithKeyAsync(
             name + "-" + Guid.NewGuid().ToString("N")[..6],
-            ApiScopes.AssistantWrite, ApiScopes.MemoryRead, ApiScopes.RecommendationsRead);
+            ApiScopes.EventsWrite, ApiScopes.AssistantWrite, ApiScopes.MemoryRead, ApiScopes.RecommendationsRead);
         TenantId = tenantId;
         Client = Api.ClientWithKey(key);
 
@@ -207,11 +208,12 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
     /// <summary>
     /// Plays one turn the way the head does (<c>POST /v1/assistant/{guestRef}/turns</c> with consent), with the
     /// Extraction and Assistant fakes scripted from the persona, and waits until the profile built from the turn's
-    /// facts is committed (the CDP sync shares its transaction).
+    /// facts is committed (the CDP sync shares its transaction). A profile rebuilt meanwhile for another reason (behaviour
+    /// crossing a threshold) doesn't count: it waits for the turn's fact changes and a profile rebuilt after the last one.
     /// </summary>
     public async Task<AssistantTurnResponse> PlayAsync(Persona persona, PersonaTurn turn)
     {
-        var before = await ProfileHashAsync(persona.GuestRef);
+        var auditsBefore = await GuestIdAsync(persona.GuestRef) is null ? 0 : (await AuditsAsync(persona.GuestRef)).Count;
         WorkersAi.Chat(AiRole.Extraction).Respond(turn.Extraction.GetRawText());
         Api.Ai.Chat(AiRole.Assistant).Respond(JsonSerializer.Serialize(new { reply = turn.Reply, facts_used = Array.Empty<int>() }));
 
@@ -225,9 +227,65 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
         body.Reply.ShouldBe(turn.Reply);
 
         await WaitForAsync(
-            async () => await ProfileHashAsync(persona.GuestRef) is { } hash && hash != before,
+            async () =>
+            {
+                if (await GuestIdAsync(persona.GuestRef) is not { } guestId)
+                {
+                    return false;
+                }
+
+                await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
+                var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+                var audits = await db.FactAudits.AsNoTracking().Where(a => a.GuestId == guestId).Select(a => a.At).ToListAsync(Ct);
+                if (audits.Count <= auditsBefore)
+                {
+                    return false;
+                }
+
+                var profileUpdatedAt = await db.GuestProfiles.AsNoTracking()
+                    .Where(p => p.GuestId == guestId).Select(p => (DateTimeOffset?)p.UpdatedAt).SingleOrDefaultAsync(Ct);
+                return profileUpdatedAt >= audits.Max();
+            },
             $"the profile of {persona.GuestRef} after act {turn.Act}");
         return body;
+    }
+
+    /// <summary>
+    /// Sends a VIEW event per item (<c>POST /v1/events</c> with consent), as the head forwards page views, and waits
+    /// until ingestion has folded every one into the behaviour aggregates. The profile picks them up on its next
+    /// rebuild: when a score crosses its threshold, or on the next <c>MemoryChanged</c> (a chat turn).
+    /// </summary>
+    public async Task ViewAsync(Persona persona, params string[] skus)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var events = skus.Select((sku, i) => new
+        {
+            eventId = $"{persona.GuestRef}:view:{i}:{sku}",
+            kind = "VIEW",
+            guestRef = persona.GuestRef,
+            occurredAt = now.AddSeconds(i - skus.Length),
+            sessionId = persona.SessionId,
+            data = new { sku },
+            consent = new { personalization = true },
+        }).ToArray();
+
+        using var response = await Client.PostAsJsonAsync("/v1/events", events, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync(Ct));
+
+        await WaitForAsync(
+            async () =>
+            {
+                if (await GuestIdAsync(persona.GuestRef) is not { } guestId)
+                {
+                    return false;
+                }
+
+                await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
+                var processed = await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().Signals.AsNoTracking()
+                    .CountAsync(s => s.GuestId == guestId && s.Kind == SignalKind.View && s.ProcessedAt != null, Ct);
+                return processed == skus.Length;
+            },
+            $"{skus.Length} views of {persona.GuestRef} to be ingested");
     }
 
     /// <summary><c>GET /v1/recommendations/{guestRef}</c>, as the head's server-side read.</summary>
@@ -286,18 +344,6 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
         return [.. Sink.Writes.Where(w => w.GuestId == guestId)];
     }
 
-    private async Task<string?> ProfileHashAsync(string guestRef)
-    {
-        var guestId = await GuestIdAsync(guestRef);
-        if (guestId is null)
-        {
-            return null;
-        }
-
-        await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
-        return await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().GuestProfiles.AsNoTracking()
-            .Where(p => p.GuestId == guestId).Select(p => p.ProfileHash).SingleOrDefaultAsync(Ct);
-    }
 
     private static async Task WaitForAsync(Func<Task<bool>> condition, string what)
     {

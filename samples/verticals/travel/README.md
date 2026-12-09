@@ -34,7 +34,7 @@ In a container, mount the files and set `MEMORITH_SETTINGS` to their paths.
   - `destination-hotels`: the hotel options of the destination given as `context` (`ContextRelation = destinationId`).
   - `deals`: hotel options from every destination. Skywings' Deals component still renders its own CMS items; the slot is ready for when it lists catalog items.
 
-  Co-purchase weighs 0 everywhere: travellers don't buy baskets. The fixture and the Edge map have no stock field (`InStock = null`), so no item is dropped as out of stock. All three slots are warmed up when a session starts.
+  Co-purchase weighs 0 everywhere: travellers don't buy baskets. Fact rules weigh 1.0, not the default 0.30, so what the visitor told us outranks what they browsed. The demo's act 1 views of Bali and the Maldives (both `Beach`) give a `Beach` affinity and pull the profile embedding towards beaches. With the default weight, that put the Maldives (summer, but not family friendly) above Barcelona (summer and family friendly) in act 3. Now one matching rule (0.3) is worth more than the whole affinity factor (at most 0.25). The fixture and the Edge map have no stock field (`InStock = null`), so no item is dropped as out of stock. All three slots are warmed up when a session starts.
 - **Pace:** `Extraction:Mode = Eager` and `Ingestion:Batch:MaxSignals = 1`. Every chat turn is extracted at once, so a new fact reaches the Memory Inspector and the next page view within about 10 s.
 - **CDP:** the `event` sink with `Cdp:Events:SiteId = skywings`. It writes the `MEMORITH_TRAITS` events that the Page builder condition in `sitecore/` reads (ADR-0018). The sync stays off until it has somewhere to write. Turn it on together with the site's Live context ID, which is a secret:
 
@@ -45,7 +45,7 @@ In a container, mount the files and set `MEMORITH_SETTINGS` to their paths.
 
 ## The scenario test
 
-`TravelScenarioTests` (in `tests/Memorith.IntegrationTests/Scenarios`) runs the real API and a Workers-like host with this file. It plays Anna's turns through `POST /v1/assistant/{guestRef}/turns`, using fake models and a recording CDP sink. After each act it checks:
+`TravelScenarioTests` (in `tests/Memorith.IntegrationTests/Scenarios`) runs the real API and a Workers-like host with this file. It first sends act 1's beach views through `POST /v1/events`, then plays Anna's turns through `POST /v1/assistant/{guestRef}/turns`, using fake models and a recording CDP sink. After each act it checks:
 
 - the stored facts;
 - the recommendations and their "Why we suggest this" text;

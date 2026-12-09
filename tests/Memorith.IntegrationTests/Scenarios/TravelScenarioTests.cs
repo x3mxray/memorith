@@ -9,7 +9,7 @@ using Shouldly;
 namespace Memorith.IntegrationTests.Scenarios;
 
 /// <summary>
-/// The demo's story on the travel tenant configuration (T4d.4): Anna's acts 2 → 4 → 5 from
+/// The demo's story on the travel tenant configuration (T4d.4): Anna's beach views (act 1), then acts 2 → 4 → 5 from
 /// <c>samples/verticals/travel/personas/anna-dxb.json</c>, played through the assistant endpoint against the synthetic
 /// travel fixture with <c>samples/verticals/travel/appsettings.travel.json</c>. After each act it checks the facts, the
 /// ranking and its explanation, and the <c>memory*</c> traits the CDP sink receives. The same infrastructure runs a
@@ -28,6 +28,9 @@ public sealed class TravelScenarioTests(PostgresFixture postgres)
     {
         await using var host = await ScenarioTestHost.StartAsync(postgres, Path.Combine("travel", "appsettings.travel.json"));
         var anna = Persona.Load("travel", "anna-dxb");
+
+        // Act 1: anonymous, she browses beach destinations (both labelled Beach), which gives her a Beach affinity.
+        await host.ViewAsync(anna, "dst-bali", "dst-maldives", "dst-bali", "dst-maldives", "dst-bali", "dst-maldives");
 
         // Act 2: family of four, vegetarian husband, Bali last year, short layovers, summer.
         await host.PlayAsync(anna, anna.Act(2));
@@ -51,7 +54,10 @@ public sealed class TravelScenarioTests(PostgresFixture postgres)
         Skus(home).ShouldNotContain("dst-bali", "visited last year");
         Skus(home).ShouldNotContain("dst-kyoto", "no direct flight from DXB");
         Skus(home).ShouldNotContain("dst-santorini", "no direct flight from DXB");
-        Skus(home).Take(3).ShouldBe(["dst-lisbon", "dst-tbilisi", "dst-zanzibar"], ignoreOrder: true, "family-friendly, best in summer, direct");
+        Skus(home).Take(3).ShouldBe(
+            ["dst-lisbon", "dst-tbilisi", "dst-zanzibar"],
+            ignoreOrder: true,
+            "family-friendly, best in summer, direct: what she said outranks act 1's beach views (Phuket is a family beach, but not in summer)");
         Explanation(home.Items[0]).ShouldBe(("reason.family", "Great for families with kids"));
 
         var hotels = await host.RecommendAsync(anna, "destination-hotels", context: "dst-zanzibar");
