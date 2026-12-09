@@ -2,10 +2,10 @@
 
 This is a summary of the Memorith HTTP API from the Skywings site's point of view. The master copy is `docs/demo/memorith-api.md` in the Memorith repository; the Skywings repository keeps a copy in `docs/memorith/memorith-api.md`. The full contract is in Memorith's `docs/architecture/solution-architecture.md` (§5.3, §6.3 and §9) and in the API's OpenAPI document (`/openapi/v1.json`). If this file and Memorith disagree, Memorith wins; update this file.
 
-Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). Last updated 2026-12-09.
+Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). Last updated 2026-12-10.
 
 ## Basics
-- **Base URL:** `MEMORITH_API_URL`, for example the `api` resource URL that Memorith's Aspire AppHost prints locally.
+- **Base URL:** `MEMORITH_API_URL`, for example the `api` resource URL that Memorith's Aspire AppHost prints locally (`http://localhost:5125`). On Vercel it is the demo host, **`https://gwenda-includible-untidily.ngrok-free.dev`**: the presenter's local stack behind an ngrok tunnel on a static domain (Memorith's demo runbook, step 9). It only answers while that laptop runs the stack and the tunnel.
 - **Auth:** an API key per client, sent as `X-Api-Key: mk_...` (or `Authorization: Bearer mk_...`). The key decides the tenant (`travel`).
   - Create one in the Memorith repository: `dotnet run --project src/Memorith.Workers -- create-api-key --tenant travel --name skywings` (needs `ConnectionStrings__memorith`; creates the tenant if it's new). The key is printed once.
   - **The key is server-side only:** keep it in `MEMORITH_API_KEY`, never with a `NEXT_PUBLIC_` prefix, and call Memorith only from Next.js API routes, `getServerSideProps` / `getStaticProps`, or middleware.

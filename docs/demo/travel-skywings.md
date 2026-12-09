@@ -42,6 +42,7 @@ Installed by T4d.1 on 2026-12-03. Secrets and ids (context IDs, the editing secr
 |---|---|
 | SitecoreAI | A non-production (staging) environment, deployed from `main` of the private Skywings repository. All five template sites are installed (the template's default); split deployment with one editing host, `travel`. Analytics identifier `skywings` |
 | Head | **https://sitecore-memory-demo-nine.vercel.app** on Vercel: root `industry-verticals/travel`, Node 22, built from `main` with the Experience Edge **Live** context |
+| Memorith | **https://gwenda-includible-untidily.ngrok-free.dev**: the presenter's local AppHost behind ngrok, on the ngrok account's static free domain (runbook step 9). It answers only while that laptop runs the stack and the tunnel |
 | Vercel variables | `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (both the Live context ID), `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings`, `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`, `NEXT_PUBLIC_BASE_URL` (Production only), `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=1000`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=1000`, `NEXT_PUBLIC_SEARCH_INDEX_ID` (the search source ID below). No editing secret, no `NEXT_PUBLIC_PERSONALIZE_SCOPE` |
 | CDP and personalization | **Embedded in SitecoreAI only**: Page builder personalization and the site's analytics. The organization has **no standalone Sitecore CDP or Sitecore Personalize app** |
 | Search | **SitecoreAI search** (embedded), set up 2026-12-03: a content source "Fly Destinations" on the DestinationPage template (its search source ID is in Vercel as `NEXT_PUBLIC_SEARCH_INDEX_ID`), fuzzy search on. It returned the 9 upstream destinations, and the Maldives since T4d.2. Upstream's standalone Sitecore Search (source 1197636, a Sitecore account) is not used |
@@ -251,6 +252,36 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - run `sync-catalog --tenant travel`, and check that every destination and hotel option is imported and each hotel option has its `destinationId`. Expect **10 destinations and 48 hotel options** (checked with the same queries on Edge Live, 2026-12-09): `Data/Hotels` holds 49 items of the hotel template, but `Luxury Resorts` (`6852ef77-c693-4163-aa51-d492884c9728`, from upstream Release 3.0) sits directly under it and no destination links it, so `LinkedOnly` skips it;
    - record a few Edge responses (no secrets) and replace the synthetic ones in `tests/Memorith.Connectors.Sitecore.ExperienceEdge.Tests/Responses/`;
    - load the travel tenant's settings (T4d.4): `dotnet run --project src/Memorith.AppHost -- --Settings "samples/verticals/travel/appsettings.travel.json;samples/verticals/travel/catalog.edge.settings.json"`. The second file switches the catalog from the synthetic fixture to Experience Edge; leave it out to rehearse on the fixture. What the files hold and how to turn on the CDP sync: [`samples/verticals/travel/README.md`](../../samples/verticals/travel/README.md).
+9. **Demo host: the local stack behind ngrok** (decided 2026-12-10). The Vercel site calls Memorith server-side, so Memorith only needs one public HTTPS URL for the API. For the demo, that URL is an ngrok tunnel to the AppHost on the presenter's laptop. There is no cloud host. Vercel's container runtime and Daemons were considered and rejected: they are in beta, they scale to zero, and they don't fit Blazor Server. Production hosting stays with T5.4.
+   - **Once:**
+     - Docker Desktop is running, and ngrok is installed and signed in (`ngrok config add-authtoken <token>`).
+     - The ngrok account's free **static domain** is `gwenda-includible-untidily.ngrok-free.dev`. A free account has one, and `ngrok http` uses it without `--url`. The URL never changes, so Vercel is set up only once.
+     - Turn on the CDP sink's secret, the same Live context ID as `Catalog:Edge:ContextId`: `dotnet user-secrets set "Cdp:Events:ContextId" <Live context id> --project src/Memorith.AppHost`.
+   - **Start the stack:**
+     ```bash
+     dotnet run --project src/Memorith.AppHost -- --Settings "samples/verticals/travel/appsettings.travel.json;samples/verticals/travel/catalog.edge.settings.json;samples/verticals/travel/appsettings.demo-host.json"
+     ```
+     - The third file turns on the scheduled catalog sync (it runs on start, then hourly) and the CDP sync.
+     - Postgres keeps its data in the Docker volume `memorith-postgres-data`, so the tenant, its keys and the visitors' memory survive restarts.
+   - **The key:** the `travel` tenant already has the Skywings keys from S1–S4 (`skywings-s1-test`, `skywings-s2`, `skywings-s3-test`, `skywings-s4`). For Vercel, use one of them or create a separate one that can be revoked on its own: `create-api-key --tenant travel --name skywings-vercel` against the local database. The key goes into Vercel only.
+   - **Open the tunnel:** `ngrok http 5125 --url https://gwenda-includible-untidily.ngrok-free.dev`.
+     - `5125` is the `api` resource's fixed `http` port.
+     - Only the API is exposed. Admin and the Aspire dashboard stay local.
+     - Everything under `/v1` needs an API key. `/health/*` and `/openapi/v1.json` are anonymous and reveal no data.
+   - **Vercel** (Skywings project, Production and Preview):
+     - `MEMORITH_API_URL=https://gwenda-includible-untidily.ngrok-free.dev`;
+     - `MEMORITH_API_KEY`;
+     - `NEXT_PUBLIC_MEMORITH_ENABLED=true`.
+
+     Then redeploy, because `NEXT_PUBLIC_*` values are inlined at build time.
+   - **Latency:**
+     - Every Skywings request now goes from Vercel through ngrok to the laptop. Skywings' Memorith client gives up after about 800 ms and renders without Memorith, so a slow hop shows as unranked listings, not as an error.
+     - Put the Vercel functions in the region nearest the laptop: Project Settings → Functions → Region, for example `fra1` in Europe instead of the default `iad1`.
+   - **ngrok's free-plan browser warning** applies only to requests that look like they come from a browser. Server-side `fetch` from Node isn't affected. Checked 2026-12-10: a `node` user agent gets the API's answer, a Chrome user agent gets ngrok's HTML page. If a request ever gets the HTML warning page, the client can send the header `ngrok-skip-browser-warning: 1`.
+   - **When the laptop is off,** the site still renders, without memory: Skywings' client returns `null` on any failure instead of throwing. Keep the laptop awake and plugged in for the demo.
+   - **Check:**
+     - `curl https://gwenda-includible-untidily.ngrok-free.dev/health/ready` returns `Healthy`, and an unauthenticated `/v1` call returns 401 (both checked 2026-12-10; about 0.26 s round trip from the laptop through ngrok and back);
+     - a page view on https://sitecore-memory-demo-nine.vercel.app appears in Admin's guest explorer as a VIEW for its browser id.
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)
 Written to the serialized items on 2026-12-04, deployed and **published to Edge Live on 2026-12-09** (after a republish: see runbook step 3). This is what they contain.
