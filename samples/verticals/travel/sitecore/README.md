@@ -18,7 +18,19 @@ There is no site code to write. Every step is in the SitecoreAI UI, apart from t
 - **Memory: family**, `12b47e78e26045f5ae553934b3aa6188` → `Family Banner`, "Your Family Summer, Sorted";
 - **Memory: couple**, `b9db164f810c4abb96b3cbd5cdf1eaba` → `Couple Banner`, "Just the Two of You".
 
-The team tested the family hero, the couple hero and the default hero after "forget" on the live site. On another tenant, follow the steps below.
+The team tested the family hero, the couple hero and the default hero after "forget" on the live site.
+
+**The full chain passed on Vercel (2026-12-10),** with Memorith behind ngrok: a new visitor posted the persona's lines to the site's chat route.
+
+| Line | Chat answer | Then |
+|---|---|---|
+| Act 2 | 5.4 s | Within about 11 s: `memoryTravelParty=family` on the profile and the family hero |
+| Act 4 | 5.4 s | Within 7 s: `couple` and the couple hero |
+| "Please forget who I am travelling with." | 2.9 s | Within 5 s: the key empty and the default hero |
+
+When checking the HTML, look at the hero's `<h1>`: the page's `<title>` always shows the home item's own Title.
+
+On another tenant, follow the steps below.
 
 **Before the setup** (what the checks found):
 
