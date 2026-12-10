@@ -35,7 +35,7 @@ Effort figures are rough estimates in team-weeks. They will be refined after arc
 2. T4.1 / T4.2 (CDP client; trait sync through the sink the embedded CDP supports, after spike S1) and T4d.3 (Experience Edge catalog source).
 3. T4d.4 (travel configuration and scenario test), T4d.5 (assistant endpoint), T4.3 (head integration kit), T4.5 (identity merge).
 4. T4d.6 (Skywings wiring), T4d.7 (Memory Inspector), T4d.8 (CDP / Personalize setup), T4d.9 (insights and MCP).
-5. T5.1 (erasure, used by the reset script), then T4d.10 (demo operations and rehearsals).
+5. T5.1 (erasure, used by the reset script; done 2026-12-11), then T4d.10 (demo operations and rehearsals).
 
 ---
 

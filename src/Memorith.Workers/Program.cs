@@ -1,6 +1,7 @@
 using Memorith.Connectors.Sitecore;
 using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Cdp;
+using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Memory;
@@ -68,6 +69,10 @@ builder.AddMemorithMessaging(MessagingRole.Processor, opts => opts.Discovery.Inc
 
 // Moves due facts (expires_at passed) to Expired with an audit row each; safe on every pod (Memory:Expiry).
 builder.AddMemorithFactExpiry();
+
+// GDPR erasure (T5.1), on every Workers process: GuestErased → clear CDP (when CdpSync is on here) → delete the guest's
+// rows → tombstone; the erasure timer re-publishes requests whose CDP attempt failed or that nothing completed.
+builder.AddMemorithErasure();
 
 // Worker roles are registered here by configuration.
 // Ingestion role (Ingestion:Enabled, default true): SignalReceived / IdentityLinked / ExtractionBatchDue handlers

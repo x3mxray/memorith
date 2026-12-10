@@ -5,6 +5,7 @@ using Memorith.Core.Cdp;
 using Memorith.Core.Guests;
 using Memorith.Core.Memory;
 using Memorith.Core.Verticals;
+using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -23,7 +24,8 @@ namespace Memorith.Infrastructure.Cdp;
 /// <c>cdp_sync_state</c> with a backoff, and <see cref="CdpSyncRetryTimer"/> publishes <c>CdpSyncDue</c> when it is
 /// due.</para>
 /// <para>A refused personalization or profiling consent projects an empty snapshot, so CDP loses every key. Merged,
-/// erasing and erased guests are skipped; erasure belongs to T5.1. Synthetic (persona) guests are never synced.</para>
+/// erasing and erased guests are skipped by the sync; an erasure clears their keys through <see cref="ClearAsync"/>
+/// instead (T5.1). Synthetic (persona) guests are never synced.</para>
 /// </remarks>
 public sealed partial class CdpTraitSync(
     IOptions<CdpSyncOptions> options,
@@ -32,8 +34,11 @@ public sealed partial class CdpTraitSync(
     CdpTraitSettings settings,
     CdpSyncTelemetry telemetry,
     TimeProvider clock,
-    ILogger<CdpTraitSync> logger)
+    ILogger<CdpTraitSync> logger) : IErasureCdpClearer
 {
+    /// <summary>Most CDP targets (browser ids and guest refs) one erasure writes to; a guest rarely has more than a few devices.</summary>
+    public const int MaxErasureTargets = 50;
+
     private readonly Dictionary<string, ICdpTraitSink> _sinks = sinks.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Syncs <paramref name="guestId"/>'s traits on <paramref name="db"/> (the handler's transaction); returns the outcome tag.</summary>
@@ -161,6 +166,99 @@ public sealed partial class CdpTraitSync(
         return outcome;
     }
 
+    /// <summary>
+    /// Erasure (T5.1, ADR-0018): sends every sink of the tenant a write with no traits and every key Memorith last synced
+    /// for <paramref name="guestIds"/> removed, once per target the guests were known by (each browser id for the
+    /// <c>event</c> sink, each CDP guest ref for <c>dataExtension</c>). The event sink sends a <c>MEMORITH_TRAITS</c> event
+    /// with every key empty, so a condition reading the latest one sees nothing; the data-extension sink deletes the keys.
+    /// CDP keeps older events in the profile's history (ADR-0018). Reads only; the erasure deletes the rows afterwards.
+    /// </summary>
+    public async Task<ErasureCdpResult> ClearAsync(Guid tenantId, Guid guestId, IReadOnlyCollection<Guid> guestIds, MemorithDbContext db, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guestIds);
+        ArgumentNullException.ThrowIfNull(db);
+        using var activity = CdpSyncTelemetry.ActivitySource.StartActivity("cdp.erase");
+        activity?.SetTag("memorith.tenant_id", tenantId);
+        activity?.SetTag("memorith.guest_id", guestId);
+        var result = await ClearCoreAsync(tenantId, guestId, guestIds, db, cancellationToken).ConfigureAwait(false);
+        var outcome = result.Error is null ? JsonNamingPolicy.SnakeCaseLower.ConvertName(result.Outcome.ToString()) : "failed";
+        activity?.SetTag("memorith.cdp.outcome", outcome);
+        telemetry.Run(outcome, "erasure");
+        return result;
+    }
+
+    private async Task<ErasureCdpResult> ClearCoreAsync(Guid tenantId, Guid guestId, IReadOnlyCollection<Guid> guestIds, MemorithDbContext db, CancellationToken ct)
+    {
+        var sinkNames = options.Value.SinksFor(tenantId);
+        if (sinkNames.Count == 0)
+        {
+            return new ErasureCdpResult(ErasureCdpOutcome.NotConfigured);
+        }
+
+        // What CDP has from us: the keys of every snapshot that was written (a state without a hash never reached CDP).
+        var states = await db.CdpSyncStates.AsNoTracking()
+            .Where(s => s.TenantId == tenantId && guestIds.Contains(s.GuestId) && s.TraitsHash != null)
+            .Select(s => s.Traits)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        var keys = states.SelectMany(Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        if (keys.Count == 0)
+        {
+            return new ErasureCdpResult(ErasureCdpOutcome.NothingSynced);
+        }
+
+        var links = await db.IdentityLinks.AsNoTracking()
+            .Where(l => l.TenantId == tenantId && guestIds.Contains(l.GuestId) && (l.Kind == IdentityKind.BrowserId || l.Kind == IdentityKind.CdpGuestRef))
+            .OrderByDescending(l => l.CreatedAt)
+            .Select(l => new { l.Kind, l.Value })
+            .Take(MaxErasureTargets)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+        var targets = links
+            .Select(l => l.Kind == IdentityKind.BrowserId ? new CdpTraitTarget(l.Value, null) : new CdpTraitTarget(null, l.Value))
+            .Distinct()
+            .ToList();
+
+        var written = 0;
+        string? failure = null;
+        foreach (var name in sinkNames)
+        {
+            if (!_sinks.TryGetValue(name, out var sink))
+            {
+                failure ??= $"sink '{name}' is not registered";
+                telemetry.Write(name, "failed");
+                continue;
+            }
+
+            foreach (var target in targets)
+            {
+                try
+                {
+                    // Erasure never sends values, so a sink can't answer "retry later" (that is a write to an unknown guest).
+                    if (await sink.WriteAsync(new CdpTraitWrite(tenantId, guestId, target, EmptyTraits, keys), ct).ConfigureAwait(false) == CdpSinkOutcome.Written)
+                    {
+                        written++;
+                        telemetry.Write(sink.Name, "written");
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    // Only the sink and the exception type: the tombstone keeps this, and a CDP message can echo a guest ref.
+                    failure ??= $"{sink.Name}: {ex.GetType().Name}";
+                    telemetry.Write(sink.Name, "failed");
+                    LogEraseFailed(logger, ex, sink.Name, tenantId);
+                }
+            }
+        }
+
+        if (failure is not null)
+        {
+            return new ErasureCdpResult(ErasureCdpOutcome.Pending, failure);
+        }
+
+        return new ErasureCdpResult(written > 0 ? ErasureCdpOutcome.Cleared : ErasureCdpOutcome.NoTarget);
+    }
+
     private async Task<CdpTraitSnapshot> ProjectAsync(Guid tenantId, Guid guestId, MemorithDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         // Privacy (§13): a refused personalization or profiling consent means no traits in CDP.
@@ -217,6 +315,11 @@ public sealed partial class CdpTraitSync(
             return [];
         }
     }
+
+    private static readonly IReadOnlyDictionary<string, object> EmptyTraits = new Dictionary<string, object>();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "CDP trait sink {Sink} failed to clear an erased guest's traits (tenant {TenantId}); the erasure will retry")]
+    private static partial void LogEraseFailed(ILogger logger, Exception exception, string sink, Guid tenantId);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "CDP sync of guest {GuestId} (tenant {TenantId}): {Outcome}, {Traits} traits, {Removed} removed")]
     private static partial void LogSynced(ILogger logger, Guid guestId, Guid tenantId, string outcome, int traits, int removed);

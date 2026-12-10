@@ -5032,10 +5032,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect x="293.1" y="165" width="10" height="101" rx="3" class="c-backend" stroke-width="1"/>
         <rect x="630.3" y="285" width="10" height="131" rx="3" class="c-mask"/>
         <rect x="630.3" y="285" width="10" height="131" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="798.9" y="315" width="10" height="11" rx="3" class="c-mask"/>
-        <rect x="798.9" y="315" width="10" height="11" rx="3" class="c-database" stroke-width="1"/>
-        <rect x="967.5" y="345" width="10" height="41" rx="3" class="c-mask"/>
-        <rect x="967.5" y="345" width="10" height="41" rx="3" class="c-cloud" stroke-width="1"/>
+        <rect x="798.9" y="375" width="10" height="11" rx="3" class="c-mask"/>
+        <rect x="798.9" y="375" width="10" height="11" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="967.5" y="315" width="10" height="41" rx="3" class="c-mask"/>
+        <rect x="967.5" y="315" width="10" height="41" rx="3" class="c-cloud" stroke-width="1"/>
         <rect x="798.9" y="405" width="10" height="11" rx="3" class="c-mask"/>
         <rect x="798.9" y="405" width="10" height="11" rx="3" class="c-database" stroke-width="1"/>
         <rect x="293.1" y="435" width="10" height="41" rx="3" class="c-mask"/>
@@ -5050,13 +5050,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="api" data-edge-to="store" data-edge-label="mark guest erasing" data-edge-key="1" data-edge-id="m2">
+        <g data-edge-from="api" data-edge-to="store" data-edge-label="mark guest erasing + erasure_request" data-edge-key="1" data-edge-id="m2">
           <path data-composition-edge-from="api" data-composition-edge-to="store" data-composition-edge-id="m2" data-composition-points="305.1,200;796.9,200" d="M 305.1 200 L 796.9 200" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <g data-detail="context">
-          <rect x="485.6" y="180" width="130.8" height="18" rx="3" class="c-mask"/>
-          <text x="551" y="190" class="t-edge-security" font-size="11" text-anchor="middle">mark guest erasing</text>
+          <rect x="426.2" y="180" width="249.6" height="18" rx="3" class="c-mask"/>
+          <text x="551" y="190" class="t-edge-security" font-size="11" text-anchor="middle">mark guest erasing + erasure_request</text>
         </g>
-        <text data-detail="fine" x="317.1" y="218" class="t-dim" font-size="7">blocks new writes and reads</text>
+        <text data-detail="fine" x="317.1" y="218" class="t-dim" font-size="7">one transaction with GuestErased (outbox)</text>
         </g>
 
         <g data-edge-from="api" data-edge-to="broker" data-edge-label="GuestErased" data-edge-key="2" data-edge-id="m3">
@@ -5067,11 +5067,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="api" data-edge-to="admin" data-edge-label="202 Accepted + job id" data-edge-key="3" data-edge-id="m4">
+        <g data-edge-from="api" data-edge-to="admin" data-edge-label="202 Accepted + status URL" data-edge-key="3" data-edge-id="m4">
           <path data-composition-edge-from="api" data-composition-edge-to="admin" data-composition-edge-id="m4" data-composition-points="291.1,260;136.5,260" d="M 291.1 260 L 136.5 260" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="138.5" y="240" width="150.6" height="18" rx="3" class="c-mask"/>
-          <text x="213.8" y="250" class="t-muted" font-size="11" text-anchor="middle">202 Accepted + job id</text>
+          <rect x="125.30000000000001" y="240" width="177" height="18" rx="3" class="c-mask"/>
+          <text x="213.8" y="250" class="t-muted" font-size="11" text-anchor="middle">202 Accepted + status URL</text>
         </g>
         </g>
 
@@ -5083,44 +5083,44 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         </g>
 
-        <g data-edge-from="workers" data-edge-to="store" data-edge-label="delete facts, embeddings, signals, profile, session cache" data-edge-key="5" data-edge-id="m6">
-          <path data-composition-edge-from="workers" data-composition-edge-to="store" data-composition-edge-id="m6" data-composition-points="642.3,320;796.9,320" d="M 642.3 320 L 796.9 320" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-edge-from="workers" data-edge-to="cdp" data-edge-label="clear memory* traits" data-edge-key="5" data-edge-id="m6">
+          <path data-composition-edge-from="workers" data-composition-edge-to="cdp" data-composition-edge-id="m6" data-composition-points="642.3,320;965.5,320" d="M 642.3 320 L 965.5 320" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <g data-detail="context">
-          <rect x="525.4999999999999" y="300" width="388.2" height="18" rx="3" class="c-mask"/>
-          <text x="719.5999999999999" y="310" class="t-edge-security" font-size="11" text-anchor="middle">delete facts, embeddings, signals, profile, session cache</text>
+          <rect x="731.9" y="300" width="144" height="18" rx="3" class="c-mask"/>
+          <text x="803.9" y="310" class="t-edge-security" font-size="11" text-anchor="middle">clear memory* traits</text>
+        </g>
+        <text data-detail="fine" x="654.3" y="338" class="t-dim" font-size="7">every key empty, per browser id (event) or guest ref (data extension)</text>
+        </g>
+
+        <g data-edge-from="cdp" data-edge-to="workers" data-edge-label="200 OK (or retry with backoff)" data-edge-key="6" data-edge-id="m7">
+          <path data-composition-edge-from="cdp" data-composition-edge-to="workers" data-composition-edge-id="m7" data-composition-points="965.5,350;642.3,350" d="M 965.5 350 L 642.3 350" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+        <g data-detail="context">
+          <rect x="698.9" y="330" width="210" height="18" rx="3" class="c-mask"/>
+          <text x="803.9" y="340" class="t-muted" font-size="11" text-anchor="middle">200 OK (or retry with backoff)</text>
         </g>
         </g>
 
-        <g data-edge-from="workers" data-edge-to="cdp" data-edge-label="clear memory* traits" data-edge-key="6" data-edge-id="m7">
-          <path data-composition-edge-from="workers" data-composition-edge-to="cdp" data-composition-edge-id="m7" data-composition-points="642.3,350;965.5,350" d="M 642.3 350 L 965.5 350" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-edge-from="workers" data-edge-to="store" data-edge-label="delete facts, embeddings, signals, profile, consents, identities, session cache" data-edge-key="7" data-edge-id="m8">
+          <path data-composition-edge-from="workers" data-composition-edge-to="store" data-composition-edge-id="m8" data-composition-points="642.3,380;796.9,380" d="M 642.3 380 L 796.9 380" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <g data-detail="context">
-          <rect x="731.9" y="330" width="144" height="18" rx="3" class="c-mask"/>
-          <text x="803.9" y="340" class="t-edge-security" font-size="11" text-anchor="middle">clear memory* traits</text>
-        </g>
-        <text data-detail="fine" x="654.3" y="368" class="t-dim" font-size="7">event with every key empty, or delete the extension</text>
-        </g>
-
-        <g data-edge-from="cdp" data-edge-to="workers" data-edge-label="200 OK" data-edge-key="7" data-edge-id="m8">
-          <path data-composition-edge-from="cdp" data-composition-edge-to="workers" data-composition-edge-id="m8" data-composition-points="965.5,380;642.3,380" d="M 965.5 380 L 642.3 380" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
-        <g data-detail="context">
-          <rect x="778.1" y="360" width="51.599999999999994" height="18" rx="3" class="c-mask"/>
-          <text x="803.9" y="370" class="t-muted" font-size="11" text-anchor="middle">200 OK</text>
+          <rect x="452.8999999999999" y="360" width="533.4" height="18" rx="3" class="c-mask"/>
+          <text x="719.5999999999999" y="370" class="t-edge-security" font-size="11" text-anchor="middle">delete facts, embeddings, signals, profile, consents, identities, session cache</text>
         </g>
         </g>
 
-        <g data-edge-from="workers" data-edge-to="store" data-edge-label="write tombstone (no PII)" data-edge-key="8" data-edge-id="m9">
+        <g data-edge-from="workers" data-edge-to="store" data-edge-label="tombstone: guest erased, request completed (no PII)" data-edge-key="8" data-edge-id="m9">
           <path data-composition-edge-from="workers" data-composition-edge-to="store" data-composition-edge-id="m9" data-composition-points="642.3,410;796.9,410" d="M 642.3 410 L 796.9 410" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="634.3999999999999" y="390" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="719.5999999999999" y="400" class="t-muted" font-size="11" text-anchor="middle">write tombstone (no PII)</text>
+          <rect x="545.3" y="390" width="348.59999999999997" height="18" rx="3" class="c-mask"/>
+          <text x="719.5999999999999" y="400" class="t-muted" font-size="11" text-anchor="middle">tombstone: guest erased, request completed (no PII)</text>
         </g>
         </g>
 
-        <g data-edge-from="admin" data-edge-to="api" data-edge-label="GET erasure status" data-edge-key="9" data-edge-id="m10">
+        <g data-edge-from="admin" data-edge-to="api" data-edge-label="GET /v1/erasures/{erasureId}" data-edge-key="9" data-edge-id="m10">
           <path data-composition-edge-from="admin" data-composition-edge-to="api" data-composition-edge-id="m10" data-composition-points="136.5,440;291.1,440" d="M 136.5 440 L 291.1 440" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="148.4" y="420" width="130.8" height="18" rx="3" class="c-mask"/>
-          <text x="213.8" y="430" class="t-muted" font-size="11" text-anchor="middle">GET erasure status</text>
+          <rect x="115.40000000000002" y="420" width="196.79999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="213.8" y="430" class="t-muted" font-size="11" text-anchor="middle">GET /v1/erasures/{erasureId}</text>
         </g>
         </g>
 
@@ -5424,9 +5424,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Scope of erasure</h3>
         </div>
         <ul>
-          <li>Facts, embeddings, raw signals, guest_profile and session-cache entries</li>
-          <li>memory* traits written by Memorith: an all-empty MEMORITH_TRAITS event (embedded CDP) or the data extension (standalone)</li>
-          <li>Optional full CDP guest deletion when the request requires it</li>
+          <li>The guest and every guest merged into it: facts, audit rows, embeddings, signals, aggregates, profile, consents, identity links, Postgres session cache</li>
+          <li>memory* traits written by Memorith: an all-empty MEMORITH_TRAITS event (embedded CDP) or the keys deleted (standalone)</li>
+          <li>The CDP profile and its older events stay: deleted separately (demo reset)</li>
         </ul>
       </div>
 
@@ -5437,8 +5437,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>Guest is blocked immediately, before async deletion</li>
-          <li>Tombstone keeps only a hashed ref + timestamp for proof</li>
-          <li>Idempotent: replays of GuestErased are safe</li>
+          <li>Tombstone: guest row (erased) + erasure_request, ids and times only</li>
+          <li>Idempotent: a second request or a replayed GuestErased changes nothing</li>
         </ul>
       </div>
 
@@ -5448,9 +5448,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Operations</h3>
         </div>
         <ul>
-          <li>Erasure status is queryable by job id</li>
+          <li>CDP first; a failure keeps the data and retries, then erases anyway with cdp = failed</li>
+          <li>Events for the guest are dropped while it is erasing; afterwards its refs resolve to nothing</li>
           <li>Backups expire on the retention schedule</li>
-          <li>Late events for an erased ref are dropped</li>
         </ul>
       </div>
     </div>

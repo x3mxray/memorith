@@ -65,6 +65,9 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
 
     public DbSet<Cdp.CdpSyncState> CdpSyncStates => Set<Cdp.CdpSyncState>();
 
+    /// <summary>GDPR erasure requests; with the erased guest row, the tombstone (T5.1).</summary>
+    public DbSet<ErasureRequest> ErasureRequests => Set<ErasureRequest>();
+
     /// <summary>Staff access to guest data (Memorith Admin). Append-only: add rows, never change them.</summary>
     public DbSet<AdminAccessLogEntry> AdminAccessLog => Set<AdminAccessLogEntry>();
 

@@ -1,8 +1,10 @@
 @page "/guests/{TenantId:guid}/{GuestId:guid}"
 @inherits GuestDataPage
+@using Memorith.Core.Guests
 @using Memorith.Core.Memory
 @inject GuestExplorer Explorer
 @inject GuestFactActions Actions
+@inject GuestErasureAction Erasure
 @inject NavigationManager Navigation
 
 @* Static server rendering: one request is one load of the guest's data and one access-log row. Actions post a form,
@@ -16,6 +18,7 @@
        handler then redirects (success) or loads and renders the whole page (failure). *@
     <form method="post" @formname="delete-fact" @onsubmit="DeleteAsync"><AntiforgeryToken /></form>
     <EditForm Model="NewFact!" method="post" OnSubmit="AddAsync" FormName="add-fact" />
+    <form method="post" @formname="erase-guest" @onsubmit="EraseAsync"><AntiforgeryToken /></form>
 }
 else if (_missing)
 {
@@ -55,11 +58,20 @@ else if (_summary is not null)
                title="This guest's memory, live: new fact changes appear as they are written">
                 <Icon Name="activity" /> Live inspector
             </a>
-            @if (CanErase)
+            @if (CanErase && IsActive)
             {
-                <button type="button" class="button button-danger" disabled title="Erasure (PrivacyOfficer) is wired up in T5.1">
-                    <Icon Name="trash" /> Erase guest
-                </button>
+                @* No script: the confirmation is a checkbox the handler requires, inside a disclosure. *@
+                <details class="erase-guest">
+                    <summary class="button button-danger"><Icon Name="trash" /> Erase guest</summary>
+                    <form method="post" @formname="erase-guest" @onsubmit="EraseAsync" class="erase-guest-form">
+                        <AntiforgeryToken />
+                        <p>Erasure (GDPR) deletes this guest's facts, signals, profile, consents, identities and cached lists, also
+                           those of guests merged into it, and clears its CDP traits. Only a tombstone without personal data stays.
+                           It can't be undone.</p>
+                        <label><input type="checkbox" name="EraseConfirmed" value="true" required /> I understand; erase this guest.</label>
+                        <button type="submit" class="button button-danger"><Icon Name="trash" /> Erase now</button>
+                    </form>
+                </details>
             }
         </Actions>
     </GuestHeader>
@@ -182,6 +194,11 @@ else if (_summary is not null)
     [SupplyParameterFromForm(FormName = "delete-fact")]
     private Guid? DeleteFactId { get; set; }
 
+    [SupplyParameterFromForm(FormName = "erase-guest")]
+    private bool EraseConfirmed { get; set; }
+
+    private bool IsActive => _summary is { MergedInto: null } summary && summary.Status == Display.Name(GuestStatus.Active);
+
     private string StaffName => Staff.Identity?.Name ?? string.Empty;
 
     protected override async Task OnInitializedAsync()
@@ -285,6 +302,29 @@ else if (_summary is not null)
         }
 
         var result = await Actions.DeleteAsync(Staff, TenantId, GuestId, factId);
+        await FinishAsync(result);
+    }
+
+    private async Task EraseAsync()
+    {
+        if (_missing)
+        {
+            return;
+        }
+
+        if (!CanErase)
+        {
+            await FailAsync("Erasing a guest needs the PrivacyOfficer role.");
+            return;
+        }
+
+        if (!EraseConfirmed)
+        {
+            await FailAsync("Tick the confirmation to erase the guest.");
+            return;
+        }
+
+        var result = await Erasure.EraseAsync(Staff, TenantId, GuestId);
         await FinishAsync(result);
     }
 

@@ -23,7 +23,7 @@ internal static partial class CreateApiKeyCommand
             {
                 await Console.Error.WriteLineAsync(error).ConfigureAwait(false);
                 await Console.Error.WriteLineAsync(
-                    $"Usage: {Name} --tenant <name> --name <client> [--scope <scope>]... (scopes: {string.Join(", ", ApiScopes.All)}; default: all)").ConfigureAwait(false);
+                    $"Usage: {Name} --tenant <name> --name <client> [--scope <scope>]... (scopes: {string.Join(", ", ApiScopes.All)}; default: all but {ApiScopes.GuestsErase})").ConfigureAwait(false);
                 return 2;
             }
 
@@ -114,7 +114,7 @@ internal static partial class CreateApiKeyCommand
 
         if (scopeList.Count == 0)
         {
-            scopeList.AddRange(ApiScopes.All);
+            scopeList.AddRange(ApiScopes.Default);
         }
 
         return true;

@@ -102,14 +102,16 @@ public class IngestionWorkerTests(PostgresFixture postgres)
         await host.WaitProcessedAsync(tenantId, chat, late, next);
 
         var sessions = host.Probe.Of<SessionStarted>().Where(s => s.GuestId == guestId).ToList();
-        sessions.Select(s => s.SessionId).ShouldBe(["s-1", "s-2"]);
+        sessions.Count.ShouldBe(2, "s-1 and s-2");
+        sessions.Select(s => s.SessionId).ShouldBeUnique();
+        sessions.ShouldAllBe(s => s.SessionId != "s-1" && s.SessionId != "s-2", "messages carry Memorith's session id, never the site's");
         (sessions[0].StartedAt - chat.OccurredAt).Duration().ShouldBeLessThan(TimeSpan.FromMilliseconds(1), "Postgres keeps microseconds");
         var batch = await host.QueryAsync(tenantId, db => db.ExtractionBatches.SingleAsync(b => b.Id == ready.BatchId, Ct));
         batch.CloseReason.ShouldBe(BatchCloseReason.SessionEnd);
 
         var state = await host.QueryAsync(tenantId, db => db.GuestActivities.SingleAsync(a => a.GuestId == guestId, Ct));
         state.SessionCount.ShouldBe(2);
-        state.SessionId.ShouldBe("s-2");
+        (state.SessionId, state.ExternalSessionId).ShouldBe((sessions[1].SessionId, "s-2"));
     }
 
     [Fact]

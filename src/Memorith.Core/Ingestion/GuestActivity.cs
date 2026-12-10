@@ -21,7 +21,10 @@ public sealed class GuestActivity : ITenantOwned
 
     public Guid GuestId { get; private set; }
 
-    /// <summary>The current session: the caller's session id when it sent one, otherwise one generated here.</summary>
+    /// <summary>
+    /// The current session, as Memorith names it: an id generated when the session starts, never the caller's (that is
+    /// <see cref="ExternalSessionId"/>), so <c>SessionStarted</c> carries no site identifier.
+    /// </summary>
     public string SessionId { get; private set; }
 
     /// <summary>The caller's session id for the current session, if it sent one.</summary>

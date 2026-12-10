@@ -37,7 +37,8 @@ public sealed class AdminFactInput
 
 /// <summary>
 /// What an admin action did: <see cref="Succeeded"/>, a <see cref="Code"/> the page can carry across a redirect
-/// (<c>added</c>, <c>unchanged</c>, <c>deleted</c>, <c>already_deleted</c>; <c>failed</c> otherwise) and a message.
+/// (<c>added</c>, <c>unchanged</c>, <c>deleted</c>, <c>already_deleted</c>, <c>erasure_requested</c>, <c>erasure_pending</c>,
+/// <c>already_erased</c>; <c>failed</c> otherwise) and a message.
 /// </summary>
 public sealed record AdminActionResult(bool Succeeded, string Code, string Message, Guid? FactId = null)
 {
@@ -50,11 +51,16 @@ public sealed record AdminActionResult(bool Succeeded, string Code, string Messa
         ["unchanged"] = "An equal active fact already exists; nothing was added.",
         ["deleted"] = "Fact deleted.",
         ["already_deleted"] = "The fact was already deleted.",
+        ["erasure_requested"] = "Erasure started: the guest is blocked now, and the Workers delete its data and clear its CDP traits.",
+        ["erasure_pending"] = "This guest is already being erased.",
+        ["already_erased"] = "This guest was already erased.",
     };
 
     public static AdminActionResult Failed(string message) => new(false, FailedCode, message);
 
     public static AdminActionResult Done(string code, Guid factId) => new(true, code, SuccessMessages[code], factId);
+
+    public static AdminActionResult Done(string code) => new(true, code, SuccessMessages[code]);
 }
 
 /// <summary>

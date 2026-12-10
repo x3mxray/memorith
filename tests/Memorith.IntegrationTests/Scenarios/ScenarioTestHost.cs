@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Memorith.Api.Assistant;
+using Memorith.Api.Erasure;
 using Memorith.Api.Recommendations;
 using Memorith.Connectors.Catalog.Json;
 using Memorith.Core.Access;
@@ -14,6 +15,7 @@ using Memorith.Core.Signals;
 using Memorith.Infrastructure.Caching;
 using Memorith.Infrastructure.Catalog;
 using Memorith.Infrastructure.Cdp;
+using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Messaging;
@@ -70,8 +72,8 @@ internal sealed record PersonaTurn(int Act, string TurnId, string Text, string R
 
 /// <summary>
 /// One tenant run end to end, as deployed: the real Memorith.Api (<see cref="ApiTestHost"/>: assistant turns,
-/// recommendations) and a Workers-like host with the Ingestion, Extraction, profile update, session warm-up and
-/// CdpSync roles plus the catalog sync, on one database and one Wolverine transport. Both read the same tenant settings
+/// recommendations, erasure) and a Workers-like host with the Ingestion, Extraction, profile update, session warm-up and
+/// CdpSync roles, erasure and the catalog sync, on one database and one Wolverine transport. Both read the same tenant settings
 /// file (<c>samples/verticals/{pack}/appsettings.{pack}.json</c>); models are the TestKit fakes and the CDP sink is
 /// <see cref="RecordingTraitSink"/>, so nothing leaves the process.
 /// </summary>
@@ -140,6 +142,9 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
             // with the sink's secrets, such as Cdp:Events:ContextId).
             ["Cdp:Sync:Enabled"] = settings.ContainsKey("Cdp:Sinks:0") ? "true" : "false",
             ["Cdp:Sync:TimerInterval"] = "00:00:00.200",
+            ["Erasure:TimerInterval"] = "00:00:00.200",
+            ["Erasure:Cdp:RetryDelay"] = "00:00:00.300",
+            ["Erasure:Cdp:MaxRetryDelay"] = "00:00:01",
         };
         foreach (var (key, value) in settings)
         {
@@ -165,6 +170,7 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
             builder.AddMemorithCdpSync();
         }
 
+        builder.AddMemorithErasure();
         builder.Services.AddJsonCatalogSource(builder.Configuration.GetSection("Catalog"));
         builder.Services.AddMemorithCatalogSync(builder.Configuration, scheduled: false);
         builder.AddMemorithMessaging(MessagingRole.Processor, opts =>
@@ -211,7 +217,7 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
     {
         var (tenantId, key) = await Api.CreateTenantWithKeyAsync(
             name + "-" + Guid.NewGuid().ToString("N")[..6],
-            ApiScopes.EventsWrite, ApiScopes.AssistantWrite, ApiScopes.MemoryRead, ApiScopes.RecommendationsRead);
+            ApiScopes.EventsWrite, ApiScopes.AssistantWrite, ApiScopes.MemoryRead, ApiScopes.RecommendationsRead, ApiScopes.GuestsErase);
         TenantId = tenantId;
         Client = Api.ClientWithKey(key);
 
@@ -396,6 +402,37 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
         await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
         return await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().CdpSyncStates.AsNoTracking()
             .SingleOrDefaultAsync(s => s.GuestId == guestId, Ct);
+    }
+
+    /// <summary><c>POST /v1/guests/{guestRef}/erase</c>, as a data-subject-request process or the demo reset does.</summary>
+    public async Task<ErasureResponse> EraseAsync(string guestRef)
+    {
+        using var response = await Client.PostAsync($"/v1/guests/{guestRef}/erase", content: null, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync(Ct));
+        var body = (await response.Content.ReadFromJsonAsync<ErasureResponse>(Json, Ct))!;
+        response.Headers.Location!.ToString().ShouldBe(body.StatusUrl);
+        return body;
+    }
+
+    /// <summary>Polls the erasure's status URL until <paramref name="condition"/> holds.</summary>
+    public async Task<ErasureResponse> WaitForErasureAsync(ErasureResponse erasure, Func<ErasureResponse, bool> condition)
+    {
+        ErasureResponse? last = null;
+        await WaitForAsync(
+            async () =>
+            {
+                last = await Client.GetFromJsonAsync<ErasureResponse>(erasure.StatusUrl, Json, Ct);
+                return last is not null && condition(last);
+            },
+            $"erasure {erasure.ErasureId}");
+        return last!;
+    }
+
+    /// <summary>The erasure's row (the tombstone once completed).</summary>
+    public async Task<ErasureRequest> ErasureRequestAsync(Guid erasureId)
+    {
+        await using var scope = PostgresFixture.CreateScope(Workers.Services, TenantId);
+        return await scope.ServiceProvider.GetRequiredService<MemorithDbContext>().ErasureRequests.AsNoTracking().SingleAsync(r => r.Id == erasureId, Ct);
     }
 
     /// <summary>The sink's writes for the guest, in order.</summary>

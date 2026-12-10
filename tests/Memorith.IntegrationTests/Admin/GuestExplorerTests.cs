@@ -41,6 +41,7 @@ public sealed class GuestExplorerTests(PostgresFixture postgres) : IAsyncLifetim
         _host = await AdminTestHost.StartAsync(postgres);
         await _host.CreateUserAsync("viewer", Password, AdminRoles.Viewer);
         await _host.CreateUserAsync("editor", Password, AdminRoles.Editor);
+        await _host.CreateUserAsync("privacy", Password, AdminRoles.PrivacyOfficer);
 
         var now = DateTimeOffset.UtcNow;
         _tenantId = Guid.CreateVersion7(now);
@@ -213,6 +214,61 @@ public sealed class GuestExplorerTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task A_privacy_officer_starts_an_erasure_after_logging_it()
+    {
+        using var client = await SignedInAsync("privacy");
+        (await GetPageAsync(client, GuestUrl)).ShouldContain("Erase guest");
+        var token = await AdminTestHost.AntiforgeryTokenAsync(client, GuestUrl);
+
+        using var response = await PostEraseAsync(client, token, confirmed: true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().ShouldEndWith("done=erasure_requested");
+
+        await using var scope = PostgresFixture.CreateScope(_host.Services, _tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        (await db.Guests.AsNoTracking().SingleAsync(g => g.Id == _guestId, Ct)).Status.ShouldBe(GuestStatus.Erasing);
+        var request = await db.ErasureRequests.AsNoTracking().SingleAsync(Ct);
+        (request.GuestId, request.RequestedBy, request.Status).ShouldBe((_guestId, "admin/privacy", ErasureStatus.Pending));
+        (await CountEnvelopesMentioningAsync(request.Id)).ShouldBe(1, "GuestErased goes through the outbox");
+
+        var erase = (await AccessLogAsync()).Where(r => r.Action == AdminAccessAction.Erase).ShouldHaveSingleItem();
+        erase.GuestId.ShouldBe(_guestId);
+        Detail(erase, "operation").ShouldBe("erase_guest");
+        erase.At.ShouldBeLessThanOrEqualTo(request.RequestedAt, "logged before the erasure starts");
+
+        // The page no longer offers the button; the guest is shown as being erased.
+        var page = await GetPageAsync(client, GuestUrl);
+        page.ShouldNotContain("Erase now");
+        page.ShouldContain("erasing");
+    }
+
+    [Fact]
+    public async Task Only_a_privacy_officer_can_erase_and_only_after_confirming()
+    {
+        using var editor = await SignedInAsync("editor");
+        (await GetPageAsync(editor, GuestUrl)).ShouldNotContain("Erase guest");
+        using (var crafted = await PostEraseAsync(editor, await AdminTestHost.AntiforgeryTokenAsync(editor, GuestUrl), confirmed: true))
+        {
+            crafted.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await crafted.Content.ReadAsStringAsync(Ct)).ShouldContain("needs the PrivacyOfficer role");
+        }
+
+        using var privacy = await SignedInAsync("privacy");
+        using (var unconfirmed = await PostEraseAsync(privacy, await AdminTestHost.AntiforgeryTokenAsync(privacy, GuestUrl), confirmed: false))
+        {
+            unconfirmed.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await unconfirmed.Content.ReadAsStringAsync(Ct)).ShouldContain("Tick the confirmation");
+        }
+
+        await using var scope = PostgresFixture.CreateScope(_host.Services, _tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        (await db.Guests.AsNoTracking().SingleAsync(g => g.Id == _guestId, Ct)).Status.ShouldBe(GuestStatus.Active);
+        (await db.ErasureRequests.AsNoTracking().AnyAsync(Ct)).ShouldBeFalse();
+        (await AccessLogAsync()).ShouldNotContain(r => r.Action == AdminAccessAction.Erase);
+    }
+
+    [Fact]
     public async Task Searching_by_email_hashes_it_and_opens_the_guest()
     {
         using var client = await SignedInAsync("viewer");
@@ -290,6 +346,21 @@ public sealed class GuestExplorerTests(PostgresFixture postgres) : IAsyncLifetim
         (await inspector.MergedIntoAsync(_tenantId, merged, Ct)).ShouldBe(_guestId);
         (await inspector.MergedIntoAsync(_tenantId, visitor, Ct)).ShouldBeNull();
         (await inspector.LatestGuestAsync(Guid.NewGuid(), Ct)).ShouldBeNull();
+    }
+
+    private Task<HttpResponseMessage> PostEraseAsync(HttpClient client, string token, bool confirmed)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["_handler"] = "erase-guest",
+            ["__RequestVerificationToken"] = token,
+        };
+        if (confirmed)
+        {
+            form["EraseConfirmed"] = "true";
+        }
+
+        return client.PostAsync(new Uri(GuestUrl, UriKind.Relative), new FormUrlEncodedContent(form), Ct);
     }
 
     private async Task<HttpClient> SignedInAsync(string userName)

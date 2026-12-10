@@ -10,6 +10,26 @@ public class DomainModelTests
     private static readonly DateTimeOffset Now = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void An_erasure_request_records_cdp_failures_and_completes_once()
+    {
+        var request = new ErasureRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "api/" + new string('x', 200), Now, Now.AddMinutes(5));
+        request.RequestedBy.Length.ShouldBe(ErasureRequest.MaxRequestedByLength);
+        (request.Status, request.Cdp, request.RetryAt).ShouldBe((ErasureStatus.Pending, ErasureCdpOutcome.Pending, Now.AddMinutes(5)));
+
+        request.CdpFailed("event: HttpRequestException", Now.AddMinutes(1));
+        (request.Attempts, request.LastError, request.RetryAt).ShouldBe((1, "event: HttpRequestException", Now.AddMinutes(1)));
+
+        Should.Throw<ArgumentException>(() => request.Complete(ErasureCdpOutcome.Pending, "{}", Now));
+        request.Complete(ErasureCdpOutcome.Cleared, """{"memory_fact":3}""", Now.AddMinutes(2));
+        (request.Status, request.Cdp, request.CompletedAt, request.RetryAt).ShouldBe((ErasureStatus.Completed, ErasureCdpOutcome.Cleared, Now.AddMinutes(2), null));
+
+        request.Rearm(Now.AddHours(1));
+        request.RetryAt.ShouldBeNull("a completed request is never published again");
+        Should.Throw<InvalidOperationException>(() => request.Complete(ErasureCdpOutcome.Cleared, "{}", Now));
+        Should.Throw<InvalidOperationException>(() => request.CdpFailed("event: x", Now));
+    }
+
+    [Fact]
     public void Guest_erasure_goes_active_to_erasing_to_erased()
     {
         var guest = new Guest(Guid.NewGuid(), Guid.NewGuid(), Now);

@@ -77,7 +77,7 @@ public sealed class DatabaseRoleTests(PostgresFixture postgres)
             SELECT string_agg(table_name || '.' || privilege_type, ',' ORDER BY table_name, privilege_type)
             FROM information_schema.role_table_grants
             WHERE grantee = 'memorith_admin' AND privilege_type <> 'SELECT' AND table_schema = 'public'
-            """)).ShouldBe(["admin_access_log.INSERT,cache_entry.DELETE,cache_entry.INSERT,cache_entry.UPDATE,fact_audit.INSERT,memory_fact.INSERT,memory_fact.UPDATE"]);
+            """)).ShouldBe(["admin_access_log.INSERT,cache_entry.DELETE,cache_entry.INSERT,cache_entry.UPDATE,erasure_request.INSERT,fact_audit.INSERT,memory_fact.INSERT,memory_fact.UPDATE"]);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class DatabaseRoleTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Memorith_admin_can_run_the_fact_write_path_but_nothing_more()
+    public async Task Memorith_admin_can_run_the_fact_write_path_and_start_an_erasure_but_nothing_more()
     {
         var connectionString = await AdminTestHost.CreateMigratedDatabaseAsync(postgres);
         var (_, guestId, factId) = await SeedGuestWithFactAsync(connectionString);
@@ -130,9 +130,22 @@ public sealed class DatabaseRoleTests(PostgresFixture postgres)
             COMMIT;
             """);
 
+        // The erasure button (T5.1): mark the guest erasing and add the request, in one transaction.
+        await ExecuteAsync(admin, $"""
+            BEGIN;
+            SELECT id FROM guest WHERE id = '{guestId}' FOR UPDATE;
+            UPDATE guest SET status = 'erasing' WHERE id = '{guestId}';
+            INSERT INTO erasure_request (id, tenant_id, guest_id, status, requested_by, requested_at, cdp, attempts)
+            SELECT gen_random_uuid(), tenant_id, id, 'pending', 'admin/jane', now(), 'pending', 0 FROM guest WHERE id = '{guestId}';
+            COMMIT;
+            """);
+
         foreach (var statement in new[]
                  {
-                     $"UPDATE guest SET status = 'erased' WHERE id = '{guestId}'",
+                     $"UPDATE guest SET merged_into = NULL WHERE id = '{guestId}'",
+                     $"UPDATE erasure_request SET status = 'completed' WHERE guest_id = '{guestId}'",
+                     $"DELETE FROM erasure_request WHERE guest_id = '{guestId}'",
+                     $"DELETE FROM memory_fact WHERE id = '{factId}'",
                      $"UPDATE fact_audit SET actor = 'someone' WHERE fact_id = '{factId}'",
                      "DELETE FROM fact_audit",
                  })

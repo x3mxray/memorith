@@ -255,7 +255,10 @@ public sealed partial class IngestionProcessor(
                 openBatch = null;
             }
 
-            var sessionId = payload.SessionId ?? Guid.CreateVersion7(signal.OccurredAt).ToString("N");
+            // Always Memorith's own id: it travels in SessionStarted, and message bodies stay in Wolverine's tables for a
+            // while after handling, so they carry no site identifier (the site's session id is kept on the row only, where
+            // erasure deletes it).
+            var sessionId = Guid.CreateVersion7(signal.OccurredAt).ToString("N");
             state.StartSession(sessionId, payload.SessionId, signal.OccurredAt);
             outgoing.Add(new SessionStarted(message.TenantId, guest.Id, state.SessionId, signal.OccurredAt));
             telemetry.SessionStarted();

@@ -1,6 +1,7 @@
 using Memorith.Api.Ask;
 using Memorith.Api.Assistant;
 using Memorith.Api.Authentication;
+using Memorith.Api.Erasure;
 using Memorith.Api.Events;
 using Memorith.Api.Memory;
 using Memorith.Api.OpenApi;
@@ -48,6 +49,9 @@ builder.Services.AddMemorithIdentity(builder.Configuration);
 builder.Services.AddMemorithEvents(builder.Configuration);
 builder.Services.AddMemorithMemoryApi(builder.Configuration);
 
+// GDPR erasure (T5.1): marks the guest erasing and publishes GuestErased; the Workers erase.
+builder.Services.AddMemorithErasureApi(builder.Configuration);
+
 // The conversation path: the visitor's turn through the event intake, the reply from the Assistant role (never the read path).
 builder.Services.AddMemorithAssistant(builder.Configuration);
 
@@ -71,6 +75,7 @@ var v1 = app.MapGroup("/v1");
 v1.MapGet("/", () => Results.Ok(new { service = "memorith-api" })).ExcludeFromDescription();
 v1.MapEvents(builder.Configuration);
 v1.MapMemory();
+v1.MapErasure();
 v1.MapRecommendations();
 v1.MapAssistant();
 v1.MapAsk();

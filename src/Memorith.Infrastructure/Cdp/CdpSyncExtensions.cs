@@ -63,6 +63,8 @@ public static class CdpSyncExtensions
         services.AddMetrics();
         services.TryAddSingleton<CdpSyncTelemetry>();
         services.TryAddScoped<CdpTraitSync>();
+        // By type, not a factory: Wolverine generates handler code without service location.
+        services.TryAddScoped<Erasure.IErasureCdpClearer, CdpTraitSync>();
         services.TryAddSingleton<CdpSyncRetryTimer>();
         services.AddHostedService(sp => sp.GetRequiredService<CdpSyncRetryTimer>());
 

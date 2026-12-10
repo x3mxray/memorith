@@ -16,6 +16,7 @@ public static class GuestServiceCollectionExtensions
         services.TryAddSingleton<IAdminAudit, AdminAudit>();
         services.TryAddSingleton<GuestExplorer>();
         services.TryAddSingleton<GuestFactActions>();
+        services.TryAddSingleton<GuestErasureAction>();
 
         // The Memory Inspector (T4d.7): the explorer's reads, polled every Admin:Inspector:PollInterval.
         services.TryAddSingleton<IMemoryInspectorSource>(sp => sp.GetRequiredService<GuestExplorer>());

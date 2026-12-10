@@ -2,7 +2,7 @@
 
 This is a summary of the Memorith HTTP API from the Skywings site's point of view. The master copy is `docs/demo/memorith-api.md` in the Memorith repository; the Skywings repository keeps a copy in `docs/memorith/memorith-api.md`. The full contract is in Memorith's `docs/architecture/solution-architecture.md` (§5.3, §6.3 and §9) and in the API's OpenAPI document (`/openapi/v1.json`). If this file and Memorith disagree, Memorith wins; update this file.
 
-Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). Last updated 2026-12-10.
+Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). Last updated 2026-12-11.
 
 ## Basics
 - **Base URL:** `MEMORITH_API_URL`, for example the `api` resource URL that Memorith's Aspire AppHost prints locally (`http://localhost:5125`). On Vercel it is the demo host, **`https://gwenda-includible-untidily.ngrok-free.dev`**: the presenter's local stack behind an ngrok tunnel on a static domain (Memorith's demo runbook, step 9). It only answers while that laptop runs the stack and the tunnel.
@@ -168,8 +168,14 @@ For the site's S6. Scope `ask:write`, rate limited per API key.
 - **Site side:** Skywings' `/api/memorith/ask` only forwards the question (S6). An answer takes a few seconds (one model call with the whole catalog), so keep the site's own timeout (about 15 s), its keyword-search fallback and its rate limit per browser id.
 - **Answers are not cached** in Memorith; the site may cache them per question if it wants.
 
+## ✅ `POST /v1/guests/{guestRef}/erase`: GDPR erasure (T5.1)
+Not called by the site: the demo reset script (T4d.10) and a privacy process use it. It needs a key with the scope `guests:erase`, which site keys don't have (ask for it by name: `create-api-key ... --scope guests:erase`).
+- `POST /v1/guests/{guestRef}/erase` (`guestRefKind` as on the Memory API) → **202** with `{ erasureId, status: "pending", cdp, requestedAt, completedAt, statusUrl }` and a `Location` header. A browser id that was merged into a logged-in guest erases that guest, and with it every device merged into it.
+- From that moment the visitor's events are dropped (`guest_erased`), and memory and rankings no longer use the old guest. Poll `GET /v1/erasures/{erasureId}` until `status` is `completed` (usually a few seconds).
+- `cdp` says what happened to the `memory*` traits: `cleared` (a `MEMORITH_TRAITS` event with every key empty went to each of the visitor's browser ids, so Page builder conditions see nothing), `nothing_synced`, `no_target`, `not_configured`, or `failed` (CDP kept failing; Memorith's data was erased anyway). The CDP profile itself and its older events stay: the reset script deletes the profile separately.
+- Afterwards the browser id is unknown (404 on a second erase). The visitor's next event creates a new, empty guest.
+
 ## 🕒 Other planned endpoints
-- `POST /v1/guests/{guestRef}/erase` (T5.1): full erasure, used by the demo reset script.
 - `GET /v1/insights/segments` (T4d.9): aggregates only, used by the Memorith MCP server in act 6.
 
 ## ✅ CDP side (T4.2)

@@ -17,7 +17,8 @@ public sealed record SignalReceived(
 
 /// <summary>
 /// The first signal of a new session arrived. Producer: Ingestion Worker.
-/// Consumer: Recommendation Builder (warm-up).
+/// Consumer: Recommendation Builder (warm-up). <see cref="SessionId"/> is Memorith's own session id, never the site's
+/// (message bodies outlive an erasure in Wolverine's tables for a while, so they carry ids only).
 /// </summary>
 public sealed record SessionStarted(
     Guid TenantId,

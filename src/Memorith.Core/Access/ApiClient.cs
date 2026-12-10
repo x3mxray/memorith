@@ -98,7 +98,17 @@ public static class ApiScopes
     /// </summary>
     public const string AskWrite = "ask:write";
 
-    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite, AskWrite];
+    /// <summary>
+    /// <c>POST /v1/guests/{guestRef}/erase</c> and <c>GET /v1/erasures/{erasureId}</c> (GDPR erasure, T5.1): for a
+    /// data-subject-request process or the demo reset script, never for a site head. Not in <see cref="Default"/>: a key
+    /// gets it only when it is asked for by name.
+    /// </summary>
+    public const string GuestsErase = "guests:erase";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite, AskWrite, GuestsErase];
+
+    /// <summary>The scopes a new key gets when none are named: every scope except <see cref="GuestsErase"/>.</summary>
+    public static IReadOnlyList<string> Default { get; } = [.. All.Where(s => s != GuestsErase)];
 
     public static bool IsKnown(string scope) => All.Contains(scope, StringComparer.Ordinal);
 }

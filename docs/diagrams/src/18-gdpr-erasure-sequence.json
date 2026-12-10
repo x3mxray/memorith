@@ -80,9 +80,9 @@
       "from": "api",
       "to": "store",
       "y": 200,
-      "label": "mark guest erasing",
+      "label": "mark guest erasing + erasure_request",
       "variant": "security",
-      "note": "blocks new writes and reads"
+      "note": "one transaction with GuestErased (outbox)"
     },
     {
       "id": "m3",
@@ -97,7 +97,7 @@
       "from": "api",
       "to": "admin",
       "y": 260,
-      "label": "202 Accepted + job id",
+      "label": "202 Accepted + status URL",
       "variant": "return"
     },
     {
@@ -111,34 +111,34 @@
     {
       "id": "m6",
       "from": "workers",
-      "to": "store",
+      "to": "cdp",
       "y": 320,
-      "label": "delete facts, embeddings, signals, profile, session cache",
-      "variant": "security"
+      "label": "clear memory* traits",
+      "variant": "security",
+      "note": "every key empty, per browser id (event) or guest ref (data extension)"
     },
     {
       "id": "m7",
-      "from": "workers",
-      "to": "cdp",
+      "from": "cdp",
+      "to": "workers",
       "y": 350,
-      "label": "clear memory* traits",
-      "variant": "security",
-      "note": "event with every key empty, or delete the extension"
+      "label": "200 OK (or retry with backoff)",
+      "variant": "return"
     },
     {
       "id": "m8",
-      "from": "cdp",
-      "to": "workers",
+      "from": "workers",
+      "to": "store",
       "y": 380,
-      "label": "200 OK",
-      "variant": "return"
+      "label": "delete facts, embeddings, signals, profile, consents, identities, session cache",
+      "variant": "security"
     },
     {
       "id": "m9",
       "from": "workers",
       "to": "store",
       "y": 410,
-      "label": "write tombstone (no PII)",
+      "label": "tombstone: guest erased, request completed (no PII)",
       "variant": "default"
     },
     {
@@ -146,7 +146,7 @@
       "from": "admin",
       "to": "api",
       "y": 440,
-      "label": "GET erasure status",
+      "label": "GET /v1/erasures/{erasureId}",
       "variant": "default"
     },
     {
@@ -173,14 +173,14 @@
     },
     {
       "participant": "store",
-      "from": 315,
-      "to": 326,
+      "from": 375,
+      "to": 386,
       "type": "database"
     },
     {
       "participant": "cdp",
-      "from": 345,
-      "to": 386,
+      "from": 315,
+      "to": 356,
       "type": "cloud"
     },
     {
@@ -201,9 +201,9 @@
       "dot": "rose",
       "title": "Scope of erasure",
       "items": [
-        "Facts, embeddings, raw signals, guest_profile and session-cache entries",
-        "memory* traits written by Memorith: an all-empty MEMORITH_TRAITS event (embedded CDP) or the data extension (standalone)",
-        "Optional full CDP guest deletion when the request requires it"
+        "The guest and every guest merged into it: facts, audit rows, embeddings, signals, aggregates, profile, consents, identity links, Postgres session cache",
+        "memory* traits written by Memorith: an all-empty MEMORITH_TRAITS event (embedded CDP) or the keys deleted (standalone)",
+        "The CDP profile and its older events stay: deleted separately (demo reset)"
       ]
     },
     {
@@ -211,17 +211,17 @@
       "title": "Guarantees",
       "items": [
         "Guest is blocked immediately, before async deletion",
-        "Tombstone keeps only a hashed ref + timestamp for proof",
-        "Idempotent: replays of GuestErased are safe"
+        "Tombstone: guest row (erased) + erasure_request, ids and times only",
+        "Idempotent: a second request or a replayed GuestErased changes nothing"
       ]
     },
     {
       "dot": "amber",
       "title": "Operations",
       "items": [
-        "Erasure status is queryable by job id",
-        "Backups expire on the retention schedule",
-        "Late events for an erased ref are dropped"
+        "CDP first; a failure keeps the data and retries, then erases anyway with cdp = failed",
+        "Events for the guest are dropped while it is erasing; afterwards its refs resolve to nothing",
+        "Backups expire on the retention schedule"
       ]
     }
   ]

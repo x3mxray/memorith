@@ -15,6 +15,8 @@ public sealed class CdpSyncTelemetry
     /// <summary>
     /// Sync runs: tag <c>outcome</c> (synced, unchanged, empty, no_target, failed (a sink threw or CDP didn't know the
     /// guest yet), guest_inactive, synthetic, no_sinks) and <c>trigger</c> (the <c>MemoryChanged</c> source, or <c>retry</c>).
+    /// An erasure's clearing run has trigger <c>erasure</c> and outcome cleared, nothing_synced, no_target, not_configured
+    /// or failed.
     /// </summary>
     public const string RunsInstrument = "memorith.cdp.sync.runs";
 

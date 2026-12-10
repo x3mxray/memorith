@@ -3,6 +3,7 @@ using Memorith.Admin.Components;
 using Memorith.Admin.Guests;
 using Memorith.Admin.Identity;
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Intake;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
@@ -39,6 +40,9 @@ builder.Services.AddMemorithAi(builder.Configuration);
 builder.Services.AddMemorithFactStore();
 builder.Services.AddMemorithIdentity(builder.Configuration);
 builder.Services.AddMemorithAdminGuests();
+
+// The erasure button (PrivacyOfficer): marks the guest erasing and publishes GuestErased; the Workers erase (T5.1).
+builder.Services.AddMemorithErasureRequests(builder.Configuration);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

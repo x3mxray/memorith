@@ -892,6 +892,45 @@ button {
     color: var(--critical);
 }
 
+/* The erasure disclosure on the guest page (T5.1): a summary styled as a button, opening a confirm form. */
+.erase-guest {
+    position: relative;
+}
+
+.erase-guest > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.erase-guest > summary::-webkit-details-marker {
+    display: none;
+}
+
+.erase-guest-form {
+    position: absolute;
+    right: 0;
+    z-index: 10;
+    display: grid;
+    gap: 0.75rem;
+    width: min(26rem, 90vw);
+    margin-top: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--critical);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.erase-guest-form p {
+    margin: 0;
+}
+
+.erase-guest-form label {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
 .button-ghost-danger {
     border-color: transparent;
     background: transparent;
