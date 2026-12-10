@@ -24,6 +24,59 @@ namespace Memorith.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Memorith.Core.Access.AdminAccessLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("AdminUserId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("admin_user_id");
+
+                    b.Property<string>("AdminUserName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("admin_user_name");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("details");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_admin_access_log");
+
+                    b.HasIndex("AdminUserId", "At")
+                        .HasDatabaseName("ix_admin_access_log_admin_user_id_at");
+
+                    b.HasIndex("TenantId", "GuestId", "At")
+                        .HasDatabaseName("ix_admin_access_log_tenant_id_guest_id_at");
+
+                    b.ToTable("admin_access_log", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Core.Access.ApiClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1077,6 +1130,16 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_guest_profile_guest_id");
 
                     b.ToTable("guest_profile", (string)null);
+                });
+
+            modelBuilder.Entity("Memorith.Core.Access.AdminAccessLogEntry", b =>
+                {
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_admin_access_log_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Core.Access.ApiClient", b =>

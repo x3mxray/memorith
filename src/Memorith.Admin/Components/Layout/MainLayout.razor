@@ -6,6 +6,7 @@
         <Authorized>
             <nav>
                 <a href="/">Home</a>
+                <a href="/guests">Guests</a>
                 <AuthorizeView Policy="@AdminPolicies.CanAdminister" Context="admin">
                     <a href="/admin/users">Users</a>
                 </AuthorizeView>

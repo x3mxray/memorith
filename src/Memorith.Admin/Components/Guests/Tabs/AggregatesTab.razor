@@ -1,0 +1,29 @@
+@* Behaviour aggregates (decayed affinity scores computed in code from views, carts and orders; never from an LLM). *@
+
+@if (Rows.Count == 0)
+{
+    <p>No behaviour aggregates.</p>
+}
+else
+{
+    <p class="hint">Scores as stored at their last update; they decay with each dimension's half-life from there.</p>
+    <table class="grid aggregates">
+        <thead><tr><th>Dimension</th><th>Key</th><th>Score</th><th>Updated</th></tr></thead>
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                <tr>
+                    <td>@row.Dimension</td>
+                    <td>@row.Key</td>
+                    <td>@Display.Number(row.Score)</td>
+                    <td>@Display.Time(row.UpdatedAt)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AggregateRow> Rows { get; set; } = [];
+}

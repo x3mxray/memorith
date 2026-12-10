@@ -66,7 +66,7 @@ public sealed class FactAudit : ITenantOwned
     /// <summary>Snapshot after the change.</summary>
     public string? After { get; private set; }
 
-    /// <summary>Who made the change, built with <see cref="FactActors"/>: <c>{model}/{prompt version}</c>, <c>system/{job}</c> or <c>api/{client}</c>.</summary>
+    /// <summary>Who made the change, built with <see cref="FactActors"/>: <c>{model}/{prompt version}</c>, <c>system/{job}</c>, <c>api/{client}</c> or <c>admin/{staff user}</c>.</summary>
     public string Actor { get; private set; }
 
     /// <summary>The signals that were the evidence for the change (empty for system jobs).</summary>
@@ -117,6 +117,19 @@ public static class FactActors
         const string prefix = "api/";
         const int maxLength = 128;
         var name = clientName.Trim();
+        return prefix + (name.Length > maxLength - prefix.Length ? name[..(maxLength - prefix.Length)] : name);
+    }
+
+    /// <summary>
+    /// A change made by a staff member in Memorith Admin, e.g. <c>admin/jane</c>. Long user names are cut so the actor
+    /// fits its column (128 characters).
+    /// </summary>
+    public static string Admin(string userName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userName);
+        const string prefix = "admin/";
+        const int maxLength = 128;
+        var name = userName.Trim();
         return prefix + (name.Length > maxLength - prefix.Length ? name[..(maxLength - prefix.Length)] : name);
     }
 

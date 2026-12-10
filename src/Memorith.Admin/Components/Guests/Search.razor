@@ -1,0 +1,102 @@
+@page "/guests"
+@using Memorith.Admin.Guests
+@inject GuestExplorer Explorer
+@inject NavigationManager Navigation
+
+<PageTitle>Guests · Memorith Admin</PageTitle>
+
+<h1>Guest explorer</h1>
+
+@if (_tenants.Count == 0)
+{
+    <p>There are no tenants yet.</p>
+}
+else
+{
+    <form method="get" action="/guests" class="inline-form">
+        <label>
+            Tenant
+            <select name="tenant">
+                @foreach (var tenant in _tenants)
+                {
+                    <option value="@tenant.Id" selected="@(tenant.Id == _tenant.Id)">@tenant.Name</option>
+                }
+            </select>
+        </label>
+        <button type="submit">Choose</button>
+    </form>
+
+    <p class="hint">
+        Search <strong>@_tenant.Name</strong> by a guest reference. An email (or any hashed login identity) is hashed before
+        the lookup and is not kept.
+    </p>
+
+    <EditForm Model="Input!" method="post" OnSubmit="SearchAsync" FormName="guest-search" class="inline-form">
+        <label>
+            Kind
+            <InputSelect @bind-Value="Input!.Kind">
+                @foreach (var kind in _kinds)
+                {
+                    <option value="@kind">@kind</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            Value
+            <InputText @bind-Value="Input.Value" autocomplete="off" spellcheck="false" size="48" />
+        </label>
+        <button type="submit">Search</button>
+    </EditForm>
+
+    @if (_message is not null)
+    {
+        <p role="status" class="notice">@_message</p>
+    }
+}
+
+@code {
+    private IReadOnlyList<TenantOption> _tenants = [];
+    private TenantOption _tenant = new(Guid.Empty, string.Empty);
+    private IReadOnlyList<string> _kinds = [];
+    private string? _message;
+
+    [SupplyParameterFromQuery(Name = "tenant")]
+    private Guid? TenantId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "guest-search")]
+    private SearchInput? Input { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new SearchInput();
+        _tenants = await Explorer.TenantsAsync();
+        if (_tenants.Count == 0)
+        {
+            return;
+        }
+
+        _tenant = _tenants.FirstOrDefault(t => t.Id == TenantId) ?? _tenants[0];
+        _kinds = Explorer.SearchKinds(_tenant.Id);
+        Input.Kind ??= _kinds[0];
+    }
+
+    private async Task SearchAsync()
+    {
+        var result = await Explorer.FindAsync(_tenant.Id, Input!.Kind, Input.Value);
+        if (result is { Status: GuestSearchStatus.Found, GuestId: { } guestId })
+        {
+            var mergedFrom = result.MergedFrom is { } source ? $"?mergedFrom={source}" : string.Empty;
+            Navigation.NavigateTo($"/guests/{_tenant.Id}/{guestId}{mergedFrom}");
+            return;
+        }
+
+        _message = result.Message;
+    }
+
+    private sealed class SearchInput
+    {
+        public string? Kind { get; set; }
+
+        public string? Value { get; set; }
+    }
+}

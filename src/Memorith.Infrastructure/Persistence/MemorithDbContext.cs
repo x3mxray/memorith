@@ -65,6 +65,9 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
 
     public DbSet<Cdp.CdpSyncState> CdpSyncStates => Set<Cdp.CdpSyncState>();
 
+    /// <summary>Staff access to guest data (Memorith Admin). Append-only: add rows, never change them.</summary>
+    public DbSet<AdminAccessLogEntry> AdminAccessLog => Set<AdminAccessLogEntry>();
+
     /// <summary>
     /// The tenant the query filter compares against. Read per query, so it is parameterized and
     /// follows the scope's <see cref="ITenantContext"/>. With no tenant set, filtered queries return nothing.

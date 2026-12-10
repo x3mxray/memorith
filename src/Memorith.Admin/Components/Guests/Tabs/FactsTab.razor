@@ -1,0 +1,60 @@
+@* Active facts. With CanEdit each row has a delete button; the page wraps this tab in its delete-fact form. *@
+
+@if (Facts.Count == 0)
+{
+    <p>No active facts.</p>
+}
+else
+{
+    <table class="grid facts">
+        <thead>
+            <tr>
+                <th>Type</th><th>Subject</th><th>Predicate</th><th>Value</th><th>About</th><th>Text</th>
+                <th>Confidence</th><th>Source</th><th>Valid from</th><th>Expires</th>
+                @if (CanEdit)
+                {
+                    <th><span class="visually-hidden">Actions</span></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var fact in Facts)
+            {
+                <tr data-fact-id="@fact.Id">
+                    <td>@fact.Type</td>
+                    <td>@fact.Subject</td>
+                    <td>@fact.Predicate</td>
+                    <td>@Mask.Text(fact.Value)</td>
+                    <td>@About(fact)</td>
+                    <td>@Mask.Text(fact.Text)</td>
+                    <td>@Display.Number(fact.Confidence)</td>
+                    <td>@fact.Source</td>
+                    <td>@Display.Time(fact.ValidFrom)</td>
+                    <td>@Display.Time(fact.ExpiresAt)</td>
+                    @if (CanEdit)
+                    {
+                        <td>
+                            <button type="submit" name="DeleteFactId" value="@fact.Id" class="link danger"
+                                    title="Forget this fact (through the write cycle)">Delete</button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FactRow> Facts { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public PiiMasker Mask { get; set; } = PiiMasker.Masking;
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    /// <summary><c>self</c>, or the companion or other person with their relation (<c>companion (wife)</c>).</summary>
+    internal static string About(FactRow fact) =>
+        fact.AboutRelation is { Length: > 0 } relation ? $"{fact.About} ({relation})" : fact.About;
+}

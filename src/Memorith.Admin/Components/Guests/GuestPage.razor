@@ -1,0 +1,295 @@
+@page "/guests/{TenantId:guid}/{GuestId:guid}"
+@inherits GuestDataPage
+@using Memorith.Core.Memory
+@inject GuestExplorer Explorer
+@inject GuestFactActions Actions
+@inject NavigationManager Navigation
+
+@* Static server rendering: one request is one load of the guest's data and one access-log row. Actions post a form,
+   are logged as edits, and redirect back (post/redirect/get), so a reload never repeats them. *@
+
+<PageTitle>Guest · Memorith Admin</PageTitle>
+
+@if (_posting)
+{
+    @* Static forms are dispatched only to a form rendered during the post, so render the ones a post can target. The
+       handler then redirects (success) or loads and renders the whole page (failure). *@
+    <form method="post" @formname="delete-fact" @onsubmit="DeleteAsync"><AntiforgeryToken /></form>
+    <EditForm Model="NewFact!" method="post" OnSubmit="AddAsync" FormName="add-fact" />
+}
+else if (_missing)
+{
+    <h1>Guest not found</h1>
+    <p>No such guest in this tenant. <a href="/guests">Back to the search</a>.</p>
+}
+else if (_summary is not null)
+{
+    <h1>Guest</h1>
+    <p><a href="/guests?tenant=@TenantId">← Search</a></p>
+
+    @if (MergedFrom is { } source)
+    {
+        <p class="notice">The reference you searched belongs to guest <code>@source</code>, which was merged into this guest.</p>
+    }
+
+    @if (_notice is not null)
+    {
+        <p role="status" class="notice">@_notice</p>
+    }
+
+    @if (_error is not null)
+    {
+        <p role="alert" class="alert">@_error</p>
+    }
+
+    <GuestHeader Summary="_summary" TenantName="@_tenantName" Mask="Mask" />
+
+    @if (CanErase)
+    {
+        <p>
+            <button type="button" disabled title="The erasure flow arrives with T5.1">Erase guest</button>
+            <span class="hint">Erasure (PrivacyOfficer) is wired up in T5.1.</span>
+        </p>
+    }
+
+    <nav class="tabs" aria-label="Guest data">
+        @foreach (var (tab, label) in Tabs)
+        {
+            <a href="@TabUrl(tab)" class="@(tab == _tab ? "active" : null)" aria-current="@(tab == _tab ? "page" : null)">@label</a>
+        }
+    </nav>
+
+    <section class="tab-panel" data-tab="@_tab">
+        @switch (_tab)
+        {
+            case FactsTabName:
+                <form method="post" @formname="delete-fact" @onsubmit="DeleteAsync">
+                    <AntiforgeryToken />
+                    <FactsTab Facts="_facts" Mask="Mask" CanEdit="CanEdit" />
+                </form>
+                @if (CanEdit)
+                {
+                    <h2>Add a fact</h2>
+                    <EditForm Model="NewFact!" method="post" OnSubmit="AddAsync" FormName="add-fact" class="fact-form">
+                        <label>Type
+                            <InputSelect @bind-Value="NewFact!.Type">
+                                @foreach (var type in Enum.GetValues<FactType>())
+                                {
+                                    <option value="@type">@Display.Name(type)</option>
+                                }
+                            </InputSelect>
+                        </label>
+                        <label>Subject <InputText @bind-Value="NewFact.Subject" maxlength="@AdminFactInput.MaxSubjectLength" /></label>
+                        <label>Predicate <InputText @bind-Value="NewFact.Predicate" maxlength="@AdminFactInput.MaxPredicateLength" placeholder="prefers, avoids, is…" /></label>
+                        <label>Value <InputText @bind-Value="NewFact.Value" maxlength="@AdminFactInput.MaxValueLength" /></label>
+                        <label class="wide">Text <InputText @bind-Value="NewFact.Text" maxlength="@AdminFactInput.MaxTextLength" placeholder="The fact in one sentence" /></label>
+                        <label>Confidence <InputNumber @bind-Value="NewFact.Confidence" step="0.05" min="0" max="1" /></label>
+                        <label>Expires at (optional) <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="NewFact.ExpiresAt" /></label>
+                        <button type="submit">Add fact</button>
+                    </EditForm>
+                    <p class="hint">Added as an explicit fact (actor <code>admin/@StaffName</code>) through the write cycle: the same rules as the Memory API, with its audit row and a MemoryChanged message.</p>
+                }
+                break;
+            case TimelineTabName:
+                <TimelineTab Timeline="_timeline" Mask="Mask" />
+                break;
+            case ProvenanceTabName:
+                <ProvenanceTab Rows="_provenance" Mask="Mask" />
+                break;
+            case AggregatesTabName:
+                <AggregatesTab Rows="_aggregates" />
+                break;
+            case ProfileTabName:
+                <ProfileTab Profile="_profile" />
+                break;
+            case CdpTabName:
+                <CdpTab Cdp="_cdp" Mask="Mask" />
+                break;
+        }
+    </section>
+}
+
+@code {
+    internal const string FactsTabName = "facts";
+    internal const string TimelineTabName = "timeline";
+    internal const string ProvenanceTabName = "provenance";
+    internal const string AggregatesTabName = "aggregates";
+    internal const string ProfileTabName = "profile";
+    internal const string CdpTabName = "cdp";
+
+    internal static readonly IReadOnlyList<(string Tab, string Label)> Tabs =
+    [
+        (FactsTabName, "Active facts"),
+        (TimelineTabName, "Timeline"),
+        (ProvenanceTabName, "Provenance"),
+        (AggregatesTabName, "Aggregates"),
+        (ProfileTabName, "Profile filters"),
+        (CdpTabName, "CDP traits"),
+    ];
+
+    private string _tab = FactsTabName;
+    private string _tenantName = string.Empty;
+    private bool _missing;
+    private bool _posting;
+    private string? _notice;
+    private string? _error;
+    private GuestSummary? _summary;
+    private IReadOnlyList<FactRow> _facts = [];
+    private TimelineView _timeline = new([], []);
+    private IReadOnlyList<ProvenanceRow> _provenance = [];
+    private IReadOnlyList<AggregateRow> _aggregates = [];
+    private ProfileView? _profile;
+    private CdpView? _cdp;
+
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [Parameter]
+    public Guid GuestId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? Tab { get; set; }
+
+    /// <summary>The outcome code of the action this page was redirected from (<see cref="AdminActionResult.SuccessMessages"/>).</summary>
+    [SupplyParameterFromQuery(Name = "done")]
+    private string? Done { get; set; }
+
+    [SupplyParameterFromQuery(Name = "mergedFrom")]
+    private Guid? MergedFrom { get; set; }
+
+    [SupplyParameterFromForm(FormName = "add-fact")]
+    private AdminFactInput? NewFact { get; set; }
+
+    [SupplyParameterFromForm(FormName = "delete-fact")]
+    private Guid? DeleteFactId { get; set; }
+
+    private string StaffName => Staff.Identity?.Name ?? string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        NewFact ??= new AdminFactInput();
+        _tab = Tabs.Any(t => t.Tab == Tab) ? Tab! : FactsTabName;
+        _notice = Done is not null ? AdminActionResult.SuccessMessages.GetValueOrDefault(Done) : null;
+
+        // Existence and the tenant name are not guest data, so they are checked before anything is logged.
+        var tenantName = await Explorer.TenantNameAsync(TenantId);
+        if (tenantName is null || !await Explorer.ExistsAsync(TenantId, GuestId))
+        {
+            _missing = true;
+            if (HttpContext is not null)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            }
+
+            return;
+        }
+
+        _tenantName = tenantName;
+
+        // A form post is handled (and logged) by its handler, which redirects or loads the page itself.
+        if (HttpContext is not null && HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            _posting = true;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _summary = await LoadGuestDataAsync(TenantId, GuestId, _tab, async ct =>
+        {
+            var summary = await Explorer.GetSummaryAsync(TenantId, GuestId, ct);
+            switch (_tab)
+            {
+                case FactsTabName:
+                    _facts = await Explorer.GetActiveFactsAsync(TenantId, GuestId, ct);
+                    break;
+                case TimelineTabName:
+                    _timeline = await Explorer.GetTimelineAsync(TenantId, GuestId, ct);
+                    break;
+                case ProvenanceTabName:
+                    _provenance = await Explorer.GetProvenanceAsync(TenantId, GuestId, ct);
+                    break;
+                case AggregatesTabName:
+                    _aggregates = await Explorer.GetAggregatesAsync(TenantId, GuestId, ct);
+                    break;
+                case ProfileTabName:
+                    _profile = await Explorer.GetProfileAsync(TenantId, GuestId, ct);
+                    break;
+                case CdpTabName:
+                    _cdp = await Explorer.GetCdpAsync(TenantId, GuestId, ct);
+                    break;
+            }
+
+            return summary;
+        });
+        _missing = _summary is null;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_missing)
+        {
+            return;
+        }
+
+        if (!CanEdit)
+        {
+            await FailAsync("Adding facts needs the Editor role.");
+            return;
+        }
+
+        var result = await Actions.AddAsync(Staff, TenantId, GuestId, NewFact!);
+        await FinishAsync(result);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_missing)
+        {
+            return;
+        }
+
+        if (!CanEdit)
+        {
+            await FailAsync("Deleting facts needs the Editor role.");
+            return;
+        }
+
+        if (DeleteFactId is not { } factId)
+        {
+            await FailAsync("No fact was chosen.");
+            return;
+        }
+
+        var result = await Actions.DeleteAsync(Staff, TenantId, GuestId, factId);
+        await FinishAsync(result);
+    }
+
+    private async Task FinishAsync(AdminActionResult result)
+    {
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo($"{TabUrl(FactsTabName)}&done={Uri.EscapeDataString(result.Code)}");
+            return;
+        }
+
+        await FailAsync(result.Message);
+    }
+
+    private async Task FailAsync(string message)
+    {
+        _posting = false;
+        _error = message;
+        _tab = FactsTabName;
+        await LoadAsync();
+    }
+
+    private string TabUrl(string tab) => $"/guests/{TenantId}/{GuestId}?tab={tab}";
+}

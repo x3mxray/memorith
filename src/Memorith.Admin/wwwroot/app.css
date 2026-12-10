@@ -78,3 +78,109 @@ h1:focus {
     padding: 0.35rem 0.75rem;
     text-align: left;
 }
+/* Guest explorer (T3b.3) */
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin: 0.75rem 0;
+}
+
+.inline-form label, .fact-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.fact-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+    max-width: 60rem;
+}
+
+.fact-form .wide {
+    grid-column: span 2;
+}
+
+.hint {
+    color: #555;
+    font-size: 0.9em;
+}
+
+.notice {
+    background: #eef6ee;
+    padding: 0.5rem 0.75rem;
+}
+
+.alert {
+    color: #8a1c1c;
+    background: #fdecec;
+    padding: 0.5rem 0.75rem;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid #ccc;
+    margin: 1.5rem 0 1rem;
+}
+
+.tabs a {
+    padding: 0.4rem 0.8rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+}
+
+.tabs a.active {
+    border-color: #ccc;
+    background: #fff;
+    font-weight: 600;
+    margin-bottom: -1px;
+}
+
+.facts-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.2rem 1rem;
+}
+
+.facts-list dt {
+    font-weight: 600;
+}
+
+.facts-list dd {
+    margin: 0;
+}
+
+.tag {
+    font-size: 0.8em;
+    background: #eee;
+    border-radius: 0.25rem;
+    padding: 0 0.35rem;
+    margin-left: 0.4rem;
+}
+
+.provenance {
+    margin-bottom: 1.25rem;
+}
+
+ul.plain {
+    margin: 0;
+    padding-left: 1rem;
+}
+
+button.danger {
+    color: #a11;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}

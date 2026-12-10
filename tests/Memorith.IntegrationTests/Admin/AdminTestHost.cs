@@ -2,18 +2,23 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Memorith.Admin.Commands;
 using Memorith.Admin.Identity;
+using Memorith.Core.Ai;
 using Memorith.IntegrationTests.Caching;
 using Memorith.IntegrationTests.Persistence;
+using Memorith.TestKit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace Memorith.IntegrationTests.Admin;
 
 /// <summary>
 /// Memorith.Admin hosted in-process (the real Program: Identity, cookies, fallback policy, Blazor pages) on a fresh
-/// database with both the Memorith and the admin identity migrations applied.
+/// database with both the Memorith and the admin identity migrations applied. The only replaced service is
+/// <see cref="IAiRoleResolver"/>: models are the TestKit fakes, so adding a fact embeds without a real model call.
 /// </summary>
 public sealed partial class AdminTestHost : WebApplicationFactory<AdminUser>
 {
@@ -28,11 +33,16 @@ public sealed partial class AdminTestHost : WebApplicationFactory<AdminUser>
         {
             ["ConnectionStrings:memorith"] = connectionString,
             ["Cache:L2"] = "postgres",
+            ["Messaging:Transport"] = "postgres",
+            ["Messaging:Partitions"] = "4",
             ["Admin:Identity:Lockout:MaxFailedAccessAttempts"] = MaxFailedAccessAttempts.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
     }
 
     public string ConnectionString { get; }
+
+    /// <summary>The fake model resolver Admin uses (deterministic embeddings).</summary>
+    public FakeAiRoleResolver Ai { get; } = new();
 
     public static async Task<AdminTestHost> StartAsync(PostgresFixture postgres)
     {
@@ -91,6 +101,7 @@ public sealed partial class AdminTestHost : WebApplicationFactory<AdminUser>
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services => services.AddSingleton<IAiRoleResolver>(Ai));
         foreach (var (key, value) in _settings)
         {
             builder.UseSetting(key, value);

@@ -1,0 +1,83 @@
+@* The guest header, above every tab: status, identities (masked for a Viewer) and consent. *@
+
+<section class="guest-header" aria-label="Guest">
+    <dl class="facts-list">
+        <dt>Guest</dt>
+        <dd><code>@Summary.Id</code>@if (Summary.IsSynthetic) { <span class="tag">persona</span> }</dd>
+        <dt>Tenant</dt>
+        <dd>@TenantName</dd>
+        <dt>Status</dt>
+        <dd>@Summary.Status@if (Summary.MergedInto is { } target) { <text> (merged into <code>@target</code>)</text> }</dd>
+        <dt>Created</dt>
+        <dd>@Display.Time(Summary.CreatedAt)</dd>
+        <dt>Last seen</dt>
+        <dd>@Display.Time(Summary.LastSeenAt)</dd>
+        <dt>Active facts</dt>
+        <dd>@Summary.ActiveFacts</dd>
+        @if (Summary.MergedFrom.Count > 0)
+        {
+            <dt>Merged from</dt>
+            <dd>@string.Join(", ", Summary.MergedFrom)</dd>
+        }
+    </dl>
+
+    <h2>Identities</h2>
+    @if (Summary.Identities.Count == 0)
+    {
+        <p>None.</p>
+    }
+    else
+    {
+        <table class="grid identities">
+            <thead><tr><th>Kind</th><th>Value</th><th>Linked</th></tr></thead>
+            <tbody>
+                @foreach (var identity in Summary.Identities)
+                {
+                    <tr>
+                        <td>@identity.Kind</td>
+                        <td class="identifier">@Mask.Identifier(identity.Value)</td>
+                        <td>@Display.Time(identity.CreatedAt)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Mask.IsMasking)
+    {
+        <p class="hint">Identifiers and personal details in free text are masked for your role.</p>
+    }
+
+    <h2>Consent</h2>
+    @if (Summary.Consents.Count == 0)
+    {
+        <p>None recorded (the consent stated with each event is checked at intake).</p>
+    }
+    else
+    {
+        <table class="grid consents">
+            <thead><tr><th>Purpose</th><th>Granted</th><th>Source</th><th>At</th></tr></thead>
+            <tbody>
+                @foreach (var consent in Summary.Consents)
+                {
+                    <tr>
+                        <td>@consent.Purpose</td>
+                        <td>@(consent.Granted ? "yes" : "no")</td>
+                        <td>@consent.Source</td>
+                        <td>@Display.Time(consent.At)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public GuestSummary Summary { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string TenantName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public PiiMasker Mask { get; set; } = PiiMasker.Masking;
+}

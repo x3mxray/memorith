@@ -1,7 +1,12 @@
 using Memorith.Admin.Commands;
 using Memorith.Admin.Components;
+using Memorith.Admin.Guests;
 using Memorith.Admin.Identity;
 using Memorith.Infrastructure.Caching;
+using Memorith.Infrastructure.Intake;
+using Memorith.Infrastructure.Memory;
+using Memorith.Infrastructure.Messaging;
+using Memorith.Infrastructure.Persistence;
 using Memorith.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +30,15 @@ if (args is [SeedAdminCommand.Name, ..])
 }
 
 builder.AddMemorithCaching();
+
+// Guest data (architecture §10): read through MemorithDbContext; changes only through logged admin actions. Fact changes
+// go through the fact writer's write cycle and the outbox, so Admin publishes like the API (it handles no messages).
+builder.AddMemorithPersistence();
+builder.AddMemorithMessaging(MessagingRole.PublishOnly);
+builder.Services.AddMemorithAi(builder.Configuration);
+builder.Services.AddMemorithFactStore();
+builder.Services.AddMemorithIdentity(builder.Configuration);
+builder.Services.AddMemorithAdminGuests();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

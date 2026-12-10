@@ -1,0 +1,48 @@
+@* Per fact: who decided its changes (model + prompt, job, API client or staff member) and the signals behind it. *@
+
+@if (Rows.Count == 0)
+{
+    <p>No facts.</p>
+}
+else
+{
+    @foreach (var row in Rows)
+    {
+        <article class="provenance" data-fact-id="@row.Fact.Id">
+            <h3>
+                @row.Fact.Subject @row.Fact.Predicate <q>@Mask.Text(row.Fact.Value)</q>
+                <span class="tag">@row.Fact.Status</span>
+            </h3>
+            <p>Decided by: @(row.Actors.Count == 0 ? "—" : string.Join(", ", row.Actors))</p>
+            @if (row.Signals.Count == 0)
+            {
+                <p class="hint">No evidence signals (an explicit, behaviour or system change).</p>
+            }
+            else
+            {
+                <table class="grid signals">
+                    <thead><tr><th>Occurred</th><th>Kind</th><th>Source</th><th>Content</th></tr></thead>
+                    <tbody>
+                        @foreach (var signal in row.Signals)
+                        {
+                            <tr data-signal-id="@signal.Id">
+                                <td>@Display.Time(signal.OccurredAt)</td>
+                                <td>@signal.Kind</td>
+                                <td>@signal.Source</td>
+                                <td>@Mask.Text(signal.Content)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </article>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ProvenanceRow> Rows { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public PiiMasker Mask { get; set; } = PiiMasker.Masking;
+}
