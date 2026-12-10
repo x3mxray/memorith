@@ -43,7 +43,7 @@ Installed by T4d.1 on 2026-12-03. Secrets and ids (context IDs, the editing secr
 | SitecoreAI | A non-production (staging) environment, deployed from `main` of the private Skywings repository. All five template sites are installed (the template's default); split deployment with one editing host, `travel`. Analytics identifier `skywings` |
 | Head | **https://sitecore-memory-demo-nine.vercel.app** on Vercel: root `industry-verticals/travel`, Node 22, built from `main` with the Experience Edge **Live** context |
 | Memorith | **https://gwenda-includible-untidily.ngrok-free.dev**: the presenter's local AppHost behind ngrok, on the ngrok account's static free domain (runbook step 9). It answers only while that laptop runs the stack and the tunnel |
-| Vercel variables | `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (both the Live context ID), `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings`, `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`, `NEXT_PUBLIC_BASE_URL` (Production only), `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=1000`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=1000`, `NEXT_PUBLIC_SEARCH_INDEX_ID` (the search source ID below). No editing secret, no `NEXT_PUBLIC_PERSONALIZE_SCOPE` |
+| Vercel variables | `SITECORE_EDGE_CONTEXT_ID` and `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (both the Live context ID), `NEXT_PUBLIC_DEFAULT_SITE_NAME=skywings`, `NEXT_PUBLIC_DEFAULT_LANGUAGE=en`, `NEXT_PUBLIC_BASE_URL` (Production only), `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=2000`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=2000`, `NEXT_PUBLIC_SEARCH_INDEX_ID` (the search source ID below). No editing secret, no `NEXT_PUBLIC_PERSONALIZE_SCOPE` |
 | CDP and personalization | **Embedded in SitecoreAI only**: Page builder personalization and the site's analytics. The organization has **no standalone Sitecore CDP or Sitecore Personalize app** |
 | Search | **SitecoreAI search** (embedded), set up 2026-12-03: a content source "Fly Destinations" on the DestinationPage template (its search source ID is in Vercel as `NEXT_PUBLIC_SEARCH_INDEX_ID`), fuzzy search on. It returned the 9 upstream destinations, and the Maldives since T4d.2. Upstream's standalone Sitecore Search (source 1197636, a Sitecore account) is not used |
 
@@ -229,8 +229,8 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
      - the Live context ID;
      - `NEXT_PUBLIC_BASE_URL`;
      - `NEXT_PUBLIC_PERSONALIZE_SCOPE`, if `PAGES_PERSONALIZE_SCOPE` is set;
-     - `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=1000`;
-     - `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=1000`.
+     - `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT=2000`;
+     - `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT=2000`.
    - Set the site's hostname in SitecoreAI.
    - *Notes from the first install (2026-12-03):*
      - **URL:** https://sitecore-memory-demo-nine.vercel.app.

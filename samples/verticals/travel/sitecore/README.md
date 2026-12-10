@@ -102,7 +102,7 @@ You need:
 
 - **Timing:** the middleware runs the flow on every request to the page. From a laptop the call took 470 to 720 ms. The Content SDK's default timeouts (`PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT`, `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT`) are 400 ms, and **a timeout silently gives the default page**.
   - On Vercel the variant was served 3 of 3 times on 2026-12-10, so the calls from there were fast enough.
-  - For the demo, set both variables to `1000` on Vercel, as in the local `.env.local`.
+  - For the demo, both are `2000` on Vercel (set 2026-12-10).
 - **Only the newest snapshot counts.** The script compares `createdAt` as strings. CDP writes nanoseconds with a varying number of digits, so two snapshots within the same second could compare wrongly. The worker sends one snapshot per memory change, so this is unlikely in the demo.
 - **Sessions:** whether the condition sees every session of a returning visitor is still to be checked in rehearsals (architecture risk #25). If it sees only recent ones, an old snapshot can drop out of view.
 - **Development builds** of Skywings send no Cloud SDK events. Test on a production build or on Vercel.
