@@ -165,7 +165,7 @@ For the site's S6. Scope `ask:write`, rate limited per API key.
   - **`fallback`:** show `answer` (a fixed apology) or the site's own keyword-search fallback. There are no citations.
 - **Answers come only from Memorith's catalog** (the destinations and hotel options it syncs from Experience Edge), which fits whole in the prompt: there is no search step. A destination's Trip Profile fields, flight text, highlights, seasons, visa note and price are in it; the page body is not.
 - **Stateless by default:** the question isn't stored or logged. Only with `guestRef` and `consent.personalization: true` is it also stored as a CHAT signal (`stored: true`), so Ask feeds memory. The answer doesn't use the visitor's facts.
-- **Site side:** `/api/ask` only forwards the question. An answer takes a few seconds (one model call with the whole catalog), so keep the site's own timeout (about 15 s), its keyword-search fallback and its rate limit per browser id.
+- **Site side:** Skywings' `/api/memorith/ask` only forwards the question (S6). An answer takes a few seconds (one model call with the whole catalog), so keep the site's own timeout (about 15 s), its keyword-search fallback and its rate limit per browser id.
 - **Answers are not cached** in Memorith; the site may cache them per question if it wants.
 
 ## 🕒 Other planned endpoints
