@@ -26,7 +26,7 @@ public sealed record GuestSearchResult(GuestSearchStatus Status, Guid? GuestId =
 /// their data at a time. Read-only, each call in its own scope for the tenant. It never writes the access log: pages
 /// load through <c>GuestDataPage</c>, which logs first.
 /// </summary>
-public sealed class GuestExplorer(IServiceScopeFactory scopes, IIdentityProviders identities)
+public sealed class GuestExplorer(IServiceScopeFactory scopes, IIdentityProviders identities) : IMemoryInspectorSource
 {
     /// <summary>The search kind for the internal guest id.</summary>
     public const string GuestIdKind = "guest_id";
@@ -270,6 +270,52 @@ public sealed class GuestExplorer(IServiceScopeFactory scopes, IIdentityProvider
             ? null
             : new CdpView(
                 Display.Name(state.Status), state.SyncedAt, state.Sinks, Traits(state.Traits), state.Attempts, state.LastError, state.RetryAt);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> LatestGuestAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = TenantScope.Create(scopes, tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        return await db.Guests.AsNoTracking()
+            .Where(g => g.Status == GuestStatus.Active && g.MergedInto == null && !g.IsSynthetic)
+            .OrderByDescending(g => g.LastSeenAt).ThenByDescending(g => g.Id)
+            .Select(g => (Guid?)g.Id)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> MergedIntoAsync(Guid tenantId, Guid guestId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = TenantScope.Create(scopes, tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        return await db.Guests.AsNoTracking().Where(g => g.Id == guestId).Select(g => g.MergedInto)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<InspectorChange>> GetChangesAsync(
+        Guid tenantId, Guid guestId, DateTimeOffset? since, int max, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
+        await using var scope = TenantScope.Create(scopes, tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+        var audits = db.FactAudits.AsNoTracking().Where(a => a.GuestId == guestId);
+        if (since is { } from)
+        {
+            audits = audits.Where(a => a.At >= from);
+        }
+
+        // fact_audit has a cascading foreign key to memory_fact, so every row has its fact.
+        var rows = await (
+                from a in audits
+                join f in db.MemoryFacts.AsNoTracking() on a.FactId equals f.Id
+                orderby a.At descending, a.Id descending
+                select new { Audit = a, Fact = f })
+            .Take(max)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(r => new InspectorChange(
+            r.Audit.Id, r.Audit.At, Display.Name(r.Audit.Action), r.Audit.Actor, FactRow.From(r.Fact)))];
     }
 
     /// <summary>A signal's text, or (for a behaviour signal) its data as compact JSON, cut to <see cref="MaxSignalContent"/>.</summary>

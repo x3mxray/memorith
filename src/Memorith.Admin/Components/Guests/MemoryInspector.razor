@@ -1,0 +1,473 @@
+@page "/inspector/{TenantId:guid}"
+@page "/inspector/{TenantId:guid}/{GuestId:guid}"
+@attribute [Authorize(Policy = AdminPolicies.CanView)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@layout InspectorLayout
+@inherits GuestDataPage
+@implements IAsyncDisposable
+@using Microsoft.Extensions.Options
+@inject IMemoryInspectorSource Source
+@inject IOptions<MemoryInspectorOptions> InspectorOptions
+@inject MemoryInspectorTelemetry Telemetry
+@inject TimeProvider Time
+@inject ILogger<MemoryInspector> Logger
+
+@* The Memory Inspector (T4d.7, architecture §10.1): one guest's memory, live. It opens a guest once (one access-log row,
+   through LoadGuestDataAsync), then polls fact_audit every Admin:Inspector:PollInterval with plain reads that don't log.
+   Interactive server without prerendering, so the prerender and the circuit don't each log a row.
+   Three ways in: /inspector/{tenant}/{guest} (that guest, following a merge), /inspector/{tenant}?kind=…&value=… (a
+   guest reference, resolved on every poll, so it waits for a visitor who has not arrived yet and follows a login merge),
+   and /inspector/{tenant} (follows the tenant's most recently seen guest). Opening another guest logs another row. *@
+
+<PageTitle>Memory Inspector · Memorith Admin</PageTitle>
+
+<header class="inspector-bar">
+    <a class="brand" href="/" title="Memorith Admin">
+        <BrandMark Size="26" />
+        <span class="brand-name">Memory <span class="brand-role">Inspector</span></span>
+    </a>
+    <span class="inspector-mode">@ModeText</span>
+    <span class="inspector-live @(_pollFailing ? "is-failing" : null)" role="status">
+        <span class="live-dot" aria-hidden="true"></span>
+        @if (_pollFailing)
+        {
+            <span>Reconnecting…</span>
+        }
+        else if (_updatedAt is { } updated)
+        {
+            <span>Live · <time datetime="@updated.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock(updated)</time></span>
+        }
+        else
+        {
+            <span>Live</span>
+        }
+    </span>
+</header>
+
+@if (_tenantMissing)
+{
+    <section class="empty-state">
+        <span class="empty-state-icon"><Icon Name="guests" Size="26" /></span>
+        <h1>Tenant not found</h1>
+        <a class="button button-secondary" href="/guests"><Icon Name="back" /> Guest explorer</a>
+    </section>
+}
+else if (_guestMissing)
+{
+    <section class="empty-state">
+        <span class="empty-state-icon"><Icon Name="guests" Size="26" /></span>
+        <h1>Guest not found</h1>
+        <p>No such guest in @_tenantName.</p>
+        <a class="button button-secondary" href="/guests?tenant=@TenantId"><Icon Name="back" /> Guest explorer</a>
+    </section>
+}
+else if (_summary is null)
+{
+    <section class="empty-state inspector-waiting">
+        <span class="empty-state-icon"><Icon Name="activity" Size="26" /></span>
+        <h1>Waiting for a guest</h1>
+        <p>@(_waiting ?? "Looking for the guest…")</p>
+    </section>
+}
+else
+{
+    @if (_notice is not null)
+    {
+        <p role="status" class="notice notice-neutral"><Icon Name="alert" /> <span>@_notice</span></p>
+    }
+
+    <section class="inspector-guest" aria-label="Guest">
+        <div class="inspector-guest-id">
+            <h1>Guest <code title="@_summary.Id">@ShortId(_summary.Id)</code></h1>
+            <Badge Text="@_summary.Status" />
+            <span class="tag">@_tenantName</span>
+            <a class="inspector-explorer-link" href="/guests/@TenantId/@_summary.Id" target="_blank" rel="noopener">Full explorer <Icon Name="chevron" Size="14" /></a>
+        </div>
+        <dl class="inspector-stats">
+            <div><dt>Active facts</dt><dd class="stat-active-facts">@_facts.Count</dd></div>
+            <div><dt>Last seen</dt><dd>@Clock(_summary.LastSeenAt)</dd></div>
+            @foreach (var identity in _summary.Identities)
+            {
+                <div><dt>@identity.Kind</dt><dd><code>@Mask.Identifier(identity.Value)</code></dd></div>
+            }
+        </dl>
+    </section>
+
+    <div class="inspector-grid">
+        <section class="panel inspector-panel" aria-labelledby="changes-title">
+            <h2 id="changes-title"><Icon Name="activity" /> Changes</h2>
+            @if (_changes.Count == 0)
+            {
+                <p class="empty">No fact changes yet. New ones appear here as they are written.</p>
+            }
+            else
+            {
+                <ol class="changes">
+                    @foreach (var item in _changes)
+                    {
+                        var change = item.Change;
+                        var (label, tone) = Describe(change.Action);
+                        <li class="change change-@change.Action @(IsFresh(item) ? "fresh" : null)" data-audit-id="@change.AuditId" @key="change.AuditId">
+                            <div class="change-head">
+                                <Badge Text="@label" ToneName="@tone" />
+                                <span class="tag">@change.Fact.Type</span>
+                                @if (IsFresh(item))
+                                {
+                                    <span class="chip fresh-chip">just in</span>
+                                }
+                                <time class="change-time" datetime="@change.At.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@Clock(change.At)</time>
+                            </div>
+                            <p class="change-fact">
+                                <strong>@change.Fact.Subject</strong>
+                                <span class="predicate">@change.Fact.Predicate</span>
+                                <span class="value">@Mask.Text(change.Fact.Value)</span>
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(change.Fact.Text))
+                            {
+                                <p class="change-text">@Mask.Text(change.Fact.Text)</p>
+                            }
+                            <p class="change-meta">
+                                <span>about <strong>@FactsTab.About(change.Fact)</strong></span>
+                                <span>@change.Fact.Source</span>
+                                <code class="actor">@change.Actor</code>
+                            </p>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <section class="panel inspector-panel" aria-labelledby="facts-title">
+            <h2 id="facts-title"><Icon Name="check" /> Active facts</h2>
+            @if (_facts.Count == 0)
+            {
+                <p class="empty">No active facts.</p>
+            }
+            else
+            {
+                <ul class="inspector-facts">
+                    @foreach (var fact in _facts)
+                    {
+                        <li class="@(IsFresh(fact) ? "fresh" : null)" data-fact-id="@fact.Id" @key="fact.Id">
+                            <div class="inspector-fact-main">
+                                <strong>@fact.Subject</strong>
+                                <span class="predicate">@fact.Predicate</span>
+                                <span class="value">@Mask.Text(fact.Value)</span>
+                            </div>
+                            <div class="inspector-fact-meta">
+                                <span class="tag">@fact.Type</span>
+                                <span>about @FactsTab.About(fact)</span>
+                                <Meter Value="fact.Confidence" />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    /// <summary>The access-log view name of an inspector opening.</summary>
+    internal const string ViewName = "inspector";
+
+    // A fact change can be stamped a little before it commits (the write cycle takes its time first), so each poll
+    // re-reads this far back and skips the rows it has already shown.
+    private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(10);
+
+    private readonly CancellationTokenSource _stop = new();
+    private readonly List<FeedItem> _changes = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _seen = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _freshFacts = [];
+    private InspectorMode _mode;
+    private string? _tenantName;
+    private bool _tenantMissing;
+    private bool _guestMissing;
+    private Guid? _guestId;
+    private GuestSummary? _summary;
+    private IReadOnlyList<FactRow> _facts = [];
+    private DateTimeOffset? _since;
+    private DateTimeOffset? _updatedAt;
+    private string? _notice;
+    private string? _waiting;
+    private bool _pollFailing;
+    private Task? _loop;
+
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [Parameter]
+    public Guid? GuestId { get; set; }
+
+    /// <summary>With <see cref="Value"/>: open the guest with this reference (an identity kind of the tenant).</summary>
+    [SupplyParameterFromQuery(Name = "kind")]
+    public string? Kind { get; set; }
+
+    [SupplyParameterFromQuery(Name = "value")]
+    public string? Value { get; set; }
+
+    private MemoryInspectorOptions Settings => InspectorOptions.Value;
+
+    private string ModeText => _mode switch
+    {
+        InspectorMode.Latest => $"Following the latest guest of {_tenantName}",
+        InspectorMode.Reference => $"{Kind} {Mask.Identifier(Value)}",
+        _ => "One guest",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _mode = GuestId is not null
+            ? InspectorMode.Guest
+            : !string.IsNullOrWhiteSpace(Value) ? InspectorMode.Reference : InspectorMode.Latest;
+
+        var token = _stop.Token;
+        _tenantName = await Source.TenantNameAsync(TenantId, token);
+        if (_tenantName is null)
+        {
+            _tenantMissing = true;
+            return;
+        }
+
+        // Existence is not guest data, so it is checked before anything is logged.
+        if (GuestId is { } guestId && !await Source.ExistsAsync(TenantId, guestId, token))
+        {
+            _guestMissing = true;
+            return;
+        }
+
+        await RefreshAsync(token);
+        _updatedAt = Time.GetUtcNow();
+        _loop = PollAsync(token);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stop.CancelAsync();
+        if (_loop is not null)
+        {
+            try
+            {
+                await _loop;
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped.
+            }
+        }
+
+        _stop.Dispose();
+    }
+
+    /// <summary>A change's label and tone: new, superseded, reinforced, deleted or expired.</summary>
+    internal static (string Label, string Tone) Describe(string action) => action switch
+    {
+        "add" => ("new", Tone.Positive),
+        "update" => ("superseded", Tone.Caution),
+        "reinforce" => ("reinforced", Tone.Neutral),
+        "delete" => ("deleted", Tone.Critical),
+        "expire" => ("expired", Tone.Caution),
+        _ => (action, Tone.Neutral),
+    };
+
+    private async Task PollAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(Settings.PollInterval, Time);
+        while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+        {
+            await InvokeAsync(() => TickAsync(token)).ConfigureAwait(false);
+        }
+    }
+
+    private async Task TickAsync(CancellationToken token)
+    {
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var started = Time.GetTimestamp();
+        string outcome;
+        try
+        {
+            outcome = await RefreshAsync(token);
+            _pollFailing = false;
+            _updatedAt = Time.GetUtcNow();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            // A lost database connection or a failed access-log write: keep the last view and try again on the next tick.
+            outcome = "failed";
+            _pollFailing = true;
+            Logger.LogWarning(ex, "Memory Inspector poll failed for tenant {TenantId}.", TenantId);
+        }
+
+        Telemetry.RecordPoll(outcome, Time.GetElapsedTime(started));
+        StateHasChanged();
+    }
+
+    /// <summary>Opens the guest the mode points at when it changed (logging the access), else reads the new changes.</summary>
+    private async Task<string> RefreshAsync(CancellationToken token)
+    {
+        var target = await ResolveTargetAsync(token);
+        if (target is not { } guestId)
+        {
+            return "waiting";
+        }
+
+        if (guestId != _guestId)
+        {
+            await OpenAsync(guestId, token);
+            return "switched";
+        }
+
+        return await ReadChangesAsync(guestId, token) ? "changed" : "unchanged";
+    }
+
+    private async Task<Guid?> ResolveTargetAsync(CancellationToken token)
+    {
+        switch (_mode)
+        {
+            case InspectorMode.Latest:
+                var latest = await Source.LatestGuestAsync(TenantId, token);
+                _waiting = latest is null ? $"{_tenantName} has no guests yet. The first visitor appears here." : null;
+                return latest;
+            case InspectorMode.Reference:
+                var found = await Source.FindAsync(TenantId, Kind, Value, token);
+                _waiting = found.Status switch
+                {
+                    GuestSearchStatus.Found => null,
+                    GuestSearchStatus.NotFound => $"No guest with this {Kind} yet. The inspector opens it when the first event arrives.",
+                    _ => found.Message,
+                };
+                return found.Status == GuestSearchStatus.Found ? found.GuestId : null;
+            default:
+                var current = _guestId ?? GuestId!.Value;
+                return await Source.MergedIntoAsync(TenantId, current, token) ?? current;
+        }
+    }
+
+    /// <summary>Loads the guest once, after one access-log row, and starts its feed from its latest changes.</summary>
+    private async Task OpenAsync(Guid guestId, CancellationToken token)
+    {
+        using var activity = MemoryInspectorTelemetry.ActivitySource.StartActivity("inspector.open");
+        activity?.SetTag("memorith.admin.inspector.mode", ModeName);
+        var previous = _guestId ?? (_mode == InspectorMode.Guest ? GuestId : null);
+        var opened = await LoadGuestDataAsync(TenantId, guestId, ViewName, async ct =>
+        {
+            var summary = await Source.GetSummaryAsync(TenantId, guestId, ct);
+            return summary is null
+                ? new Opening(null, [], [])
+                : new Opening(
+                    summary,
+                    await Source.GetActiveFactsAsync(TenantId, guestId, ct),
+                    await Source.GetChangesAsync(TenantId, guestId, since: null, Settings.MaxChanges, ct));
+        }, token);
+        Telemetry.RecordOpening(ModeName);
+
+        if (opened.Summary is null)
+        {
+            _guestMissing = _mode == InspectorMode.Guest;
+            return;
+        }
+
+        _guestId = guestId;
+        _summary = opened.Summary;
+        _facts = opened.Facts;
+        _changes.Clear();
+        _changes.AddRange(opened.Changes.Select(c => new FeedItem(c, ArrivedAt: null)));
+        _freshFacts.Clear();
+        _seen.Clear();
+        _since = null;
+        Remember(opened.Changes);
+        _notice = previous is not { } before || before == guestId
+            ? null
+            : _mode == InspectorMode.Latest
+                ? $"A newer guest became active: now showing {ShortId(guestId)} (was {ShortId(before)})."
+                : $"Guest {ShortId(before)} was merged into this guest, so the inspector follows it.";
+    }
+
+    /// <summary>Adds the changes written since the last poll to the top of the feed; true when there were any.</summary>
+    private async Task<bool> ReadChangesAsync(Guid guestId, CancellationToken token)
+    {
+        var rows = await Source.GetChangesAsync(TenantId, guestId, _since - Overlap, Settings.MaxChanges, token);
+        var fresh = rows.Where(r => !_seen.ContainsKey(r.AuditId)).ToList();
+        if (fresh.Count == 0)
+        {
+            return false;
+        }
+
+        var now = Time.GetUtcNow();
+        _changes.InsertRange(0, fresh.Select(c => new FeedItem(c, now)));
+        if (_changes.Count > Settings.MaxChanges)
+        {
+            _changes.RemoveRange(Settings.MaxChanges, _changes.Count - Settings.MaxChanges);
+        }
+
+        Remember(fresh);
+        foreach (var change in fresh.Where(c => c.Action is "add" or "reinforce"))
+        {
+            _freshFacts[change.Fact.Id] = now;
+        }
+
+        // Part of this opening, so plain reads: no access-log row per poll.
+        _summary = await Source.GetSummaryAsync(TenantId, guestId, token) ?? _summary;
+        _facts = await Source.GetActiveFactsAsync(TenantId, guestId, token);
+        return true;
+    }
+
+    private void Remember(IEnumerable<InspectorChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            _seen[change.AuditId] = change.At;
+            if (_since is null || change.At > _since)
+            {
+                _since = change.At;
+            }
+        }
+
+        if (_since is { } since)
+        {
+            foreach (var old in _seen.Where(s => s.Value < since - Overlap).Select(s => s.Key).ToList())
+            {
+                _seen.Remove(old);
+            }
+        }
+    }
+
+    private bool IsFresh(FeedItem item) =>
+        item.ArrivedAt is { } arrived && Time.GetUtcNow() - arrived < Settings.HighlightFor;
+
+    private bool IsFresh(FactRow fact) =>
+        _freshFacts.TryGetValue(fact.Id, out var arrived) && Time.GetUtcNow() - arrived < Settings.HighlightFor;
+
+    private string ModeName => _mode switch
+    {
+        InspectorMode.Latest => "latest",
+        InspectorMode.Reference => "reference",
+        _ => "guest",
+    };
+
+    private static string ShortId(Guid id) => id.ToString("N")[..8];
+
+    private static string Clock(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+    private enum InspectorMode
+    {
+        Guest,
+        Latest,
+        Reference,
+    }
+
+    private sealed record Opening(GuestSummary? Summary, IReadOnlyList<FactRow> Facts, IReadOnlyList<InspectorChange> Changes);
+
+    /// <summary>A change in the feed; <paramref name="ArrivedAt"/> is when a poll found it (null: it was there at opening).</summary>
+    private sealed record FeedItem(InspectorChange Change, DateTimeOffset? ArrivedAt);
+}

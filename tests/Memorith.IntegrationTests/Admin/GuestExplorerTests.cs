@@ -243,6 +243,55 @@ public sealed class GuestExplorerTests(PostgresFixture postgres) : IAsyncLifetim
         (await AccessLogAsync()).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task The_inspector_is_not_prerendered_so_the_page_request_alone_shows_and_logs_nothing()
+    {
+        using var client = await SignedInAsync("viewer");
+
+        var html = await GetPageAsync(client, $"/inspector/{_tenantId}/{_guestId}");
+
+        html.ShouldNotContain("aisle", customMessage: "guest data reaches the inspector only through its circuit");
+        (await AccessLogAsync()).ShouldBeEmpty("the circuit logs the opening; a prerender would log a second row");
+    }
+
+    [Fact]
+    public async Task The_inspector_reads_changes_since_a_time_and_follows_the_latest_real_guest()
+    {
+        var inspector = _host.Services.GetRequiredService<IMemoryInspectorSource>();
+
+        var change = (await inspector.GetChangesAsync(_tenantId, _guestId, since: null, max: 10, Ct)).ShouldHaveSingleItem();
+        change.Action.ShouldBe("add");
+        change.Actor.ShouldBe("system/test-seed");
+        change.Fact.Id.ShouldBe(_factId);
+        change.Fact.Subject.ShouldBe("seat");
+        (await inspector.GetChangesAsync(_tenantId, _guestId, change.At, 10, Ct)).ShouldHaveSingleItem();
+        (await inspector.GetChangesAsync(_tenantId, _guestId, change.At.AddMilliseconds(1), 10, Ct)).ShouldBeEmpty();
+        (await inspector.GetChangesAsync(Guid.NewGuid(), _guestId, since: null, 10, Ct)).ShouldBeEmpty("another tenant sees nothing");
+
+        // Seen later than the seeded guest: a persona, a guest merged into the seeded one, and one real visitor.
+        var later = DateTimeOffset.UtcNow.AddMinutes(1);
+        var visitor = Guid.CreateVersion7(later);
+        var merged = Guid.CreateVersion7(later);
+        await using (var scope = PostgresFixture.CreateScope(_host.Services, _tenantId))
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MemorithDbContext>();
+            var persona = new Guest(Guid.CreateVersion7(later), _tenantId, later, isSynthetic: true);
+            persona.MarkSeen(later.AddMinutes(3));
+            var mergedGuest = new Guest(merged, _tenantId, later);
+            mergedGuest.MarkSeen(later.AddMinutes(2));
+            mergedGuest.MergeInto(_guestId);
+            var visitorGuest = new Guest(visitor, _tenantId, later);
+            visitorGuest.MarkSeen(later.AddMinutes(1));
+            db.Guests.AddRange(persona, mergedGuest, visitorGuest);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        (await inspector.LatestGuestAsync(_tenantId, Ct)).ShouldBe(visitor);
+        (await inspector.MergedIntoAsync(_tenantId, merged, Ct)).ShouldBe(_guestId);
+        (await inspector.MergedIntoAsync(_tenantId, visitor, Ct)).ShouldBeNull();
+        (await inspector.LatestGuestAsync(Guid.NewGuid(), Ct)).ShouldBeNull();
+    }
+
     private async Task<HttpClient> SignedInAsync(string userName)
     {
         var client = _host.Browser();

@@ -117,6 +117,13 @@ What they would show: in act 1, SitecoreAI's own affinities show *what* Anna cli
 ## Demo scenario
 Layout: the site on the left, the **Memory Inspector** on the right. The inspector is the Admin guest explorer's live mode: facts appear as they are learned, with category, source and time. The persona is **Anna, flying from Dubai (DXB)**.
 
+The inspector (T4d.7) is an Admin page that needs a staff account with at least the Viewer role. It fits half of a 1080p screen, and a change it hasn't shown yet appears at the top of its feed within one poll (`Admin:Inspector:PollInterval`, 2 s by default). Open it in one of three ways:
+- `/inspector/{tenantId}` follows the tenant's most recently seen guest (personas excluded). It switches by itself when a newer visitor arrives, so this is the link for the demo.
+- `/inspector/{tenantId}?kind=browser_id&value={browserId}` waits for that visitor's first event, then shows them. After the act 5 login it follows the merge into the identified guest.
+- `/inspector/{tenantId}/{guestId}` shows one guest; the guest page's **Live inspector** button opens it.
+
+Each guest it opens writes one `admin_access_log` row, and polling adds no rows. A Viewer sees free text masked (phone numbers, emails), which suits a projected screen.
+
 | Act | What the audience sees | Memorith features | Tasks |
 |---|---|---|---|
 | 1. The site knows nothing | An anonymous visitor sees the standard hero and views Bali and the Maldives. The VIEW events reach CDP (in the embedded setup: the site's Overview → Analytics). "CDP knows *what*, not *why*" | Events forwarded by the head; behaviour aggregates on destination categories | T4.3, T4d.6 |

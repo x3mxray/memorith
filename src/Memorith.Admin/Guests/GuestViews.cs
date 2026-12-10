@@ -74,6 +74,17 @@ public sealed record FactRow(
 public sealed record AuditRow(
     DateTimeOffset At, string Action, string Actor, Guid FactId, string? Subject, string? Predicate, int SignalCount);
 
+/// <summary>
+/// One change in the Memory Inspector's feed: a <c>fact_audit</c> row with the fact it changed, as the fact stands now
+/// (type, subject, predicate, value and <c>about</c> never change on a fact; an update writes a new fact).
+/// </summary>
+/// <param name="AuditId">The audit row's id; the feed uses it to skip rows it has already shown.</param>
+/// <param name="At">When the change was made.</param>
+/// <param name="Action">The audit action, snake_case: <c>add</c>, <c>update</c>, <c>delete</c>, <c>reinforce</c>, <c>expire</c>.</param>
+/// <param name="Actor">Who made the change (<c>FactActors</c>).</param>
+/// <param name="Fact">The fact the change applies to.</param>
+public sealed record InspectorChange(Guid AuditId, DateTimeOffset At, string Action, string Actor, FactRow Fact);
+
 /// <summary>The Timeline tab: facts that no longer hold, and the guest's audit history, newest first.</summary>
 public sealed record TimelineView(IReadOnlyList<FactRow> PastFacts, IReadOnlyList<AuditRow> Audit);
 

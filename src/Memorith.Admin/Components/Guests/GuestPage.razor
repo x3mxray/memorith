@@ -51,6 +51,10 @@ else if (_summary is not null)
 
     <GuestHeader Summary="_summary" TenantName="@_tenantName" Mask="Mask">
         <Actions>
+            <a class="button button-secondary" href="/inspector/@TenantId/@GuestId" target="_blank" rel="noopener"
+               title="This guest's memory, live: new fact changes appear as they are written">
+                <Icon Name="activity" /> Live inspector
+            </a>
             @if (CanErase)
             {
                 <button type="button" class="button button-danger" disabled title="Erasure (PrivacyOfficer) is wired up in T5.1">
