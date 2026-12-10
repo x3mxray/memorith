@@ -101,18 +101,27 @@ Steps done in the SitecoreAI UI by the team; Memorith's side runs from `Memorith
    - a custom condition can read `profile.extensions.memoryTravelParty`.
 6. "Forget this" imports the key as `null`, which deletes the field. The demo reset can hard-delete a test profile with a batch uploaded as `operationType=DELETE`.
 
-**C. Affinities** (to test; kept for the demo only if the UI shows them clearly)
+**C. Affinities** (pages tagged on the demo tenant on 2026-12-10; the check of the scores is still open)
 
-What they would show: in act 1, SitecoreAI's own affinities show *what* Anna clicked (`travelstyle = beach`); in act 3 the same profile shows Memorith's extensions with *why* (family, a vegetarian partner). Memorith doesn't write affinities: the pages' tags drive them.
-1. In SitecoreAI, open **Optimization › Affinities** for the `skywings` site.
-2. Select the **Maldives** page and add an affinity: name `travelstyle`, value `beach`. Do the same on **Bali**. On a city destination (for example Dubai), add `travelstyle` = `city`. Names and values allow only lowercase a–z, 0–9 and `_`; at most 10 affinities per page.
-3. Save, and publish if the screen asks.
-4. In a new incognito window, open the live site and view Maldives and Bali two or three times each, then the city page once.
-5. In **Performance › Profiles**, open that visitor and check:
+What they would show: in act 1, SitecoreAI's own affinities show *what* Anna clicked (`travelstyle = beach`); in act 3 the same profile shows Memorith's memory traits with *why* (family, a vegetarian partner). Memorith doesn't write affinities: the pages' tags drive them.
+1. In SitecoreAI, open **Optimization › Affinities** and select the `skywings` site.
+2. Select each destination page, click **Add affinity**, fill in **Affinity name** and **Affinity value**, and click **Save**. Names and values allow only lowercase a–z, 0–9 and `_`; at most 10 affinities per page; one name can repeat with different values. No publish is needed: scoring starts once a page is tagged. The demo tenant's tags:
+
+   | Page | `travelstyle` | `continent` |
+   |---|---|---|
+   | Bali, Maldives, Phuket | `beach` | `asia` |
+   | Paris | `romantic` | `europe` |
+   | Barcelona, London | `city` | `europe` |
+   | New York, Vancouver | `city` | `north_america` |
+   | Singapore, Tokyo | `city` | `asia` |
+
+   `romantic` is on Paris only: in act 1 Anna views only Bali and the Maldives, and a second `travelstyle` value on them would tie with `beach`.
+3. In a new incognito window, open the live site and view the Maldives and Bali two or three times each, then London once.
+4. Check the visitor (the browser id is in the console line `[CDP] browserId:`) in the Skywings SE Inspect panel, or in **Optimization › Profiles**:
    - whether the overview shows **Top affinities** with `beach` first;
-   - whether the profile's JSON has scores under `traits.affinities`.
-   Scores update during the session and are saved to the profile when it ends, so check again later if they are empty at first.
-6. Optional: in Page builder, add a variant on a test page with the built-in **Top affinity** condition, `travelstyle` = `beach`, and check that it shows for that browser.
+   - whether the profile's JSON has scores under `traits.affinities` (a custom condition reads `profile.traits.affinities.travelstyle.beach.score`).
+   Scores update in near real time during the session, are saved to the profile when it ends, and are kept for up to 30 days.
+5. Optional, act 1: on the home page, a variant **Affinity: beach** with the built-in **Top Affinity** condition (*Affinity name* `travelstyle`, *Affinity value* `beach`) and the hero pointing at `Data/Hero Banners/Beach Banner` ("Your Beach Is Calling"). Order it **below** Memory: family and Memory: couple, so that in act 3 the memory variant wins over Anna's beach score.
 
 ## Demo scenario
 Layout: the site on the left, the **Memory Inspector** on the right. The inspector is the Admin guest explorer's live mode: facts appear as they are learned, with category, source and time. The persona is **Anna, flying from Dubai (DXB)**.

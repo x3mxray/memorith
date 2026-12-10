@@ -74,7 +74,7 @@ Publish the home page, and the `Data/Hero Banners` folder with its children. The
 Vercel serves static pages, so the first request after a publish may still get the old copy (ISR).
 
 ### 5. Optional: affinities
-Only if the team wants them in act 1. See "C. Affinities" in the demo document (`docs/demo/travel-skywings.md`).
+The demo tenant's destination pages are tagged (2026-12-10): `travelstyle` and `continent`; the table is in "C. Affinities" in the demo document (`docs/demo/travel-skywings.md`). For act 1, a home variant **Affinity: beach** uses the built-in **Top Affinity** condition (`travelstyle` = `beach`) with the hero on `Data/Hero Banners/Beach Banner`. Order it below Memory: family and Memory: couple, so a memory snapshot wins over the visitor's beach score.
 
 ## Checks
 
