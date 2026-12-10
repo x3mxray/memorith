@@ -101,7 +101,7 @@ Steps done in the SitecoreAI UI by the team; Memorith's side runs from `Memorith
    - a custom condition can read `profile.extensions.memoryTravelParty`.
 6. "Forget this" imports the key as `null`, which deletes the field. The demo reset can hard-delete a test profile with a batch uploaded as `operationType=DELETE`.
 
-**C. Affinities** (pages tagged on the demo tenant on 2026-12-10; the check of the scores is still open)
+**C. Affinities** (set up on the demo tenant and tested on the live site on 2026-12-10, with the act-1 beach variant)
 
 What they would show: in act 1, SitecoreAI's own affinities show *what* Anna clicked (`travelstyle = beach`); in act 3 the same profile shows Memorith's memory traits with *why* (family, a vegetarian partner). Memorith doesn't write affinities: the pages' tags drive them.
 1. In SitecoreAI, open **Optimization › Affinities** and select the `skywings` site.
@@ -279,7 +279,7 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
      ```
      - The third file turns on the scheduled catalog sync (it runs on start, then hourly) and the CDP sync.
      - Postgres keeps its data in the Docker volume `memorith-postgres-data`, so the tenant, its keys and the visitors' memory survive restarts.
-   - **The key:** the `travel` tenant already has the Skywings keys from S1–S4 (`skywings-s1-test`, `skywings-s2`, `skywings-s3-test`, `skywings-s4`). For Vercel, use one of them or create a separate one that can be revoked on its own: `create-api-key --tenant travel --name skywings-vercel` against the local database. The key goes into Vercel only.
+   - **The key:** the `travel` tenant has two active Skywings keys, both with every scope including `ask:write`: `skywings-local` for the site's `.env.local`, and `skywings-vercel-2` for Vercel only. The older keys (S1–S4 and `skywings-vercel`) were revoked on 2026-12-10, because they lacked `ask:write`. To replace a key, create one with `create-api-key --tenant travel --name <name>` against the local database, and once the site uses it, set the old key's `revoked_at` (there's no revoke command yet).
    - **Open the tunnel:** `ngrok http 5125 --url https://gwenda-includible-untidily.ngrok-free.dev`.
      - `5125` is the `api` resource's fixed `http` port.
      - Only the API is exposed. Admin and the Aspire dashboard stay local.
