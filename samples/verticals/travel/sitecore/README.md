@@ -12,7 +12,15 @@ There is no site code to write. Every step is in the SitecoreAI UI, apart from t
 | [`conditions/memory-trait-event.js`](conditions/memory-trait-event.js) | The custom condition: true when the newest `MEMORITH_TRAITS` snapshot has `memoryTravelParty` equal to the chosen value (or holding it as a whole word) |
 | [`personalizations/memory-traits.js`](personalizations/memory-traits.js) | The `memorith_traits` headless personalization, which returns a visitor's snapshots (for checking; on Live since 2026-12-09) |
 
-## What already exists (checked 2026-12-10)
+## Current state (2026-12-10)
+
+**Set up on the demo tenant and published.** The Skywings home page has two variants, both only on the Hero Banner:
+- **Memory: family**, `12b47e78e26045f5ae553934b3aa6188` → `Family Banner`, "Your Family Summer, Sorted";
+- **Memory: couple**, `b9db164f810c4abb96b3cbd5cdf1eaba` → `Couple Banner`, "Just the Two of You".
+
+The team tested the family hero, the couple hero and the default hero after "forget" on the live site. On another tenant, follow the steps below.
+
+**Before the setup** (what the checks found):
 
 - **The condition works on Live.** The Skywings home page (item `9b577491-9b01-4fe5-a4a1-ba193bb3bf81`) has one page variant, `96c45912026949c783b777dd3f0c64e5`, left over from spike S1. Its audience is this condition with *expected value* `family`, and the variant **hides the first Selected Destinations block**.
   - With a `family` snapshot for a test browser, Edge chose that variant, and Vercel served the page without the block (3 of 3 requests). An anonymous visitor got the default page.
