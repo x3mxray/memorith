@@ -13,7 +13,7 @@
 
     @if (_message is not null)
     {
-        <p role="alert" class="alert">@_message</p>
+        <p role="alert" class="alert"><Icon Name="alert" /> <span>@_message</span></p>
     }
 
     <EditForm Model="Input" method="post" OnValidSubmit="VerifyAsync" FormName="login-2fa">
@@ -21,13 +21,13 @@
         <ValidationSummary />
         <label>
             Code
-            <InputText @bind-Value="Input.Code" autocomplete="one-time-code" autofocus />
+            <InputText @bind-Value="Input.Code" autocomplete="one-time-code" inputmode="numeric" class="code-input" autofocus />
         </label>
         <label class="inline">
             <InputCheckbox @bind-Value="Input.UseRecoveryCode" />
             This is a recovery code
         </label>
-        <button type="submit">Sign in</button>
+        <button type="submit" class="button button-primary button-block">Sign in</button>
     </EditForm>
 </section>
 

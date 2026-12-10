@@ -2,41 +2,60 @@
 
 @if (Rows.Count == 0)
 {
-    <p>No facts.</p>
+    <p class="empty">No facts.</p>
 }
 else
 {
-    @foreach (var row in Rows)
-    {
-        <article class="provenance" data-fact-id="@row.Fact.Id">
-            <h3>
-                @row.Fact.Subject @row.Fact.Predicate <q>@Mask.Text(row.Fact.Value)</q>
-                <span class="tag">@row.Fact.Status</span>
-            </h3>
-            <p>Decided by: @(row.Actors.Count == 0 ? "—" : string.Join(", ", row.Actors))</p>
-            @if (row.Signals.Count == 0)
-            {
-                <p class="hint">No evidence signals (an explicit, behaviour or system change).</p>
-            }
-            else
-            {
-                <table class="grid signals">
-                    <thead><tr><th>Occurred</th><th>Kind</th><th>Source</th><th>Content</th></tr></thead>
-                    <tbody>
-                        @foreach (var signal in row.Signals)
+    <div class="provenance-list">
+        @foreach (var row in Rows)
+        {
+            <article class="provenance panel" data-fact-id="@row.Fact.Id">
+                <header class="provenance-head">
+                    <h3>
+                        <strong>@row.Fact.Subject</strong> <span class="predicate">@row.Fact.Predicate</span> <q>@Mask.Text(row.Fact.Value)</q>
+                    </h3>
+                    <Badge Text="@row.Fact.Status" />
+                </header>
+                <p class="decided-by">
+                    <span class="label">Decided by</span>
+                    @if (row.Actors.Count == 0)
+                    {
+                        <span>—</span>
+                    }
+                    else
+                    {
+                        @foreach (var actor in row.Actors)
                         {
-                            <tr data-signal-id="@signal.Id">
-                                <td>@Display.Time(signal.OccurredAt)</td>
-                                <td>@signal.Kind</td>
-                                <td>@signal.Source</td>
-                                <td>@Mask.Text(signal.Content)</td>
-                            </tr>
+                            <code class="actor">@actor</code>
                         }
-                    </tbody>
-                </table>
-            }
-        </article>
-    }
+                    }
+                </p>
+                @if (row.Signals.Count == 0)
+                {
+                    <p class="hint">No evidence signals (an explicit, behaviour or system change).</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="grid signals">
+                            <thead><tr><th>Occurred</th><th>Kind</th><th>Source</th><th>Content</th></tr></thead>
+                            <tbody>
+                                @foreach (var signal in row.Signals)
+                                {
+                                    <tr data-signal-id="@signal.Id">
+                                        <td class="nowrap muted"><When At="signal.OccurredAt" /></td>
+                                        <td><span class="tag">@signal.Kind</span></td>
+                                        <td>@signal.Source</td>
+                                        <td class="prose quote">@Mask.Text(signal.Content)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </article>
+        }
+    </div>
 }
 
 @code {

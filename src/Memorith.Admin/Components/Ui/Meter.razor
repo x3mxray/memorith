@@ -1,0 +1,18 @@
+@* A number with a small bar showing it against a maximum (confidence 0–1, an aggregate score against the largest). *@
+
+<span class="meter" title="@Display.Number(Value)">
+    <span class="meter-track" aria-hidden="true"><span class="meter-fill" style="--fill: @Percent%"></span></span>
+    <span class="meter-value">@Display.Number(Value)</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public double Value { get; set; }
+
+    [Parameter]
+    public double Max { get; set; } = 1;
+
+    private string Percent =>
+        (Max <= 0 || double.IsNaN(Value) ? 0 : Math.Clamp(Value / Max, 0, 1) * 100)
+            .ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

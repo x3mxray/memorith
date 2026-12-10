@@ -1,74 +1,112 @@
 @* The guest header, above every tab: status, identities (masked for a Viewer) and consent. *@
 
 <section class="guest-header" aria-label="Guest">
-    <dl class="facts-list">
-        <dt>Guest</dt>
-        <dd><code>@Summary.Id</code>@if (Summary.IsSynthetic) { <span class="tag">persona</span> }</dd>
-        <dt>Tenant</dt>
-        <dd>@TenantName</dd>
-        <dt>Status</dt>
-        <dd>@Summary.Status@if (Summary.MergedInto is { } target) { <text> (merged into <code>@target</code>)</text> }</dd>
-        <dt>Created</dt>
-        <dd>@Display.Time(Summary.CreatedAt)</dd>
-        <dt>Last seen</dt>
-        <dd>@Display.Time(Summary.LastSeenAt)</dd>
-        <dt>Active facts</dt>
-        <dd>@Summary.ActiveFacts</dd>
-        @if (Summary.MergedFrom.Count > 0)
+    <div class="guest-hero">
+        <div class="guest-title">
+            <h1>Guest</h1>
+            <code class="guest-id">@Summary.Id</code>
+            <span class="guest-badges">
+                <Badge Text="@Summary.Status" />
+                @if (Summary.IsSynthetic)
+                {
+                    <span class="tag">persona</span>
+                }
+            </span>
+            @if (Summary.MergedInto is { } target)
+            {
+                <p class="hint">Merged into <code>@target</code>.</p>
+            }
+        </div>
+        @if (Actions is not null)
         {
-            <dt>Merged from</dt>
-            <dd>@string.Join(", ", Summary.MergedFrom)</dd>
+            <div class="guest-actions">@Actions</div>
         }
-    </dl>
 
-    <h2>Identities</h2>
-    @if (Summary.Identities.Count == 0)
-    {
-        <p>None.</p>
-    }
-    else
-    {
-        <table class="grid identities">
-            <thead><tr><th>Kind</th><th>Value</th><th>Linked</th></tr></thead>
-            <tbody>
-                @foreach (var identity in Summary.Identities)
-                {
-                    <tr>
-                        <td>@identity.Kind</td>
-                        <td class="identifier">@Mask.Identifier(identity.Value)</td>
-                        <td>@Display.Time(identity.CreatedAt)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
-    @if (Mask.IsMasking)
-    {
-        <p class="hint">Identifiers and personal details in free text are masked for your role.</p>
-    }
+        <dl class="stats">
+            <div class="stat stat-hero">
+                <dt>Active facts</dt>
+                <dd>@Summary.ActiveFacts</dd>
+            </div>
+            <div class="stat">
+                <dt>Tenant</dt>
+                <dd>@TenantName</dd>
+            </div>
+            <div class="stat">
+                <dt>Last seen</dt>
+                <dd>@Display.Time(Summary.LastSeenAt)</dd>
+            </div>
+            <div class="stat">
+                <dt>Created</dt>
+                <dd>@Display.Time(Summary.CreatedAt)</dd>
+            </div>
+            @if (Summary.MergedFrom.Count > 0)
+            {
+                <div class="stat stat-wide">
+                    <dt>Merged from</dt>
+                    <dd><code>@string.Join(", ", Summary.MergedFrom)</code></dd>
+                </div>
+            }
+        </dl>
+    </div>
 
-    <h2>Consent</h2>
-    @if (Summary.Consents.Count == 0)
-    {
-        <p>None recorded (the consent stated with each event is checked at intake).</p>
-    }
-    else
-    {
-        <table class="grid consents">
-            <thead><tr><th>Purpose</th><th>Granted</th><th>Source</th><th>At</th></tr></thead>
-            <tbody>
-                @foreach (var consent in Summary.Consents)
-                {
-                    <tr>
-                        <td>@consent.Purpose</td>
-                        <td>@(consent.Granted ? "yes" : "no")</td>
-                        <td>@consent.Source</td>
-                        <td>@Display.Time(consent.At)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
+    <div class="split">
+        <section class="panel" aria-labelledby="identities-title">
+            <h2 id="identities-title">Identities</h2>
+            @if (Summary.Identities.Count == 0)
+            {
+                <p class="empty">None.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="grid identities">
+                        <thead><tr><th>Kind</th><th>Value</th><th>Linked</th></tr></thead>
+                        <tbody>
+                            @foreach (var identity in Summary.Identities)
+                            {
+                                <tr>
+                                    <td><span class="tag">@identity.Kind</span></td>
+                                    <td class="identifier">@Mask.Identifier(identity.Value)</td>
+                                    <td class="nowrap"><When At="identity.CreatedAt" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (Mask.IsMasking)
+            {
+                <p class="hint hint-icon"><Icon Name="masked" Size="16" /> <span>Identifiers and personal details in free text are masked for your role.</span></p>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="consent-title">
+            <h2 id="consent-title">Consent</h2>
+            @if (Summary.Consents.Count == 0)
+            {
+                <p class="empty">None recorded (the consent stated with each event is checked at intake).</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="grid consents">
+                        <thead><tr><th>Purpose</th><th>Granted</th><th>Source</th><th>At</th></tr></thead>
+                        <tbody>
+                            @foreach (var consent in Summary.Consents)
+                            {
+                                <tr>
+                                    <td>@consent.Purpose</td>
+                                    <td><Badge Text="@(consent.Granted ? "yes" : "no")" ToneName="@(consent.Granted ? Tone.Positive : Tone.Critical)" /></td>
+                                    <td>@consent.Source</td>
+                                    <td class="nowrap"><When At="consent.At" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
 </section>
 
 @code {
@@ -80,4 +118,8 @@
 
     [Parameter, EditorRequired]
     public PiiMasker Mask { get; set; } = PiiMasker.Masking;
+
+    /// <summary>Actions on the guest (erasure), shown beside the title.</summary>
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
 }

@@ -5,53 +5,70 @@
 
 <PageTitle>Guests · Memorith Admin</PageTitle>
 
-<h1>Guest explorer</h1>
+<header class="page-header">
+    <div>
+        <h1>Guest explorer</h1>
+        <p class="lead">Find a guest by a reference the site knows them by, then read what Memorith remembers about them.</p>
+    </div>
+</header>
 
 @if (_tenants.Count == 0)
 {
-    <p>There are no tenants yet.</p>
+    <section class="empty-state">
+        <span class="empty-state-icon"><Icon Name="guests" Size="26" /></span>
+        <h2>There are no tenants yet.</h2>
+        <p>A tenant is created with its first API key (<code>Memorith.Workers create-api-key</code>).</p>
+    </section>
 }
 else
 {
-    <form method="get" action="/guests" class="inline-form">
-        <label>
-            Tenant
-            <select name="tenant">
-                @foreach (var tenant in _tenants)
-                {
-                    <option value="@tenant.Id" selected="@(tenant.Id == _tenant.Id)">@tenant.Name</option>
-                }
-            </select>
-        </label>
-        <button type="submit">Choose</button>
-    </form>
+    <section class="panel search-panel">
+        <form method="get" action="/guests" class="tenant-form">
+            <label>
+                <span class="label">Tenant</span>
+                <select name="tenant" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                    @foreach (var tenant in _tenants)
+                    {
+                        <option value="@tenant.Id" selected="@(tenant.Id == _tenant.Id)">@tenant.Name</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button button-secondary">Choose</button>
+        </form>
 
-    <p class="hint">
-        Search <strong>@_tenant.Name</strong> by a guest reference. An email (or any hashed login identity) is hashed before
-        the lookup and is not kept.
-    </p>
+        <EditForm Model="Input!" method="post" OnSubmit="SearchAsync" FormName="guest-search" class="search-form">
+            <label class="search-kind">
+                <span class="label">Kind</span>
+                <InputSelect @bind-Value="Input!.Kind">
+                    @foreach (var kind in _kinds)
+                    {
+                        <option value="@kind">@kind</option>
+                    }
+                </InputSelect>
+            </label>
+            <label class="search-value">
+                <span class="label">Value</span>
+                <span class="input-with-icon">
+                    <Icon Name="search" />
+                    <InputText @bind-Value="Input.Value" autocomplete="off" spellcheck="false" placeholder="A browser id, email, guest id…" autofocus />
+                </span>
+            </label>
+            <button type="submit" class="button button-primary">Search</button>
+        </EditForm>
 
-    <EditForm Model="Input!" method="post" OnSubmit="SearchAsync" FormName="guest-search" class="inline-form">
-        <label>
-            Kind
-            <InputSelect @bind-Value="Input!.Kind">
-                @foreach (var kind in _kinds)
-                {
-                    <option value="@kind">@kind</option>
-                }
-            </InputSelect>
-        </label>
-        <label>
-            Value
-            <InputText @bind-Value="Input.Value" autocomplete="off" spellcheck="false" size="48" />
-        </label>
-        <button type="submit">Search</button>
-    </EditForm>
+        @if (_message is not null)
+        {
+            <p role="status" class="notice notice-caution"><Icon Name="alert" /> <span>@_message</span></p>
+        }
 
-    @if (_message is not null)
-    {
-        <p role="status" class="notice">@_message</p>
-    }
+        <p class="hint hint-icon">
+            <Icon Name="shield" Size="16" />
+            <span>
+                Search <strong>@_tenant.Name</strong> by a guest reference. An email (or any hashed login identity) is hashed before
+                the lookup and is not kept.
+            </span>
+        </p>
+    </section>
 }
 
 @code {

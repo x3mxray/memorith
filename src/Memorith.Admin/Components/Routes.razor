@@ -8,7 +8,12 @@
                 }
                 else
                 {
-                    <p role="alert">You do not have access to this page.</p>
+                    <section class="empty-state">
+                        <span class="empty-state-icon tone-critical"><Icon Name="lock" Size="26" /></span>
+                        <h1>No access</h1>
+                        <p role="alert">You do not have access to this page.</p>
+                        <a class="button button-secondary" href="/">Home</a>
+                    </section>
                 }
             </NotAuthorized>
         </AuthorizeRouteView>

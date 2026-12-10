@@ -1,0 +1,14 @@
+@* A UTC timestamp to the minute (2026-12-10 14:03); the full time to the second is in the tooltip and datetime. *@
+
+@if (At is { } at)
+{
+    <time class="when" datetime="@at.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture)" title="@Display.Time(at)">@Short(at)</time>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public DateTimeOffset? At { get; set; }
+
+    internal static string Short(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+}

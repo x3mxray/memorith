@@ -19,38 +19,46 @@
 }
 else if (_missing)
 {
-    <h1>Guest not found</h1>
-    <p>No such guest in this tenant. <a href="/guests">Back to the search</a>.</p>
+    <section class="empty-state">
+        <span class="empty-state-icon"><Icon Name="guests" Size="26" /></span>
+        <h1>Guest not found</h1>
+        <p>No such guest in this tenant.</p>
+        <a class="button button-secondary" href="/guests"><Icon Name="back" /> Back to the search</a>
+    </section>
 }
 else if (_summary is not null)
 {
-    <h1>Guest</h1>
-    <p><a href="/guests?tenant=@TenantId">← Search</a></p>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/guests?tenant=@TenantId"><Icon Name="back" Size="16" /> Guests</a>
+        <span aria-hidden="true">/</span>
+        <span>@_tenantName</span>
+    </nav>
 
     @if (MergedFrom is { } source)
     {
-        <p class="notice">The reference you searched belongs to guest <code>@source</code>, which was merged into this guest.</p>
+        <p class="notice notice-neutral"><Icon Name="alert" /> <span>The reference you searched belongs to guest <code>@source</code>, which was merged into this guest.</span></p>
     }
 
     @if (_notice is not null)
     {
-        <p role="status" class="notice">@_notice</p>
+        <p role="status" class="notice"><Icon Name="check" /> <span>@_notice</span></p>
     }
 
     @if (_error is not null)
     {
-        <p role="alert" class="alert">@_error</p>
+        <p role="alert" class="alert"><Icon Name="alert" /> <span>@_error</span></p>
     }
 
-    <GuestHeader Summary="_summary" TenantName="@_tenantName" Mask="Mask" />
-
-    @if (CanErase)
-    {
-        <p>
-            <button type="button" disabled title="The erasure flow arrives with T5.1">Erase guest</button>
-            <span class="hint">Erasure (PrivacyOfficer) is wired up in T5.1.</span>
-        </p>
-    }
+    <GuestHeader Summary="_summary" TenantName="@_tenantName" Mask="Mask">
+        <Actions>
+            @if (CanErase)
+            {
+                <button type="button" class="button button-danger" disabled title="Erasure (PrivacyOfficer) is wired up in T5.1">
+                    <Icon Name="trash" /> Erase guest
+                </button>
+            }
+        </Actions>
+    </GuestHeader>
 
     <nav class="tabs" aria-label="Guest data">
         @foreach (var (tab, label) in Tabs)
@@ -65,29 +73,33 @@ else if (_summary is not null)
             case FactsTabName:
                 <form method="post" @formname="delete-fact" @onsubmit="DeleteAsync">
                     <AntiforgeryToken />
-                    <FactsTab Facts="_facts" Mask="Mask" CanEdit="CanEdit" />
+                    <div class="panel panel-flush">
+                        <FactsTab Facts="_facts" Mask="Mask" CanEdit="CanEdit" />
+                    </div>
                 </form>
                 @if (CanEdit)
                 {
-                    <h2>Add a fact</h2>
-                    <EditForm Model="NewFact!" method="post" OnSubmit="AddAsync" FormName="add-fact" class="fact-form">
-                        <label>Type
-                            <InputSelect @bind-Value="NewFact!.Type">
-                                @foreach (var type in Enum.GetValues<FactType>())
-                                {
-                                    <option value="@type">@Display.Name(type)</option>
-                                }
-                            </InputSelect>
-                        </label>
-                        <label>Subject <InputText @bind-Value="NewFact.Subject" maxlength="@AdminFactInput.MaxSubjectLength" /></label>
-                        <label>Predicate <InputText @bind-Value="NewFact.Predicate" maxlength="@AdminFactInput.MaxPredicateLength" placeholder="prefers, avoids, is…" /></label>
-                        <label>Value <InputText @bind-Value="NewFact.Value" maxlength="@AdminFactInput.MaxValueLength" /></label>
-                        <label class="wide">Text <InputText @bind-Value="NewFact.Text" maxlength="@AdminFactInput.MaxTextLength" placeholder="The fact in one sentence" /></label>
-                        <label>Confidence <InputNumber @bind-Value="NewFact.Confidence" step="0.05" min="0" max="1" /></label>
-                        <label>Expires at (optional) <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="NewFact.ExpiresAt" /></label>
-                        <button type="submit">Add fact</button>
-                    </EditForm>
-                    <p class="hint">Added as an explicit fact (actor <code>admin/@StaffName</code>) through the write cycle: the same rules as the Memory API, with its audit row and a MemoryChanged message.</p>
+                    <section class="panel add-fact" aria-labelledby="add-fact-title">
+                        <h2 id="add-fact-title"><Icon Name="plus" /> Add a fact</h2>
+                        <EditForm Model="NewFact!" method="post" OnSubmit="AddAsync" FormName="add-fact" class="fact-form">
+                            <label><span class="label">Type</span>
+                                <InputSelect @bind-Value="NewFact!.Type">
+                                    @foreach (var type in Enum.GetValues<FactType>())
+                                    {
+                                        <option value="@type">@Display.Name(type)</option>
+                                    }
+                                </InputSelect>
+                            </label>
+                            <label><span class="label">Subject</span> <InputText @bind-Value="NewFact.Subject" maxlength="@AdminFactInput.MaxSubjectLength" /></label>
+                            <label><span class="label">Predicate</span> <InputText @bind-Value="NewFact.Predicate" maxlength="@AdminFactInput.MaxPredicateLength" placeholder="prefers, avoids, is…" /></label>
+                            <label><span class="label">Value</span> <InputText @bind-Value="NewFact.Value" maxlength="@AdminFactInput.MaxValueLength" /></label>
+                            <label class="wide"><span class="label">Text</span> <InputText @bind-Value="NewFact.Text" maxlength="@AdminFactInput.MaxTextLength" placeholder="The fact in one sentence" /></label>
+                            <label><span class="label">Confidence</span> <InputNumber @bind-Value="NewFact.Confidence" step="0.05" min="0" max="1" /></label>
+                            <label><span class="label">Expires at (optional)</span> <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="NewFact.ExpiresAt" /></label>
+                            <button type="submit" class="button button-primary"><Icon Name="plus" /> Add fact</button>
+                        </EditForm>
+                        <p class="hint">Added as an explicit fact (actor <code>admin/@StaffName</code>) through the write cycle: the same rules as the Memory API, with its audit row and a MemoryChanged message.</p>
+                    </section>
                 }
                 break;
             case TimelineTabName:

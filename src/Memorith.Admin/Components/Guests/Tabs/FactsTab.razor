@@ -2,46 +2,48 @@
 
 @if (Facts.Count == 0)
 {
-    <p>No active facts.</p>
+    <p class="empty">No active facts.</p>
 }
 else
 {
-    <table class="grid facts">
-        <thead>
-            <tr>
-                <th>Type</th><th>Subject</th><th>Predicate</th><th>Value</th><th>About</th><th>Text</th>
-                <th>Confidence</th><th>Source</th><th>Valid from</th><th>Expires</th>
-                @if (CanEdit)
-                {
-                    <th><span class="visually-hidden">Actions</span></th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var fact in Facts)
-            {
-                <tr data-fact-id="@fact.Id">
-                    <td>@fact.Type</td>
-                    <td>@fact.Subject</td>
-                    <td>@fact.Predicate</td>
-                    <td>@Mask.Text(fact.Value)</td>
-                    <td>@About(fact)</td>
-                    <td>@Mask.Text(fact.Text)</td>
-                    <td>@Display.Number(fact.Confidence)</td>
-                    <td>@fact.Source</td>
-                    <td>@Display.Time(fact.ValidFrom)</td>
-                    <td>@Display.Time(fact.ExpiresAt)</td>
+    <div class="table-wrap">
+        <table class="grid facts">
+            <thead>
+                <tr>
+                    <th>Type</th><th>Subject</th><th>Predicate</th><th>Value</th><th>About</th><th>Text</th>
+                    <th>Confidence</th><th>Source</th><th>Valid from</th><th>Expires</th>
                     @if (CanEdit)
                     {
-                        <td>
-                            <button type="submit" name="DeleteFactId" value="@fact.Id" class="link danger"
-                                    title="Forget this fact (through the write cycle)">Delete</button>
-                        </td>
+                        <th><span class="visually-hidden">Actions</span></th>
                     }
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var fact in Facts)
+                {
+                    <tr data-fact-id="@fact.Id">
+                        <td><span class="tag">@fact.Type</span></td>
+                        <td><strong>@fact.Subject</strong></td>
+                        <td class="predicate">@fact.Predicate</td>
+                        <td class="value">@Mask.Text(fact.Value)</td>
+                        <td>@About(fact)</td>
+                        <td class="prose">@Mask.Text(fact.Text)</td>
+                        <td><Meter Value="fact.Confidence" /></td>
+                        <td>@fact.Source</td>
+                        <td class="nowrap muted"><When At="fact.ValidFrom" /></td>
+                        <td class="nowrap muted"><When At="fact.ExpiresAt" /></td>
+                        @if (CanEdit)
+                        {
+                            <td class="row-actions">
+                                <button type="submit" name="DeleteFactId" value="@fact.Id" class="button button-ghost-danger button-small"
+                                        title="Forget this fact (through the write cycle)"><Icon Name="trash" Size="15" /> Delete</button>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {

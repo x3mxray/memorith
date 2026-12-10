@@ -1,0 +1,12 @@
+@* A status word with a colour that says how it stands (Tone). The word itself is always the text, so it reads without colour. *@
+
+<span class="badge tone-@(ToneName ?? Tone.Of(Text))">@Text</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>A fixed tone instead of the one derived from <see cref="Text"/>.</summary>
+    [Parameter]
+    public string? ToneName { get; set; }
+}

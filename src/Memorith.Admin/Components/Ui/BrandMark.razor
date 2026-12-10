@@ -1,0 +1,14 @@
+@* The Memorith mark: an M drawn as a trace through four remembered points. *@
+
+<svg class="brand-mark" viewBox="0 0 32 32" width="@Size" height="@Size" aria-hidden="true" focusable="false">
+    <rect width="32" height="32" rx="9" class="brand-mark-tile" />
+    <polyline points="8,23 8,10 16,18 24,10 24,23" class="brand-mark-trace" />
+    <circle cx="8" cy="10" r="2.6" class="brand-mark-node" />
+    <circle cx="16" cy="18" r="2.6" class="brand-mark-node brand-mark-node-hot" />
+    <circle cx="24" cy="10" r="2.6" class="brand-mark-node" />
+</svg>
+
+@code {
+    [Parameter]
+    public int Size { get; set; } = 32;
+}

@@ -3,108 +3,128 @@
 
 @if (Profile is null)
 {
-    <p>No profile yet: it is built when the guest's memory or behaviour first changes.</p>
+    <p class="empty">No profile yet: it is built when the guest's memory or behaviour first changes.</p>
 }
 else
 {
     var filters = Profile.Profile.Filters;
-    <dl class="facts-list">
-        <dt>Updated</dt>
-        <dd>@Display.Time(Profile.UpdatedAt)</dd>
-        <dt>Profile hash</dt>
-        <dd><code>@Profile.Profile.ProfileHash</code></dd>
-        <dt>Embedding</dt>
-        <dd>
-            @(Profile.Profile.HasEmbedding ? $"yes ({Profile.EmbeddingModel})" : "none")
-            @if (Profile.EmbeddingDueAt is { } due)
-            {
-                <text>; retry due @Display.Time(due)</text>
-            }
-        </dd>
-        <dt>Budget</dt>
-        <dd>@Budget(filters.Budget)</dd>
-        <dt>Sizes</dt>
-        <dd>@(filters.Sizes.Count == 0 ? "—" : string.Join(", ", filters.Sizes.Select(s => s.Category is null ? s.Value : $"{s.Value} ({s.Category})")))</dd>
-        <dt>Already bought</dt>
-        <dd>@(filters.AlreadyBought.Count == 0 ? "—" : string.Join(", ", filters.AlreadyBought))</dd>
-    </dl>
-
-    <h2>Exclusions</h2>
-    @if (filters.Exclusions.Count == 0)
-    {
-        <p>None.</p>
-    }
-    else
-    {
-        <table class="grid exclusions">
-            <thead><tr><th>Field</th><th>Value</th><th>From fact</th></tr></thead>
-            <tbody>
-                @foreach (var exclusion in filters.Exclusions)
+    <section class="panel">
+        <h2>Stored profile</h2>
+        <dl class="facts-list">
+            <dt>Updated</dt>
+            <dd>@Display.Time(Profile.UpdatedAt)</dd>
+            <dt>Profile hash</dt>
+            <dd><code>@Profile.Profile.ProfileHash</code></dd>
+            <dt>Embedding</dt>
+            <dd>
+                @(Profile.Profile.HasEmbedding ? $"yes ({Profile.EmbeddingModel})" : "none")
+                @if (Profile.EmbeddingDueAt is { } due)
                 {
-                    <tr><td>@exclusion.Field</td><td>@exclusion.Value</td><td><code>@exclusion.FactId</code></td></tr>
+                    <text>; retry due @Display.Time(due)</text>
                 }
-            </tbody>
-        </table>
-    }
+            </dd>
+            <dt>Budget</dt>
+            <dd>@Budget(filters.Budget)</dd>
+            <dt>Sizes</dt>
+            <dd>@(filters.Sizes.Count == 0 ? "—" : string.Join(", ", filters.Sizes.Select(s => s.Category is null ? s.Value : $"{s.Value} ({s.Category})")))</dd>
+            <dt>Already bought</dt>
+            <dd>@(filters.AlreadyBought.Count == 0 ? "—" : string.Join(", ", filters.AlreadyBought))</dd>
+        </dl>
+    </section>
 
-    <h2>Fact rules that fired</h2>
-    @if (filters.Rules.Count == 0)
-    {
-        <p>None.</p>
-    }
-    else
-    {
-        <table class="grid rules">
-            <thead><tr><th>Rule</th><th>Label</th><th>Value</th><th>Effects</th><th>From facts</th></tr></thead>
-            <tbody>
-                @foreach (var rule in filters.Rules)
-                {
-                    <tr data-rule-id="@rule.RuleId">
-                        <td>@rule.RuleId</td>
-                        <td>@rule.Label</td>
-                        <td>@rule.Value</td>
-                        <td>
-                            <ul class="plain">
-                                @foreach (var effect in rule.Effects)
-                                {
-                                    <li>@Effect(effect)</li>
-                                }
-                            </ul>
-                        </td>
-                        <td>@string.Join(", ", rule.FactIds)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
+    <section class="panel">
+        <h2>Exclusions</h2>
+        @if (filters.Exclusions.Count == 0)
+        {
+            <p class="empty">None.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="grid exclusions">
+                    <thead><tr><th>Field</th><th>Value</th><th>From fact</th></tr></thead>
+                    <tbody>
+                        @foreach (var exclusion in filters.Exclusions)
+                        {
+                            <tr><td><span class="tag">@exclusion.Field</span></td><td><strong>@exclusion.Value</strong></td><td><code class="id">@exclusion.FactId</code></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 
-    <h2>Top affinities</h2>
-    @if (Profile.Profile.TopAffinities.Count == 0)
-    {
-        <p>None.</p>
-    }
-    else
-    {
-        <table class="grid affinities">
-            <thead><tr><th>Field</th><th>Value</th><th>Score</th><th>Origin</th></tr></thead>
-            <tbody>
-                @foreach (var affinity in Profile.Profile.TopAffinities)
-                {
-                    <tr>
-                        <td>@affinity.Field</td>
-                        <td>@(affinity.Label ?? affinity.Value)</td>
-                        <td>@Display.Number(affinity.Score)</td>
-                        <td>@Display.Name(affinity.Origin)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
+    <section class="panel">
+        <h2>Fact rules that fired</h2>
+        @if (filters.Rules.Count == 0)
+        {
+            <p class="empty">None.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="grid rules">
+                    <thead><tr><th>Rule</th><th>Label</th><th>Value</th><th>Effects</th><th>From facts</th></tr></thead>
+                    <tbody>
+                        @foreach (var rule in filters.Rules)
+                        {
+                            <tr data-rule-id="@rule.RuleId">
+                                <td><code>@rule.RuleId</code></td>
+                                <td>@rule.Label</td>
+                                <td>@rule.Value</td>
+                                <td>
+                                    <ul class="plain">
+                                        @foreach (var effect in rule.Effects)
+                                        {
+                                            <li>@Effect(effect)</li>
+                                        }
+                                    </ul>
+                                </td>
+                                <td><code class="id">@string.Join(", ", rule.FactIds)</code></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Top affinities</h2>
+        @if (Profile.Profile.TopAffinities.Count == 0)
+        {
+            <p class="empty">None.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="grid affinities">
+                    <thead><tr><th>Field</th><th>Value</th><th>Score</th><th>Origin</th></tr></thead>
+                    <tbody>
+                        @foreach (var affinity in Profile.Profile.TopAffinities)
+                        {
+                            <tr>
+                                <td><span class="tag">@affinity.Field</span></td>
+                                <td>@(affinity.Label ?? affinity.Value)</td>
+                                <td class="score"><Meter Value="affinity.Score" Max="_maxAffinity" /></td>
+                                <td><Badge Text="@Display.Name(affinity.Origin)" ToneName="@Tone.Neutral" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
 
 @code {
+    private double _maxAffinity;
+
     [Parameter, EditorRequired]
     public ProfileView? Profile { get; set; }
+
+    protected override void OnParametersSet() =>
+        _maxAffinity = Profile is { Profile.TopAffinities: { Count: > 0 } affinities } ? affinities.Max(a => a.Score) : 0;
 
     internal static string Budget(Budget? budget) => budget switch
     {

@@ -7,17 +7,18 @@
 
 <PageTitle>Two-factor sign-in · Memorith Admin</PageTitle>
 
-<section class="account">
+<section class="account account-wide">
     <h1>Two-factor sign-in</h1>
 
     @if (_message is not null)
     {
-        <p role="alert" class="alert">@_message</p>
+        <p role="alert" class="alert"><Icon Name="alert" /> <span>@_message</span></p>
     }
 
     @if (_recoveryCodes is not null)
     {
-        <p>Two-factor sign-in is on. Store these recovery codes somewhere safe; each works once and they are not shown again.</p>
+        <p class="notice"><Icon Name="check" /> <span>Two-factor sign-in is on.</span></p>
+        <p>Store these recovery codes somewhere safe; each works once and they are not shown again.</p>
         <ul class="codes">
             @foreach (var recoveryCode in _recoveryCodes)
             {
@@ -27,25 +28,26 @@
     }
     else if (_enabled)
     {
-        <p>Two-factor sign-in with an authenticator app is <strong>on</strong>. Recovery codes left: @_recoveryCodesLeft.</p>
+        <p class="status-line"><Badge Text="on" /> Two-factor sign-in with an authenticator app is <strong>on</strong>. Recovery codes left: @_recoveryCodesLeft.</p>
         <form method="post" @onsubmit="DisableAsync" @formname="disable-2fa">
             <AntiforgeryToken />
-            <button type="submit">Turn off two-factor sign-in</button>
+            <button type="submit" class="button button-danger">Turn off two-factor sign-in</button>
         </form>
     }
     else
     {
-        <p>Two-factor sign-in is <strong>off</strong>. To turn it on, add this key to an authenticator app (TOTP, 6 digits, 30 seconds), then enter the code it shows.</p>
-        <p>Key: <code class="key">@FormatKey(_sharedKey)</code></p>
+        <p class="status-line"><Badge Text="off" /> Two-factor sign-in is <strong>off</strong>.</p>
+        <p>To turn it on, add this key to an authenticator app (TOTP, 6 digits, 30 seconds), then enter the code it shows.</p>
+        <p class="key-block"><span class="key-label">Key</span> <code class="key">@FormatKey(_sharedKey)</code></p>
         <p class="hint">Setup URI: <code>@_authenticatorUri</code></p>
         <EditForm Model="Input" method="post" OnValidSubmit="EnableAsync" FormName="enable-2fa">
             <DataAnnotationsValidator />
             <ValidationSummary />
             <label>
                 Code
-                <InputText @bind-Value="Input.Code" autocomplete="one-time-code" />
+                <InputText @bind-Value="Input.Code" autocomplete="one-time-code" inputmode="numeric" class="code-input" />
             </label>
-            <button type="submit">Turn on</button>
+            <button type="submit" class="button button-primary">Turn on</button>
         </EditForm>
     }
 </section>

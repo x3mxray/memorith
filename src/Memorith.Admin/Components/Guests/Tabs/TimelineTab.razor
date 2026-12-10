@@ -1,61 +1,69 @@
 @* Facts that no longer hold (superseded, expired, erased, rejected) and the fact_audit history, newest first. *@
 
-<h2>Past facts</h2>
-@if (Timeline.PastFacts.Count == 0)
-{
-    <p>No superseded, expired or deleted facts.</p>
-}
-else
-{
-    <table class="grid past-facts">
-        <thead>
-            <tr><th>Status</th><th>Type</th><th>Subject</th><th>Predicate</th><th>Value</th><th>Valid from</th><th>Valid to</th><th>Superseded by</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var fact in Timeline.PastFacts)
-            {
-                <tr data-fact-id="@fact.Id">
-                    <td>@fact.Status</td>
-                    <td>@fact.Type</td>
-                    <td>@fact.Subject</td>
-                    <td>@fact.Predicate</td>
-                    <td>@Mask.Text(fact.Value)</td>
-                    <td>@Display.Time(fact.ValidFrom)</td>
-                    <td>@Display.Time(fact.ValidTo)</td>
-                    <td>@(fact.SupersededBy?.ToString() ?? string.Empty)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+<section class="panel" aria-labelledby="past-facts-title">
+    <h2 id="past-facts-title">Past facts</h2>
+    @if (Timeline.PastFacts.Count == 0)
+    {
+        <p class="empty">No superseded, expired or deleted facts.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="grid past-facts">
+                <thead>
+                    <tr><th>Status</th><th>Type</th><th>Subject</th><th>Predicate</th><th>Value</th><th>Valid from</th><th>Valid to</th><th>Superseded by</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fact in Timeline.PastFacts)
+                    {
+                        <tr data-fact-id="@fact.Id">
+                            <td><Badge Text="@fact.Status" /></td>
+                            <td><span class="tag">@fact.Type</span></td>
+                            <td><strong>@fact.Subject</strong></td>
+                            <td class="predicate">@fact.Predicate</td>
+                            <td class="value">@Mask.Text(fact.Value)</td>
+                            <td class="nowrap muted"><When At="fact.ValidFrom" /></td>
+                            <td class="nowrap muted"><When At="fact.ValidTo" /></td>
+                            <td><code class="id">@(fact.SupersededBy?.ToString() ?? string.Empty)</code></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
 
-<h2>Audit history</h2>
-@if (Timeline.Audit.Count == 0)
-{
-    <p>No changes recorded.</p>
-}
-else
-{
-    <table class="grid audit">
-        <thead>
-            <tr><th>At</th><th>Action</th><th>Subject</th><th>Predicate</th><th>Actor</th><th>Signals</th><th>Fact</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var row in Timeline.Audit)
-            {
-                <tr>
-                    <td>@Display.Time(row.At)</td>
-                    <td>@row.Action</td>
-                    <td>@row.Subject</td>
-                    <td>@row.Predicate</td>
-                    <td>@row.Actor</td>
-                    <td>@row.SignalCount</td>
-                    <td><code>@row.FactId</code></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+<section class="panel" aria-labelledby="audit-title">
+    <h2 id="audit-title">Audit history</h2>
+    @if (Timeline.Audit.Count == 0)
+    {
+        <p class="empty">No changes recorded.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="grid audit">
+                <thead>
+                    <tr><th>At</th><th>Action</th><th>Subject</th><th>Predicate</th><th>Actor</th><th>Signals</th><th>Fact</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Timeline.Audit)
+                    {
+                        <tr>
+                            <td class="nowrap muted"><When At="row.At" /></td>
+                            <td><Badge Text="@row.Action" /></td>
+                            <td><strong>@row.Subject</strong></td>
+                            <td class="predicate">@row.Predicate</td>
+                            <td><code class="actor">@row.Actor</code></td>
+                            <td class="number">@row.SignalCount</td>
+                            <td><code class="id">@row.FactId</code></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
 
 @code {
     [Parameter, EditorRequired]

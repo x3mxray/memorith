@@ -1,33 +1,76 @@
 ﻿@inherits LayoutComponentBase
 
-<header class="topbar">
-    <a class="brand" href="/">Memorith Admin</a>
-    <AuthorizeView>
-        <Authorized>
-            <nav>
-                <a href="/">Home</a>
-                <a href="/guests">Guests</a>
-                <AuthorizeView Policy="@AdminPolicies.CanAdminister" Context="admin">
-                    <a href="/admin/users">Users</a>
-                </AuthorizeView>
-            </nav>
-            <div class="session">
-                <a href="/account/two-factor" title="Two-factor sign-in">@context.User.Identity?.Name</a>
-                <form method="post" action="/account/logout">
-                    <AntiforgeryToken />
-                    <button type="submit" class="link">Sign out</button>
-                </form>
-            </div>
-        </Authorized>
-    </AuthorizeView>
-</header>
+<AuthorizeView>
+    <Authorized>
+        <div class="shell">
+            @* CSS-only menu for narrow screens: the pages are static, so the toggle needs no script. *@
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" />
+            <aside class="sidebar">
+                <div class="sidebar-bar">
+                    <a class="brand" href="/">
+                        <BrandMark />
+                        <span class="brand-name">Memorith <span class="brand-role">Admin</span></span>
+                    </a>
+                    <label for="nav-toggle" class="nav-toggle-button" title="Menu">
+                        <Icon Name="menu" Size="22" Class="when-closed" />
+                        <Icon Name="close" Size="22" Class="when-open" />
+                        <span class="visually-hidden">Menu</span>
+                    </label>
+                </div>
 
-<main>
-    @Body
-</main>
+                <div class="sidebar-drawer">
+                    <nav class="nav" aria-label="Main">
+                        <NavLink href="/" Match="NavLinkMatch.All"><Icon Name="home" /> Home</NavLink>
+                        <NavLink href="/guests"><Icon Name="guests" /> Guests</NavLink>
+                        <AuthorizeView Policy="@AdminPolicies.CanAdminister" Context="admin">
+                            <NavLink href="/admin/users"><Icon Name="users" /> Users</NavLink>
+                        </AuthorizeView>
+                    </nav>
+
+                    <div class="session">
+                        <span class="avatar" aria-hidden="true">@Initial(context.User.Identity?.Name)</span>
+                        <div class="session-who">
+                            <span class="session-name">@context.User.Identity?.Name</span>
+                            <span class="session-roles">@string.Join(", ", AdminRoles.All.Where(context.User.IsInRole))</span>
+                        </div>
+                        <div class="session-actions">
+                            <a href="/account/two-factor" class="icon-button" title="Two-factor sign-in">
+                                <Icon Name="key" /><span class="visually-hidden">Two-factor sign-in</span>
+                            </a>
+                            <form method="post" action="/account/logout">
+                                <AntiforgeryToken />
+                                <button type="submit" class="icon-button" title="Sign out">
+                                    <Icon Name="logout" /><span class="visually-hidden">Sign out</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="content">
+                @Body
+            </main>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <main class="auth-shell">
+            <a class="brand brand-large" href="/">
+                <BrandMark Size="40" />
+                <span class="brand-name">Memorith <span class="brand-role">Admin</span></span>
+            </a>
+            @Body
+        </main>
+    </NotAuthorized>
+</AuthorizeView>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private static string Initial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : char.ToUpperInvariant(name.Trim()[0]).ToString();
+}

@@ -2,50 +2,58 @@
 
 @if (Cdp is null)
 {
-    <p>Never synced to CDP (the CdpSync role is off, or the guest's memory hasn't changed since it was switched on).</p>
+    <p class="empty">Never synced to CDP (the CdpSync role is off, or the guest's memory hasn't changed since it was switched on).</p>
 }
 else
 {
-    <dl class="facts-list">
-        <dt>Status</dt>
-        <dd>@Cdp.Status</dd>
-        <dt>Synced</dt>
-        <dd>@Display.Time(Cdp.SyncedAt)</dd>
-        <dt>Sinks</dt>
-        <dd>@(string.IsNullOrEmpty(Cdp.Sinks) ? "—" : Cdp.Sinks)</dd>
-        @if (Cdp.Attempts > 0)
-        {
-            <dt>Failed attempts</dt>
-            <dd>@Cdp.Attempts</dd>
-        }
-        @if (Cdp.LastError is { } error)
-        {
-            <dt>Last error</dt>
-            <dd class="error">@error</dd>
-        }
-        @if (Cdp.RetryAt is { } retry)
-        {
-            <dt>Retry at</dt>
-            <dd>@Display.Time(retry)</dd>
-        }
-    </dl>
+    <section class="panel">
+        <h2>Sync</h2>
+        <dl class="facts-list">
+            <dt>Status</dt>
+            <dd><Badge Text="@Cdp.Status" /></dd>
+            <dt>Synced</dt>
+            <dd>@Display.Time(Cdp.SyncedAt)</dd>
+            <dt>Sinks</dt>
+            <dd>@(string.IsNullOrEmpty(Cdp.Sinks) ? "—" : Cdp.Sinks)</dd>
+            @if (Cdp.Attempts > 0)
+            {
+                <dt>Failed attempts</dt>
+                <dd>@Cdp.Attempts</dd>
+            }
+            @if (Cdp.LastError is { } error)
+            {
+                <dt>Last error</dt>
+                <dd class="error">@error</dd>
+            }
+            @if (Cdp.RetryAt is { } retry)
+            {
+                <dt>Retry at</dt>
+                <dd>@Display.Time(retry)</dd>
+            }
+        </dl>
+    </section>
 
-    @if (Cdp.Traits.Count == 0)
-    {
-        <p>No traits in the last snapshot.</p>
-    }
-    else
-    {
-        <table class="grid traits">
-            <thead><tr><th>Key</th><th>Value</th></tr></thead>
-            <tbody>
-                @foreach (var (key, value) in Cdp.Traits)
-                {
-                    <tr><td><code>@key</code></td><td>@Mask.Text(value)</td></tr>
-                }
-            </tbody>
-        </table>
-    }
+    <section class="panel">
+        <h2>Traits in the last snapshot</h2>
+        @if (Cdp.Traits.Count == 0)
+        {
+            <p class="empty">No traits in the last snapshot.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="grid traits">
+                    <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                    <tbody>
+                        @foreach (var (key, value) in Cdp.Traits)
+                        {
+                            <tr><td><code>@key</code></td><td class="value">@Mask.Text(value)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
 
 @code {

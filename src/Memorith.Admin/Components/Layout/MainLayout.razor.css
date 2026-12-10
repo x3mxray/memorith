@@ -1,65 +1,26 @@
 #blazor-error-ui {
-    color-scheme: light only;
-    background: lightyellow;
+    background: var(--critical-soft);
+    color: var(--critical);
+    border-top: 1px solid var(--critical);
     bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
     display: none;
     left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    padding: 0.7rem 1.25rem;
     position: fixed;
     width: 100%;
     z-index: 1000;
 }
 
+    #blazor-error-ui .reload {
+        color: inherit;
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+
     #blazor-error-ui .dismiss {
         cursor: pointer;
         position: absolute;
         right: 0.75rem;
-        top: 0.5rem;
+        top: 0.6rem;
     }
-
-.topbar {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    padding: 0.6rem 1.25rem;
-    border-bottom: 1px solid #ddd;
-    font-family: system-ui, sans-serif;
-}
-
-.topbar .brand {
-    font-weight: 600;
-    text-decoration: none;
-    color: inherit;
-}
-
-.topbar nav {
-    display: flex;
-    gap: 1rem;
-    flex: 1;
-}
-
-.topbar .session {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.topbar .session form {
-    margin: 0;
-}
-
-.topbar .link {
-    background: none;
-    border: none;
-    color: #0b5cad;
-    cursor: pointer;
-    padding: 0;
-    font: inherit;
-}
-
-main {
-    padding: 1rem 1.25rem;
-    font-family: system-ui, sans-serif;
-}

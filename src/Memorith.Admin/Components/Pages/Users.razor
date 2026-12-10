@@ -6,27 +6,52 @@
 
 <PageTitle>Admin users · Memorith Admin</PageTitle>
 
-<h1>Admin users</h1>
-<p>Staff accounts (not shoppers). Create accounts with <code>Memorith.Admin seed-admin</code>.</p>
+<header class="page-header">
+    <div>
+        <h1>Admin users</h1>
+        <p class="lead">Staff accounts (not shoppers). Create accounts with <code>Memorith.Admin seed-admin</code>.</p>
+    </div>
+</header>
 
-<table class="grid">
-    <thead>
-        <tr><th>User</th><th>Roles</th><th>Two-factor</th><th>Sign-in</th><th>Locked until</th><th>Created</th></tr>
-    </thead>
-    <tbody>
-        @foreach (var user in _users)
-        {
-            <tr>
-                <td>@user.UserName</td>
-                <td>@string.Join(", ", user.Roles)</td>
-                <td>@(user.TwoFactorEnabled ? "on" : "off")</td>
-                <td>@(user.External ? "company" : "local")</td>
-                <td>@(user.LockoutEnd is { } end && end > DateTimeOffset.UtcNow ? end.ToString("u", System.Globalization.CultureInfo.InvariantCulture) : "")</td>
-                <td>@user.CreatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<section class="panel">
+    <div class="table-wrap">
+        <table class="grid users">
+            <thead>
+                <tr><th>User</th><th>Roles</th><th>Two-factor</th><th>Sign-in</th><th>Locked until</th><th>Created</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var user in _users)
+                {
+                    <tr>
+                        <td>
+                            <span class="person">
+                                <span class="avatar avatar-small" aria-hidden="true">@user.UserName[..1].ToUpperInvariant()</span>
+                                <strong>@user.UserName</strong>
+                            </span>
+                        </td>
+                        <td>
+                            <ul class="chips">
+                                @foreach (var role in user.Roles)
+                                {
+                                    <li class="chip">@role</li>
+                                }
+                            </ul>
+                        </td>
+                        <td><Badge Text="@(user.TwoFactorEnabled ? "on" : "off")" /></td>
+                        <td>@(user.External ? "company" : "local")</td>
+                        <td>
+                            @if (user.LockoutEnd is { } end && end > DateTimeOffset.UtcNow)
+                            {
+                                <Badge Text="@end.ToString("u", System.Globalization.CultureInfo.InvariantCulture)" ToneName="@Tone.Critical" />
+                            }
+                        </td>
+                        <td class="nowrap">@user.CreatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
 
 @code {
     private IReadOnlyList<UserRow> _users = [];

@@ -2,14 +2,61 @@
 
 <PageTitle>Memorith Admin</PageTitle>
 
-<h1>Memorith Admin</h1>
+<header class="page-header">
+    <div>
+        <h1>Home</h1>
+        <AuthorizeView>
+            <p class="lead">Signed in as <strong>@context.User.Identity?.Name</strong>.</p>
+            <ul class="chips" aria-label="Your roles">
+                @foreach (var role in AdminRoles.All.Where(context.User.IsInRole))
+                {
+                    <li class="chip">@role</li>
+                }
+            </ul>
+        </AuthorizeView>
+    </div>
+</header>
 
-<AuthorizeView>
-    <p>Signed in as <strong>@context.User.Identity?.Name</strong>.</p>
-    <p>Your roles: @string.Join(", ", AdminRoles.All.Where(context.User.IsInRole))</p>
-</AuthorizeView>
+<section class="destinations" aria-label="Start here">
+    <a class="destination destination-primary" href="/guests">
+        <span class="destination-icon"><Icon Name="guests" Size="22" /></span>
+        <span class="destination-body">
+            <span class="destination-title">Guest explorer</span>
+            <span class="destination-text">Find a guest and see their memory, where each fact came from, their profile and CDP traits.</span>
+        </span>
+        <Icon Name="chevron" Class="destination-go" />
+    </a>
 
-<p><a href="/guests">Guest explorer</a>: find a guest and see their memory, provenance, profile and CDP traits.
-Every opening of a guest's data is written to the access log.</p>
+    <a class="destination" href="/account/two-factor">
+        <span class="destination-icon"><Icon Name="key" Size="22" /></span>
+        <span class="destination-body">
+            <span class="destination-title">Two-factor sign-in</span>
+            <span class="destination-text">Protect your staff account with an authenticator app.</span>
+        </span>
+        <Icon Name="chevron" Class="destination-go" />
+    </a>
 
-<p>The playgrounds and the ops overview arrive in the next admin tasks (T3b.4–T3b.6).</p>
+    <AuthorizeView Policy="@AdminPolicies.CanAdminister" Context="admin">
+        <a class="destination" href="/admin/users">
+            <span class="destination-icon"><Icon Name="users" Size="22" /></span>
+            <span class="destination-body">
+                <span class="destination-title">Admin users</span>
+                <span class="destination-text">Who can sign in to Admin, with which roles and sign-in method.</span>
+            </span>
+            <Icon Name="chevron" Class="destination-go" />
+        </a>
+    </AuthorizeView>
+</section>
+
+<aside class="callout">
+    <Icon Name="shield" Size="20" />
+    <p>Every opening of a guest's data is written to the access log, with your name and whether it was masked.</p>
+</aside>
+
+<section class="upcoming" aria-labelledby="upcoming-title">
+    <h2 id="upcoming-title">Coming to Admin</h2>
+    <ul>
+        <li><Icon Name="flask" /> <span><strong>Playgrounds:</strong> try extraction and recommendations on sample text and personas as dry runs.</span></li>
+        <li><Icon Name="activity" /> <span><strong>Ops overview:</strong> model spend by role, queue lag, cache hits and CDP sync errors.</span></li>
+    </ul>
+</section>
