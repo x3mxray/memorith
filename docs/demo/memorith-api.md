@@ -10,7 +10,7 @@ Status legend: ✅ implemented in Memorith · 🕒 planned (Memorith task id). L
   - Create one in the Memorith repository: `dotnet run --project src/Memorith.Workers -- create-api-key --tenant travel --name skywings` (needs `ConnectionStrings__memorith`; creates the tenant if it's new). The key is printed once.
   - **The key is server-side only:** keep it in `MEMORITH_API_KEY`, never with a `NEXT_PUBLIC_` prefix, and call Memorith only from Next.js API routes, `getServerSideProps` / `getStaticProps`, or middleware.
 - **Local run with the travel tenant:** in the Memorith repository, `dotnet run --project src/Memorith.AppHost -- --Settings "samples/verticals/travel/appsettings.travel.json;samples/verticals/travel/catalog.edge.settings.json"`. The second file loads the catalog from Skywings' Experience Edge Live (it needs `Catalog:Edge:ContextId` in the AppHost's user-secrets); leave it out to run on Memorith's synthetic travel fixture.
-- **Scopes:** `events:write`, `memory:read`, `memory:write`, `recommendations:read`, `assistant:write`. The default key gets all of them. Planned: `insights:read` (🕒 T4d.9) and a scope for Ask (🕒 T4d.11).
+- **Scopes:** `events:write`, `memory:read`, `memory:write`, `recommendations:read`, `assistant:write`, `ask:write`. A new key gets all of them by default. **A key keeps the scopes it was created with:** a key made before 2026-12-10 (such as `skywings-vercel`) lacks `ask:write`, so create a new key for Ask. Planned: `insights:read` (🕒 T4d.9).
 - **Errors:**
   - 401: wrong or revoked key;
   - 403: missing scope;
@@ -130,15 +130,43 @@ Each card's score is a sum of parts: similarity, browsing, fact rules, popularit
 - The visitor's text is stored as a CHAT signal, so facts appear without a separate `/v1/events` call (within about 10 s with the travel settings). The reply is never stored.
 - The model sees the guest's facts and the new message, not the conversation history.
 
-## 🕒 `POST /v1/ask`: Ask Skywings (T4d.11, planned)
-For the site's S6. Not built yet; the shape below is the plan and may still change.
+## ✅ `POST /v1/ask`: Ask Skywings (T4d.11)
+For the site's S6. Scope `ask:write`, rate limited per API key.
 
-- **Request:** `{ "q": "Which destinations have direct flights from Dubai?", "locale": "en", "guestRef": "<browser id, optional>", "consent": { "personalization": true } }`.
-- **Response:** `{ "answer": "Barcelona [1] and the Maldives [2] …", "citations": [ { "n": 1, "itemId": "…", "title": "Barcelona", "url": "/Destinations/Barcelona", "snippet": "…" } ] }`. The `[n]` markers in `answer` index `citations` (1-based). A hotel option is cited with its destination's page as `url`.
-- **Answers come only from Memorith's catalog** (the destinations and hotel options it syncs from Experience Edge), which fits whole in the prompt: there is no search step. With nothing relevant, the answer says so and the citations list the closest items.
-- **Stateless by default:** the question isn't stored or logged. Only with `guestRef` and consent is it also stored as a CHAT signal, so Ask feeds memory.
-- **Site side:** `/api/ask` only forwards the question. Answers take seconds, so keep the site's own timeout (about 15 s) and fallback.
-- **Open:** which model it uses, and whether answers are cached per question.
+- **Request:**
+  ```json
+  {
+    "q": "Which destinations have direct flights from Dubai?",   // required, at most 500 characters
+    "locale": "en",                                             // optional: the site's language (letters, digits, '-')
+    "guestRef": "<browser id>",                                 // optional; with consent the question also feeds memory
+    "guestRefKind": "browser_id",                               // optional, as on the other endpoints
+    "questionId": "…",                                          // optional, at most 240 characters: a retry stores the question once
+    "sessionId": "…",                                           // optional
+    "consent": { "personalization": true }
+  }
+  ```
+- **Response** (200 once the request is valid):
+  ```json
+  {
+    "outcome": "answered",              // answered | fallback
+    "reason": null,                     // fallback: budget_exceeded | ai_unavailable | invalid_output | no_catalog
+    "answer": "Barcelona [1] and the Maldives [2] …",
+    "covered": true,                    // false: the site doesn't cover it; null on a fallback
+    "citations": [
+      { "n": 1, "itemId": "<item id>", "kind": "destination", "title": "Barcelona", "url": "/Destinations/Barcelona", "snippet": "A city of art, sunshine, and Mediterranean rhythm." },
+      { "n": 2, "itemId": "<hotel option id>", "kind": "hotel", "title": "Adults-Only Retreats (Maldives)", "url": "/Destinations/Maldives", "snippet": "…" }
+    ],
+    "stored": false                     // true when the question was stored for the guest
+  }
+  ```
+  - The `[n]` markers in `answer` index `citations` (1-based). `answer` is plain text, at most about 100 words, in the question's language.
+  - **Hotel options** are titled with their destination, "Adults-Only Retreats (Maldives)", and their `url` is the destination's page (they have none of their own).
+  - **`covered: false`:** the catalog doesn't answer the question; `answer` says so, and `citations` are the closest items (up to three, possibly none).
+  - **`fallback`:** show `answer` (a fixed apology) or the site's own keyword-search fallback. There are no citations.
+- **Answers come only from Memorith's catalog** (the destinations and hotel options it syncs from Experience Edge), which fits whole in the prompt: there is no search step. A destination's Trip Profile fields, flight text, highlights, seasons, visa note and price are in it; the page body is not.
+- **Stateless by default:** the question isn't stored or logged. Only with `guestRef` and `consent.personalization: true` is it also stored as a CHAT signal (`stored: true`), so Ask feeds memory. The answer doesn't use the visitor's facts.
+- **Site side:** `/api/ask` only forwards the question. An answer takes a few seconds (one model call with the whole catalog), so keep the site's own timeout (about 15 s), its keyword-search fallback and its rate limit per browser id.
+- **Answers are not cached** in Memorith; the site may cache them per question if it wants.
 
 ## 🕒 Other planned endpoints
 - `POST /v1/guests/{guestRef}/erase` (T5.1): full erasure, used by the demo reset script.

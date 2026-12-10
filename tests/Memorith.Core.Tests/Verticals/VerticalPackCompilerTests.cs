@@ -239,6 +239,31 @@ public class VerticalPackCompilerTests
             ]);
     }
 
+    [Fact]
+    public void The_ask_prompt_defaults_and_its_fragment_is_optional_but_checked()
+    {
+        var definition = new VerticalPackDefinition
+        {
+            Name = "demo",
+            Version = 1,
+            AboutOthers = "drop",
+            Predicates = { ["is"] = new PredicateDefinitionOptions { Semantics = "state" } },
+            ItemKinds = [new ItemKindOptions { Name = "product" }],
+        };
+
+        var pack = VerticalPackCompiler.Compile(definition);
+        pack.AskPrompt.ShouldBe(VerticalPackCompiler.DefaultAskPrompt);
+        pack.AskFragment.ShouldBeNull();
+
+        definition.AskPrompt = "ask.v9";
+        definition.AskFragment = "ask.demo.v9";
+        Should.Throw<VerticalPackException>(() => VerticalPackCompiler.Compile(definition, fragmentExists: _ => false, promptExists: v => v != "ask.v9"))
+            .Errors.ShouldBe([
+                "askPrompt 'ask.v9' is not an embedded prompt.",
+                "askFragment 'ask.demo.v9' is not an embedded prompt fragment.",
+            ]);
+    }
+
     private static string Pack(string? predicates = null, string? kinds = null, string? aliases = null, string? rules = null) => $$"""
         {
           "name": "demo",

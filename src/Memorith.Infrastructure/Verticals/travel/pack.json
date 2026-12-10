@@ -6,6 +6,8 @@
   "extractionPrompt": "extraction.v3",
   "assistantPrompt": "assistant.v1",
   "assistantFragment": "assistant.travel.v1",
+  "askPrompt": "ask.v1",
+  "askFragment": "ask.travel.v1",
   "predicates": {
     "is": { "semantics": "state" },
     "prefers": { "semantics": "positive" },

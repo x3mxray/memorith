@@ -26,4 +26,11 @@ public enum AiRole
     /// the recommendations read path.
     /// </summary>
     Assistant,
+
+    /// <summary>
+    /// Answers a visitor's question from the tenant's catalog, with numbered sources (<c>POST /v1/ask</c>, T4d.11).
+    /// Its own role because its prompt carries the whole catalog and its answer the citations, so it may want another
+    /// model or output cap than the chat. Never used on the recommendations read path.
+    /// </summary>
+    Ask,
 }

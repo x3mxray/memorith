@@ -27,6 +27,12 @@ public sealed class VerticalPackDefinition
     /// <summary>The assistant prompt fragment's version name (e.g. <c>assistant.travel.v1</c>); see <see cref="VerticalPack.AssistantFragment"/>.</summary>
     public string? AssistantFragment { get; set; }
 
+    /// <summary>The Ask prompt version (e.g. <c>ask.v1</c>); see <see cref="VerticalPack.AskPrompt"/>.</summary>
+    public string? AskPrompt { get; set; }
+
+    /// <summary>The Ask prompt fragment's version name (e.g. <c>ask.travel.v1</c>); see <see cref="VerticalPack.AskFragment"/>.</summary>
+    public string? AskFragment { get; set; }
+
     /// <summary>Predicates by name.</summary>
     public Dictionary<string, PredicateDefinitionOptions> Predicates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

@@ -53,6 +53,9 @@ public static class VerticalPackCompiler
     /// <summary>The assistant prompt of a pack that names none.</summary>
     public const string DefaultAssistantPrompt = "assistant.v1";
 
+    /// <summary>The Ask prompt of a pack that names none.</summary>
+    public const string DefaultAskPrompt = "ask.v1";
+
     /// <summary>Builds the pack, or throws <see cref="VerticalPackException"/> listing every problem.</summary>
     /// <param name="definition">The pack as bound from <c>pack.json</c> plus overrides.</param>
     /// <param name="expectedName">The name the pack was loaded by; the pack's own <c>name</c> must equal it.</param>
@@ -105,6 +108,18 @@ public static class VerticalPackCompiler
             errors.Add($"assistantFragment '{assistantFragment}' is not an embedded prompt fragment.");
         }
 
+        var askPrompt = Blank(definition.AskPrompt) ?? DefaultAskPrompt;
+        if (promptExists is not null && !promptExists(askPrompt))
+        {
+            errors.Add($"askPrompt '{askPrompt}' is not an embedded prompt.");
+        }
+
+        var askFragment = Blank(definition.AskFragment);
+        if (askFragment is not null && fragmentExists is not null && !fragmentExists(askFragment))
+        {
+            errors.Add($"askFragment '{askFragment}' is not an embedded prompt fragment.");
+        }
+
         var predicates = Predicates(definition, errors);
         var about = About(definition.AboutOthers, errors);
         var phrases = Phrases(definition.PreFilterPhrases, errors);
@@ -128,6 +143,8 @@ public static class VerticalPackCompiler
             extractionPrompt,
             assistantPrompt,
             assistantFragment,
+            askPrompt,
+            askFragment,
             predicates,
             about,
             new PackFeatures(definition.Features?.Budget ?? false, definition.Features?.Sizes ?? false),

@@ -92,7 +92,13 @@ public static class ApiScopes
     /// <summary><c>POST /v1/assistant/{guestRef}/turns</c> (the head's chat route).</summary>
     public const string AssistantWrite = "assistant:write";
 
-    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite];
+    /// <summary>
+    /// <c>POST /v1/ask</c> (the head's "ask the site" route). A write scope, like the assistant's: every question is a
+    /// model call billed to the tenant, and with a guest and consent the question is stored as a CHAT signal.
+    /// </summary>
+    public const string AskWrite = "ask:write";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite, AskWrite];
 
     public static bool IsKnown(string scope) => All.Contains(scope, StringComparer.Ordinal);
 }

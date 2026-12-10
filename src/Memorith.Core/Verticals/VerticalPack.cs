@@ -18,6 +18,8 @@ public sealed class VerticalPack
         string extractionPrompt,
         string assistantPrompt,
         string? assistantFragment,
+        string askPrompt,
+        string? askFragment,
         PredicateVocabulary predicates,
         AboutPolicy aboutOthers,
         PackFeatures features,
@@ -35,6 +37,8 @@ public sealed class VerticalPack
         ExtractionPrompt = extractionPrompt;
         AssistantPrompt = assistantPrompt;
         AssistantFragment = assistantFragment;
+        AskPrompt = askPrompt;
+        AskFragment = askFragment;
         Predicates = predicates;
         AboutOthers = aboutOthers;
         Features = features;
@@ -80,6 +84,19 @@ public sealed class VerticalPack
     /// assistant template gets the pack's <see cref="Description"/>.
     /// </summary>
     public string? AssistantFragment { get; }
+
+    /// <summary>
+    /// The Ask prompt version (default <see cref="VerticalPackCompiler.DefaultAskPrompt"/>) for answering a visitor's
+    /// question from the catalog (T4d.11). A per-pack setting, like <see cref="AssistantPrompt"/>.
+    /// </summary>
+    public string AskPrompt { get; }
+
+    /// <summary>
+    /// The Ask fragment's version name (e.g. <c>ask.travel.v1</c>, the file <c>Ai/Prompts/verticals/ask.travel.v1.md</c>):
+    /// what the site offers and how its answers sound. Optional; without one the Ask template gets the pack's
+    /// <see cref="Description"/>.
+    /// </summary>
+    public string? AskFragment { get; }
 
     /// <summary>The allowed predicates and what each means.</summary>
     public PredicateVocabulary Predicates { get; }

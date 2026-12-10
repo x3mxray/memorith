@@ -19,6 +19,7 @@ This document estimates what Memorith will cost in LLM fees and in recommendatio
 | **Embeddings** (facts, guest profile, products) | Extraction Worker, Catalog Sync Worker | Facts written, catalog changes | Yes, negligible |
 | **Rerank and explanations** | Recommendation Builder | **How often recommendations are built** | Optional. Can become the largest cost if it runs eagerly |
 | **Assistant replies** (the site's chat, conversation path) | Memory API (`Assistant` role) | Chat turns | Yes, only for tenants that use the assistant endpoint (see §4, vertical sensitivity) |
+| **Ask answers** (questions answered from the catalog) | Memory API (`Ask` role) | Questions, and the catalog's size (it is all in the prompt) | Yes, only for tenants that use `POST /v1/ask` (see §4, vertical sensitivity) |
 | **Recommendation storage** | Session cache (Postgres UNLOGGED or optional Valkey) | Eager design: all guests. **Adopted design: concurrent sessions only** | No, but uses memory |
 | **Recommendation compute** (vector search, filters, scoring) | Recommendation Builder | How often recommendations are built | No. CPU and database load only |
 
@@ -125,6 +126,11 @@ The scenarios above assume a retail site: 20 % of guests produce text, in 2 batc
   - With 20 % of guests chatting, 8 turns each, a month costs **~$100 (S) / ~$1,000 (M) / ~$2,900 (L)**.
   - Together with per-turn extraction, roughly **$0.001 per chat turn**.
   - The daily budget per tenant caps it. On budget exhaustion the assistant falls back to a fixed reply and the turn is still stored.
+- **Ask answers** (added 2026-12-10, T4d.11), when the tenant uses `POST /v1/ask`.
+  - The whole catalog goes in the prompt. For Skywings' Edge catalog (10 destinations, 48 hotel options, the fields in `appsettings.travel.json`) that is at most about 30,000 characters, so **~8,000 input tokens**, plus ~1,000 of instructions and ~200 output tokens, on gpt-5-mini with minimal reasoning.
+  - Uncached that is **≈ $0.0026 per question**. The instructions and the catalog are a stable prefix, so a repeat within the provider's cache window pays the cached rate (a tenth) for them: **≈ $0.0007**.
+  - 1,000 questions a day cost about $1–2.60 a day. A larger catalog grows the cost linearly up to `Ask:MaxCatalogChars` (60,000 characters, ~15,000 tokens); beyond that the catalog is cut, and a retrieval step would be needed.
+  - The daily budget per tenant caps it; on exhaustion the answer is a fixed fallback.
 
 Plan with the full-size column until production batch sizes are measured.
 

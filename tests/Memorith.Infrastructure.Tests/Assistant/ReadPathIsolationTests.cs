@@ -6,7 +6,8 @@ namespace Memorith.Infrastructure.Tests.Assistant;
 
 /// <summary>
 /// The recommendations read path stays LLM-free and separate from the conversation path (CLAUDE.md rules, ADR-0011,
-/// ADR-0016): <see cref="RecommendationReader"/> depends on no chat client, no role resolver and no assistant code.
+/// ADR-0016): <see cref="RecommendationReader"/> depends on no chat client, no role resolver, no assistant code and no
+/// Ask code (T4d.11).
 /// </summary>
 public class ReadPathIsolationTests
 {
@@ -15,6 +16,7 @@ public class ReadPathIsolationTests
         "Microsoft.Extensions.AI.IChatClient",
         "Memorith.Core.Ai.IAiRoleResolver",
         "Memorith.Infrastructure.Assistant",
+        "Memorith.Infrastructure.Ask",
     ];
 
     [Fact]
@@ -34,6 +36,14 @@ public class ReadPathIsolationTests
         result.IsSuccessful.ShouldBeFalse();
     }
 
+    [Fact]
+    public void The_rule_catches_the_Ask_responder()
+    {
+        var result = Check(nameof(Memorith.Infrastructure.Ask.AskResponder));
+
+        result.IsSuccessful.ShouldBeFalse();
+    }
+
     private static NetArchTest.Rules.TestResult Check(string typeName) =>
         Types.InAssembly(typeof(RecommendationReader).Assembly)
             .That()
@@ -48,6 +58,6 @@ public class ReadPathIsolationTests
         var parameters = typeof(RecommendationReader).GetConstructors().SelectMany(c => c.GetParameters()).Select(p => p.ParameterType.FullName ?? p.ParameterType.Name).ToList();
 
         parameters.ShouldNotBeEmpty();
-        parameters.ShouldAllBe(t => !t.Contains("IChatClient") && !t.Contains("IAiRoleResolver") && !t.Contains(".Assistant."));
+        parameters.ShouldAllBe(t => !t.Contains("IChatClient") && !t.Contains("IAiRoleResolver") && !t.Contains(".Assistant.") && !t.Contains(".Ask."));
     }
 }
