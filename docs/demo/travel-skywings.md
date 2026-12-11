@@ -99,7 +99,7 @@ Steps done in the SitecoreAI UI by the team; Memorith's side runs from `Memorith
    - the visitor's profile in **Performance › Profiles** shows `extensions.memoryTravelParty`;
    - the audience builder offers the field under **Profile › Extensions**;
    - a custom condition can read `profile.extensions.memoryTravelParty`.
-6. "Forget this" imports the key as `null`, which deletes the field. The demo reset can hard-delete a test profile with a batch uploaded as `operationType=DELETE`.
+6. "Forget this" imports the key as `null`, which deletes the field. A batch uploaded as `operationType=DELETE` could hard-delete a test profile. That isn't built, and the demo reset uses a new browser id instead.
 
 **C. Affinities** (set up on the demo tenant and tested on the live site on 2026-12-10, with the act-1 beach variant)
 
@@ -146,7 +146,7 @@ Acts 3 and 5 show CDP: the `memory*` traits on the visitor, the Page builder var
 
 - **Bonus:** split screen, with two memories, one page and two different sites.
 - **Safety net:**
-  - a reset script that clears the memory, and SE Inspect's **New visitor** (S5) for a new browser id (an embedded CDP profile can't be deleted by API);
+  - a reset script that erases the demo visitors' memory and clears their `memory*` traits ([runbook step 10](#installation-runbook)), and SE Inspect's **New visitor** (S5) for a new browser id (an embedded CDP profile can't be deleted by API);
   - a pre-recorded video of every act;
   - deleting the agent-created variant after the demo (T4d.10).
 
@@ -298,6 +298,24 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
    - **Check:**
      - `curl https://gwenda-includible-untidily.ngrok-free.dev/health/ready` returns `Healthy`, and an unauthenticated `/v1` call returns 401 (both checked 2026-12-10; about 0.26 s round trip from the laptop through ngrok and back);
      - a page view on https://sitecore-memory-demo-nine.vercel.app appears in Admin's guest explorer as a VIEW for its browser id.
+10. **Reset between rehearsals** (T4d.10): [`scripts/demo-reset.ps1`](../../scripts/demo-reset.ps1) erases the demo visitors through the erasure API (T5.1) and waits until every erasure has completed.
+    - **The key:** the `demo-reset` key (scope `guests:erase` only), in `$env:MEMORITH_RESET_API_KEY`; without it the script prompts. Never pass it as an argument.
+    - **Which visitors:**
+      - `-AllGuests` takes every active, non-synthetic guest of the `travel` tenant. It reads them from the AppHost's Postgres container (found by the volume `memorith-postgres-data`), read-only, and erases each through the API by its browser id, or by a site login when it has none.
+      - `-SeenSince <time>` keeps only the visitors seen since then, for example since the rehearsal started.
+      - `-BrowserId <id>` and `-Identity email=<address>` (or `membershipId=<number>`) name visitors instead.
+      - The personas (synthetic guests) are never erased. `-WhatIf` counts the visitors and erases nothing.
+
+      ```powershell
+      .\scripts\demo-reset.ps1 -AllGuests -WhatIf
+      .\scripts\demo-reset.ps1 -AllGuests -SeenSince (Get-Date).AddHours(-2)
+      ```
+    - **What an erasure does:** it removes the visitor's memory, rankings and logins, including every device merged into them. In CDP it sends a `MEMORITH_TRAITS` event with every key empty to each of the visitor's browser ids, so Page builder conditions see nothing. The table the script prints gives each visitor's `cdp` outcome; `failed` means Memorith's data is gone but the traits were not cleared.
+    - **What it can't do:**
+      - **Delete the CDP profiles.** The embedded CDP has no API for that, so the profiles and their older events stay. Start every tab with SE Inspect's **New visitor**.
+      - **Delete Page builder variants** that the act-6 agent created. Delete them by hand.
+    - **The demo login:** sign in with a new email for each rehearsal. The `email` and `membershipId` identity rules would probably join the old CDP profile, with its affinities, to the new visitor (not tested).
+    - **Exit code:** 1 if an erasure failed or was still pending after `-TimeoutSeconds` (default 120).
 
 ## Content changes on Skywings (T4d.2, in the Skywings repository)
 Written to the serialized items on 2026-12-04, deployed and **published to Edge Live on 2026-12-09** (after a republish: see runbook step 3). This is what they contain.
