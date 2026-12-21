@@ -202,10 +202,10 @@ T4d.1 follows these steps and records the real values here, but no secrets: they
      - **Sitecore Search:** the first build failed, because Search's `WidgetsProvider` throws `{discoverDomainId} has not been provided` when the `NEXT_PUBLIC_SEARCH_*` variables are empty. The travel app then learned to skip Search when it isn't configured (`isSearchEnabled` in `src/constants/search.ts`). Later the same day it moved to SitecoreAI's embedded search, which has no provider and needs only `NEXT_PUBLIC_SEARCH_INDEX_ID` (step 6).
 3. **SitecoreAI.**
    - Check `/sitecore/content/industry-verticals/skywings`, and open the Skywings site in Page builder.
-   - **Assign the Analytics identifier** (Sites → Skywings → Settings → Analytics and personalization). The site came in through serialization and may not get one automatically.
+   - **Assign the Analytics identifier** (Channels → SkyWings → Settings → Site hosts → `skywings` → Analytics and personalization, one identifier per site language). The site came in through serialization and may not get one automatically. This identifier is the `siteId` of the Edge event and personalization calls (`Cdp:Events:SiteId`).
    - **Publish** the whole site to Experience Edge.
    - *Notes from the first install (2026-12-03):*
-     - **Analytics identifier:** it was assigned automatically (`skywings`). The site's **Overview** tab shows it in the Analytics card; the new SitecoreAI UI (Channels → Sites → SkyWings → Settings) has no section for it.
+     - **Analytics identifier:** it was assigned automatically (`skywings`). The site's **Overview** tab shows it in the Analytics card. To see or change it, open Settings → **Site hosts** → `skywings` → **Analytics and personalization**, where English is assigned `skywings` (session timeout 30 minutes). The Settings page has no section for it outside a site host.
      - **Host name:**
        - All five sites ship with host name `*`, and the Content SDK resolver takes the first match, so the travel app would serve Forma Lux.
        - Set Skywings' **Hostname** to `localhost|*.vercel.app`: in Content Editor, `/sitecore/content/industry-verticals/skywings/Settings/Site Grouping/skywings`.
