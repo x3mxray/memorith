@@ -140,7 +140,7 @@ Each guest it opens writes one `admin_access_log` row, and polling adds no rows.
 | 3. The site rearranges itself | The site shows a family destination with a direct flight from DXB. Bali is gone. Hotels with a kids club and a vegetarian menu come first, and a "Why we suggest this" block explains why. Then the visitor's profile in SitecoreAI with the `MEMORITH_TRAITS` event (`memoryTravelParty = family`), and a Page builder variant chosen by a custom condition on it | Fact rules; item kinds; destination → hotel context; explanations; CDP Sync | T3c.4, T3c.5, T4.2, T4d.8 |
 | 4. Life changes (the main "wow") | "The kids are staying with grandma; it's just the two of us for our anniversary." The fact is **superseded**, and the site switches to romantic, adults-only options | Write cycle UPDATE (`is` is single-valued); occasion intent with an expiry; profile hash → new cache key | T3c.5, T4d.4 |
 | 5. Another device, and "forget this" | Anna logs in on a phone; IDENTITY merges the profiles and her memory is there. "Forget that my husband is vegetarian" removes the fact from memory and from CDP | Identity merge; `retracts` → DELETE; trait removal in CDP | T4.5, T4.2, T4d.6 |
-| 6. An agent for the marketer | Claude (or Cursor) with Sitecore Marketer MCP (`https://marketer.sitecorecloud.io/mcp/marketer-mcp-prod`) and the Memorith MCP server, asked: "From the memory aggregates, create a home-page personalization for the largest new segment." A hero variant appears in Page builder | Insights endpoint (aggregates only, minimum group size); Memorith MCP | T4d.9 |
+| 6. An agent for the marketer | Claude (or Cursor) with Sitecore Marketer MCP (`https://marketer.sitecorecloud.io/mcp/marketer-mcp-prod`) and the Memorith MCP server, asked: "From the memory aggregates, create a home-page personalization for the largest new segment." A hero variant appears in Page builder ([script below](#act-6-script); MarketingIQ MCP optional) | Insights endpoint (aggregates only, minimum group size); Memorith MCP | T4d.9 |
 
 Acts 3 and 5 show CDP: the `memory*` traits on the visitor, the Page builder variant chosen by them, and their removal on "forget this". In the demo organization they travel as custom events through the Edge proxy ([the embedded setup](#what-the-embedded-cdp-and-personalization-mean-for-memorith)); the memory, ranking and explanation parts of those acts don't depend on CDP. A recorded video segment shows the same traits as guest data extensions in a standalone CDP and Personalize tenant.
 
@@ -149,6 +149,92 @@ Acts 3 and 5 show CDP: the `memory*` traits on the visitor, the Page builder var
   - a reset script that erases the demo visitors' memory and clears their `memory*` traits ([runbook step 10](#installation-runbook)), and SE Inspect's **New visitor** (S5) for a new browser id (an embedded CDP profile can't be deleted by API);
   - a pre-recorded video of every act;
   - deleting the agent-created variant after the demo (T4d.10).
+
+### Act 6 script
+**An agent for the marketer:** about 2.5 minutes, plus about 40 seconds with the optional MarketingIQ insert. The script assumes every subscription is in place and everything is configured. Steps 5 and 6 are the optional insert; without it, the act goes from step 4 straight to step 7.
+
+Act 6 needs two MCP servers:
+- **Memorith MCP** finds the segments. It reads only aggregates: counts of visitors per trait value (T4d.9).
+- **Sitecore Marketer MCP** creates the personalization (`create_perso_version`, `get_perso_cond_tmpls`, `create_component_ds`, `set_component_datasource`).
+
+**Sitecore MarketingIQ MCP** (`https://marketingiq.sitecorecloud.io/mcp`) is optional. It can't configure personalization or switch a component's datasource. It can:
+- write to the brand context (Markdown files, for example in an Audiences folder);
+- write copy in the brand voice (`ask`, which cites the files it used as sources).
+
+**Screen:** Claude Desktop on the left, with the Memorith and Sitecore Marketer connectors (plus MarketingIQ for the insert). Page builder on the right, with the Skywings home page.
+
+1. **Lead-in** (presenter): "So far, memory has worked for one visitor. Now let's take the marketer's view. They don't read anyone's profile; they ask an agent what memory has learned about visitors as a whole."
+2. **Prompt** (kept in `samples/verticals/travel/agent/act6-prompt.md`, T4d.9):
+   > From Memorith's memory aggregates for the last 7 days, find the largest new visitor segment that our home page doesn't personalize for yet, and create a home-page hero variant for it in the Skywings brand voice.
+3. **Claude reads memory** (Memorith MCP `list_memory_segments(since: 7d)`) and shows a table, for example:
+
+   | Trait | Value | Now | A week ago |
+   |---|---|---|---|
+   | travelParty | family | 48 | 41 |
+   | travelParty | couple | 40 | 35 |
+   | travelParty | **friends** | **35** | **4** |
+   | occasion | anniversary | 22 | 18 |
+
+   Presenter: "Only counts, no names. Memorith never returns a group below its minimum size."
+4. **What the home page already has** (Marketer MCP `get_perso_ver_by_page`): *Memory: family*, *Memory: couple* and *Affinity: beach*.
+   - Claude: "The largest new segment is groups of friends: 35 visitors, up from 4, and there's no variant for them."
+   - `segment_trend(travelParty=friends)` shows the daily growth.
+5. *(Optional)* **Audience in the brand context**: see the insert below.
+6. *(Optional)* **Copy in the brand voice**: see the insert below.
+7. **The personalization variant** (Marketer MCP):
+   1. The hero copy:
+      - without the insert, Claude writes it from the Skywings brand kit (`get_brandkit_by_id`, read-only);
+      - with the insert, it takes the copy from step 6.
+   2. `search_assets` finds a picture of a group of friends.
+   3. `create_component_ds` creates a new Hero Banner, *Friends Getaway Banner*.
+   4. `get_perso_cond_tmpls` finds the *Memorith memory trait* condition template.
+   5. `create_perso_version` creates the variant: home page, audience *Memory: friends*, condition `travelParty = friends`.
+   6. `set_component_datasource` points the variant's hero at the new banner.
+8. **Page builder:** the presenter refreshes it, and *Memory: friends* now sits next to family and couple. The presenter previews the variant, then publishes it **themselves**: "The agent prepared it; the decision stays with the marketer."
+9. **Live check:** in a second tab, SE Inspect → **New visitor**. In the site chat: "There are four of us, all friends, looking for a fun week away in October." The presenter reloads the home page, and the new hero shows. Presenter: "From visitors' conversations to a new personalization, with no manual analysis and no access to personal data."
+
+**Fallback:** the recorded act-6 video (T4d.10).
+
+#### Optional insert: MarketingIQ MCP (steps 5 and 6)
+The insert needs the MarketingIQ connector. Add this to the prompt: *"Add the segment as an audience to the Skywings brand context, and ask MarketingIQ for the hero copy."* MarketingIQ's `ask` runs only when the user asks for MarketingIQ explicitly.
+
+5. **Audience in the brand context** (MarketingIQ `fetch`, then `prepare_change`):
+   - Claude shows the plan: create `Audiences/Friend groups (from memory).md`, with the segment's size, its growth and "source: Memorith aggregates".
+   - The presenter clicks **Approve**, and `create_entity` applies the plan.
+   - Presenter: "Now every SitecoreAI agent knows this audience. Memory has become part of the brand knowledge."
+6. **Copy in the brand voice** (MarketingIQ `ask`). Claude asks MarketingIQ for a headline, a subline and a button for the "groups of friends" audience. MarketingIQ writes them from the brand context and cites its sources, for example:
+   > **Headline:** Your crew. Your getaway.
+   > **Subline:** Villas, city breaks and island weeks made for travelling together.
+   > **Button:** Plan a group trip
+   > *Sources: Messaging/Tone of voice.md, Audiences/Friend groups (from memory).md*
+
+   The presenter points at the *Sources* line: "The copy builds on the audience the agent added a minute ago: memory, then brand knowledge, then content."
+
+#### Preparation
+- Claude Desktop connectors:
+  - Memorith MCP, pointing at the demo host through ngrok, with a key scoped `insights:read`;
+  - Sitecore Marketer MCP;
+  - MarketingIQ MCP, for the insert only.
+- Our custom JS condition ([`memory-trait-event.js`](../../samples/verticals/travel/sitecore/conditions/memory-trait-event.js)) must be available as a condition template with an *expected value* parameter. **This is unverified, and it is the act's main risk.**
+- Data: the `friends` segment has to grow during the week. Synthetic guests don't count, so this needs real sessions, a lower `Insights:MinGroupSize` for the `travel` tenant, or both. Chat runs spend LLM tokens, so agree on the budget first.
+- For the insert: a Skywings brand context exists, and the organization has AI services enabled and the Gen AI addendum signed.
+- Reset after each rehearsal, by hand (`demo-reset.ps1` prints a reminder):
+  - the *Memory: friends* variant;
+  - the *Friends Getaway Banner* datasource;
+  - the brand-context file, if the insert ran.
+
+#### To verify with real access
+- **Marketer MCP (blocker B11):**
+  - whether `get_perso_cond_tmpls` lists the custom condition, and whether it takes the parameter;
+  - the rate limit of 50 requests per 10 s; the script stays well under it.
+- **MarketingIQ MCP (the insert only):**
+  - whether it can write to the Audiences folder;
+  - whether both Sitecore connectors work side by side in one client (each has its own OAuth sign-in and choice of organization and tenant).
+- **MarketingIQ MCP's documented limits:**
+  - no personalization and no A/B tests;
+  - no datasource switching;
+  - changes apply only through an approved plan, and it doesn't publish;
+  - analytics covers the past two months, returns IDs without names, and is still rolling out.
 
 ### Timing budget
 These are the targets to rehearse against:
