@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
+    <!-- Pins the transitive YamlDotNet from Aspire.Hosting to the fixed version (see Directory.Packages.props). -->
+    <PackageReference Include="YamlDotNet" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="xunit.v3" />

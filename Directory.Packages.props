@@ -39,6 +39,8 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Valkey" Version="13.6.5" />
+    <!-- MIT. Pinned above the 18.1.0 that Aspire.Hosting 13.6.5 brings (GHSA-r5w3-c3gf-w53h); drop the pin once Aspire brings a fixed version. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- MIT. These two ship on the 10.x "extensions" train (like Microsoft.Extensions.AI), not the 10.0.x runtime train. -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.0" />
