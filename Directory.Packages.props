@@ -15,6 +15,8 @@
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
     <!-- BSD-3-Clause. Retry and timeout around model calls. -->
     <PackageVersion Include="Polly.Core" Version="8.9.0" />
+    <!-- Apache-2.0 (with ModelContextProtocol.Core). The official C# MCP SDK, for src/Memorith.Mcp (T4d.9). -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
   </ItemGroup>
   <ItemGroup Label="API">
     <!-- MIT. OpenAPI document generation for minimal APIs (AddOpenApi / MapOpenApi). -->

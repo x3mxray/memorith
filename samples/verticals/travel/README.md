@@ -9,6 +9,7 @@ Settings and fixtures for a Memorith tenant on the `travel` vertical pack. The d
 | `appsettings.demo-host.json` | Turns on the Workers' scheduled catalog sync and the CDP sync for the demo host (a local stack behind ngrok, [demo runbook step 9](../../../docs/demo/travel-skywings.md#installation-runbook)). Load it last. The CDP sync also needs `Cdp:Events:ContextId` in user-secrets (below). |
 | `personas/anna-dxb.json` | The demo persona: Anna's chat turns for acts 2, 4 and 5, with the facts each turn should produce, plus her login email and the phone (second browser id) of act 5. |
 | `sitecore/` | The SitecoreAI custom condition and the headless personalization that read the `memory*` traits (T4.2, T4d.8). |
+| `agent/` | Act 6: the prompt for Claude with Sitecore Marketer MCP, and the Memorith MCP server as a Claude Desktop connector (T4d.9). |
 
 ## Loading the settings
 

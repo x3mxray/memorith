@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "memorith": {
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "C:/repos/SitecoreMemory/src/Memorith.Mcp",
+        "--no-launch-profile"
+      ],
+      "env": {
+        "Memorith__BaseUrl": "https://gwenda-includible-untidily.ngrok-free.dev",
+        "Memorith__ApiKey": "mk_replace_with_a_key_scoped_insights_read",
+        "DOTNET_NOLOGO": "1"
+      }
+    }
+  }
+}

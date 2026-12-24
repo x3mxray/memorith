@@ -1,10 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Memorith.Core.Behaviour;
 using Memorith.Core.Cdp;
 using Memorith.Core.Guests;
-using Memorith.Core.Memory;
-using Memorith.Core.Verticals;
 using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -29,9 +26,8 @@ namespace Memorith.Infrastructure.Cdp;
 /// </remarks>
 public sealed partial class CdpTraitSync(
     IOptions<CdpSyncOptions> options,
-    IVerticalPackProvider packs,
+    GuestTraitProjection projection,
     IEnumerable<ICdpTraitSink> sinks,
-    CdpTraitSettings settings,
     CdpSyncTelemetry telemetry,
     TimeProvider clock,
     ILogger<CdpTraitSync> logger) : IErasureCdpClearer
@@ -75,7 +71,7 @@ public sealed partial class CdpTraitSync(
         }
 
         var now = clock.GetUtcNow();
-        var snapshot = await ProjectAsync(tenantId, guestId, db, now, ct).ConfigureAwait(false);
+        var snapshot = await projection.ProjectAsync(tenantId, guestId, options.Value.Traits.Prefix, db, now, ct).ConfigureAwait(false);
         var hash = snapshot.Hash(sinkNames);
         var state = await db.CdpSyncStates.FirstOrDefaultAsync(s => s.TenantId == tenantId && s.GuestId == guestId, ct).ConfigureAwait(false);
         activity?.SetTag("memorith.cdp.traits", snapshot.Values.Count);
@@ -259,28 +255,6 @@ public sealed partial class CdpTraitSync(
         return new ErasureCdpResult(written > 0 ? ErasureCdpOutcome.Cleared : ErasureCdpOutcome.NoTarget);
     }
 
-    private async Task<CdpTraitSnapshot> ProjectAsync(Guid tenantId, Guid guestId, MemorithDbContext db, DateTimeOffset now, CancellationToken ct)
-    {
-        // Privacy (§13): a refused personalization or profiling consent means no traits in CDP.
-        var refused = await db.Consents.AnyAsync(
-            c => c.GuestId == guestId && !c.Granted && (c.Purpose == ConsentPurpose.Personalization || c.Purpose == ConsentPurpose.Profiling),
-            ct).ConfigureAwait(false);
-        var pack = packs.Get(tenantId);
-        if (refused || pack.CdpTraits.Count == 0)
-        {
-            return CdpTraitSnapshot.Empty;
-        }
-
-        var facts = await db.MemoryFacts.AsNoTracking()
-            .Where(f => f.TenantId == tenantId && f.GuestId == guestId && f.Status == FactStatus.Active)
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
-        var aggregates = pack.CdpTraits.Any(t => t.Source == CdpTraitSource.Aggregate)
-            ? await db.BehaviourAggregates.AsNoTracking().Where(a => a.TenantId == tenantId && a.GuestId == guestId).ToListAsync(ct).ConfigureAwait(false)
-            : [];
-        return CdpTraitProjector.Project(facts, aggregates, now, CdpTraitProjectionSettings.For(pack, options.Value.Traits.Prefix, settings.HalfLives));
-    }
-
     /// <summary>The guest's most recent browser id and CDP guest ref.</summary>
     private static async Task<CdpTraitTarget> TargetAsync(Guid guestId, MemorithDbContext db, CancellationToken ct)
     {
@@ -327,6 +301,3 @@ public sealed partial class CdpTraitSync(
     [LoggerMessage(Level = LogLevel.Warning, Message = "CDP trait sink {Sink} failed for guest {GuestId} (tenant {TenantId}); the sync will be retried")]
     private static partial void LogSinkFailed(ILogger logger, Exception exception, string sink, Guid guestId, Guid tenantId);
 }
-
-/// <summary>The behaviour half-lives the projection decays aggregates with (from <c>Ingestion:Aggregates</c>).</summary>
-public sealed record CdpTraitSettings(IReadOnlyDictionary<AffinityDimension, TimeSpan> HalfLives);

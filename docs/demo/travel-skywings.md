@@ -212,11 +212,11 @@ The insert needs the MarketingIQ connector. Add this to the prompt: *"Add the se
 
 #### Preparation
 - Claude Desktop connectors:
-  - Memorith MCP, pointing at the demo host through ngrok, with a key scoped `insights:read`;
+  - Memorith MCP, pointing at the demo host through ngrok, with a key scoped `insights:read` (setup: [`samples/verticals/travel/agent/README.md`](../../samples/verticals/travel/agent/README.md));
   - Sitecore Marketer MCP;
   - MarketingIQ MCP, for the insert only.
 - Our custom JS condition ([`memory-trait-event.js`](../../samples/verticals/travel/sitecore/conditions/memory-trait-event.js)) must be available as a condition template with an *expected value* parameter. **This is unverified, and it is the act's main risk.**
-- Data: the `friends` segment has to grow during the week. Synthetic guests don't count, so this needs real sessions, a lower `Insights:MinGroupSize` for the `travel` tenant, or both. Chat runs spend LLM tokens, so agree on the budget first.
+- Data: the `friends` segment has to grow during the week. Synthetic guests don't count, so this needs real sessions, a lower `Insights:MinGroupSize` for the `travel` tenant (`Insights:Tenants:{tenantId}:MinGroupSize`, at least 2), or both. Counts start when the Insights recorder first runs on the demo host; `backfill-insights --tenant travel` dates existing memory from each guest's last change. `demo-reset.ps1` erases guests, and their segment history goes with them. Chat runs spend LLM tokens, so agree on the budget first.
 - For the insert: a Skywings brand context exists, and the organization has AI services enabled and the Gen AI addendum signed.
 - Reset after each rehearsal, by hand (`demo-reset.ps1` prints a reminder):
   - the *Memory: friends* variant;

@@ -1110,6 +1110,54 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                     b.ToTable("cdp_sync_state", (string)null);
                 });
 
+            modelBuilder.Entity("Memorith.Infrastructure.Insights.TraitMembershipPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Trait")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("trait");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_to");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trait_membership");
+
+                    b.HasIndex("GuestId", "Trait", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trait_membership_guest_id_trait_value")
+                        .HasFilter("valid_to IS NULL");
+
+                    b.HasIndex("TenantId", "Trait", "Value", "ValidFrom")
+                        .HasDatabaseName("ix_trait_membership_tenant_id_trait_value_valid_from");
+
+                    b.ToTable("trait_membership", (string)null);
+                });
+
             modelBuilder.Entity("Memorith.Infrastructure.Persistence.SignalDedupeEntry", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1467,6 +1515,23 @@ namespace Memorith.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_cdp_sync_state_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Memorith.Infrastructure.Insights.TraitMembershipPeriod", b =>
+                {
+                    b.HasOne("Memorith.Core.Guests.Guest", null)
+                        .WithMany()
+                        .HasForeignKey("GuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trait_membership_guest_guest_id");
+
+                    b.HasOne("Memorith.Core.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trait_membership_tenant_tenant_id");
                 });
 
             modelBuilder.Entity("Memorith.Infrastructure.Persistence.SignalDedupeEntry", b =>

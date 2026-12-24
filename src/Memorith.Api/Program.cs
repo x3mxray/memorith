@@ -3,6 +3,7 @@ using Memorith.Api.Assistant;
 using Memorith.Api.Authentication;
 using Memorith.Api.Erasure;
 using Memorith.Api.Events;
+using Memorith.Api.Insights;
 using Memorith.Api.Memory;
 using Memorith.Api.OpenApi;
 using Memorith.Api.RateLimiting;
@@ -58,6 +59,9 @@ builder.Services.AddMemorithAssistant(builder.Configuration);
 // Ask: a question answered from the catalog through the Ask role (stateless unless a guest with consent is given).
 builder.Services.AddMemorithAsk(builder.Configuration);
 
+// Memory insights (T4d.9): guest counts per trait value, never below Insights:MinGroupSize, for the Memorith MCP server.
+builder.Services.AddMemorithInsightsApi(builder.Configuration);
+
 // The read path: the engine (inline compute on a session-cache miss, no LLM), the session cache and the live re-check.
 builder.AddMemorithRecommendations();
 
@@ -79,6 +83,7 @@ v1.MapErasure();
 v1.MapRecommendations();
 v1.MapAssistant();
 v1.MapAsk();
+v1.MapInsights();
 
 app.Run();
 

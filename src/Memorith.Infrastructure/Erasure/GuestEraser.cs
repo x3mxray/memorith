@@ -18,7 +18,8 @@ namespace Memorith.Infrastructure.Erasure;
 /// with backoff; after <c>Erasure:Cdp:MaxAttempts</c> the data is erased anyway and CDP is recorded as failed.</item>
 /// <item>Then every row of the guest and of the guests merged into it: facts with their embeddings and audit rows,
 /// signals and their dedupe keys, behaviour aggregates, session state, extraction batches, the profile and its embedding,
-/// the CDP sync state, consents, identity links, and the session cache entries in the Postgres L2.</item>
+/// the CDP sync state, the segment memberships (Insights), consents, identity links, and the session cache entries in the
+/// Postgres L2.</item>
 /// <item>The tombstone: the guest rows stay, in status <see cref="GuestStatus.Erased"/> (ids and times only), and the
 /// <see cref="ErasureRequest"/> is completed with row counts and the CDP outcome. <c>admin_access_log</c> rows stay too:
 /// they hold no PII and are append-only.</item>
@@ -166,6 +167,7 @@ public sealed partial class GuestEraser(
         deleted["extraction_batch"] = await db.ExtractionBatches.Where(b => b.TenantId == tenantId && guestIds.Contains(b.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         deleted["guest_profile"] = await db.GuestProfiles.Where(p => p.TenantId == tenantId && guestIds.Contains(p.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         deleted["cdp_sync_state"] = await db.CdpSyncStates.Where(s => s.TenantId == tenantId && guestIds.Contains(s.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        deleted["trait_membership"] = await db.TraitMemberships.Where(m => m.TenantId == tenantId && guestIds.Contains(m.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         deleted["consent"] = await db.Consents.Where(c => c.TenantId == tenantId && guestIds.Contains(c.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         deleted["identity_link"] = await db.IdentityLinks.Where(l => l.TenantId == tenantId && guestIds.Contains(l.GuestId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
 

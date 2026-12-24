@@ -12,6 +12,8 @@
     <ProjectReference Include="..\..\src\Memorith.AppHost\Memorith.AppHost.csproj" />
     <ProjectReference Include="..\..\src\Memorith.Api\Memorith.Api.csproj" />
     <ProjectReference Include="..\..\src\Memorith.Admin\Memorith.Admin.csproj" />
+    <!-- The MCP server's tools, run in-process against the API (T4d.9). -->
+    <ProjectReference Include="..\..\src\Memorith.Mcp\Memorith.Mcp.csproj" />
     <!-- Only for the architecture test that Workers does not reference the admin identity store. -->
     <ProjectReference Include="..\..\src\Memorith.Workers\Memorith.Workers.csproj" />
     <ProjectReference Include="..\Memorith.TestKit\Memorith.TestKit.csproj" />

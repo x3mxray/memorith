@@ -105,7 +105,13 @@ public static class ApiScopes
     /// </summary>
     public const string GuestsErase = "guests:erase";
 
-    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite, AskWrite, GuestsErase];
+    /// <summary>
+    /// <c>GET /v1/insights/segments</c> and <c>GET /v1/insights/trend</c> (T4d.9): guest counts per trait value, never a
+    /// guest or a fact, for the Memorith MCP server and marketing tooling.
+    /// </summary>
+    public const string InsightsRead = "insights:read";
+
+    public static IReadOnlyList<string> All { get; } = [EventsWrite, MemoryRead, MemoryWrite, RecommendationsRead, AssistantWrite, AskWrite, GuestsErase, InsightsRead];
 
     /// <summary>The scopes a new key gets when none are named: every scope except <see cref="GuestsErase"/>.</summary>
     public static IReadOnlyList<string> Default { get; } = [.. All.Where(s => s != GuestsErase)];

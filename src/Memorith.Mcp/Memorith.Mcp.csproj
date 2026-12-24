@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Memorith MCP server (T4d.9): MCP tools over the Insights API for marketer agents (Claude Desktop, Cursor). A thin
+    HTTP client: it references no Memorith project, holds no database access and sees only aggregates.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>memorith-mcp</AssemblyName>
+    <RootNamespace>Memorith.Mcp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- IHttpClientFactory with the standard resilience handler (retries the idempotent GETs). -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+</Project>

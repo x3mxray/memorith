@@ -4,6 +4,7 @@ using Memorith.Infrastructure.Cdp;
 using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
+using Memorith.Infrastructure.Insights;
 using Memorith.Infrastructure.Memory;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
@@ -61,6 +62,13 @@ if (args is [ComputeRecoDataCommand.Name, ..])
     return await ComputeRecoDataCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
 }
 
+// `Memorith.Workers backfill-insights [--tenant <name>]`: record every active guest's segment memberships once (T4d.9).
+if (args is [BackfillInsightsCommand.Name, ..])
+{
+    builder.Services.AddMemorithInsightsBackfill(builder.Configuration);
+    return await BackfillInsightsCommand.RunAsync(builder.Build(), args).ConfigureAwait(false);
+}
+
 // Wolverine is registered after the migrate branch: migrate only applies EF Core migrations, and Wolverine
 // creates or updates its own "wolverine" schema when the worker host starts.
 // AddWolverine runs inside Memorith.Infrastructure, so Wolverine takes that as the application assembly;
@@ -97,6 +105,10 @@ if (CdpSyncExtensions.IsCdpSyncEnabled(builder.Configuration))
     builder.Services.AddSitecoreCdp(builder.Configuration);
     builder.AddMemorithCdpSync();
 }
+
+// Insights recorder (Insights:Record:Enabled, default true): MemoryChanged → the guest's segment memberships
+// (trait_membership), from the same trait projection as the CDP sync, for GET /v1/insights/* (T4d.9).
+builder.AddMemorithInsightsRecorder();
 
 // CatalogSync: Catalog:Sync:Enabled (scheduled sync of Catalog:Sync:Tenant every Catalog:Sync:Interval).
 if (CatalogSyncRole.IsEnabled(builder.Configuration))

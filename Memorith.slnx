@@ -10,6 +10,7 @@
     <Project Path="src/Memorith.Core.Recommendations/Memorith.Core.Recommendations.csproj" />
     <Project Path="src/Memorith.Core/Memorith.Core.csproj" />
     <Project Path="src/Memorith.Infrastructure/Memorith.Infrastructure.csproj" />
+    <Project Path="src/Memorith.Mcp/Memorith.Mcp.csproj" />
     <Project Path="src/Memorith.ServiceDefaults/Memorith.ServiceDefaults.csproj" />
     <Project Path="src/Memorith.Workers/Memorith.Workers.csproj" />
   </Folder>

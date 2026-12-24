@@ -1,5 +1,3 @@
-using Memorith.Core.Behaviour;
-using Memorith.Infrastructure.Ingestion;
 using Memorith.Infrastructure.Verticals;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,15 +46,8 @@ public static class CdpSyncExtensions
             .Validate(o => o.Sinks.Count > 0 || o.Tenants.Values.Any(t => t.Sinks.Count > 0), "Cdp:Sync:Enabled needs at least one sink in Cdp:Sinks (event or dataExtension).")
             .ValidateOnStart();
 
-        // Read once from the section the Ingestion role owns, without binding its options again.
-        var aggregates = configuration.GetSection("Ingestion:Aggregates").Get<AggregateOptions>() ?? new AggregateOptions();
-        services.TryAddSingleton(new CdpTraitSettings(new Dictionary<AffinityDimension, TimeSpan>
-        {
-            [AffinityDimension.Brand] = aggregates.Brand.HalfLife,
-            [AffinityDimension.Category] = aggregates.Category.HalfLife,
-            [AffinityDimension.Product] = aggregates.Product.HalfLife,
-            [AffinityDimension.PriceBand] = aggregates.PriceBand.HalfLife,
-        }));
+        services.TryAddSingleton(CdpTraitSettings.From(configuration));
+        services.TryAddScoped<GuestTraitProjection>();
 
         services.AddMemorithVerticals();
         services.TryAddSingleton(TimeProvider.System);

@@ -18,6 +18,7 @@ using Memorith.Infrastructure.Cdp;
 using Memorith.Infrastructure.Erasure;
 using Memorith.Infrastructure.Extraction;
 using Memorith.Infrastructure.Ingestion;
+using Memorith.Infrastructure.Insights;
 using Memorith.Infrastructure.Messaging;
 using Memorith.Infrastructure.Persistence;
 using Memorith.Infrastructure.Profiles;
@@ -170,6 +171,7 @@ internal sealed class ScenarioTestHost : IAsyncDisposable
             builder.AddMemorithCdpSync();
         }
 
+        builder.AddMemorithInsightsRecorder();
         builder.AddMemorithErasure();
         builder.Services.AddJsonCatalogSource(builder.Configuration.GetSection("Catalog"));
         builder.Services.AddMemorithCatalogSync(builder.Configuration, scheduled: false);

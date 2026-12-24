@@ -42,7 +42,9 @@ public sealed class ErasureScenarioTests(PostgresFixture postgres)
         await host.ViewAsync(phone, "dst-zanzibar");
         var phoneGuest = (await host.GuestIdAsync(phone.GuestRef)).ShouldNotBeNull();
         (await host.LoginAsync(phone)).ShouldBe(laptop, "the phone's visitor is merged into her guest");
-        (await host.RecommendAsync(anna, "home-destinations")).Source.ShouldBe("computed", "a ranking in the session cache");
+        // A ranking in the session cache: computed by this read, or already written by the warm-up of the phone's session
+        // (which one wins is timing); the scan below checks that the cache holds it either way.
+        (await host.RecommendAsync(anna, "home-destinations")).Source.ShouldBeOneOf("computed", "cache");
 
         // What must disappear, each checked to be present first, so the scan can't pass by looking for the wrong text.
         var identities = await IdentityValuesAsync(host, laptop);
@@ -93,6 +95,7 @@ public sealed class ErasureScenarioTests(PostgresFixture postgres)
             counts.RootElement.GetProperty("signal").GetInt32().ShouldBeGreaterThan(0);
             counts.RootElement.GetProperty("identity_link").GetInt32().ShouldBe(identities.Count);
             counts.RootElement.GetProperty("cache_entry").GetInt32().ShouldBeGreaterThan(0);
+            counts.RootElement.GetProperty("trait_membership").GetInt32().ShouldBeGreaterThan(0, "her segments (Insights) went with her");
         }
 
         (await GuestStatusesAsync(host, laptop, phoneGuest)).ShouldBe([GuestStatus.Erased, GuestStatus.Erased]);

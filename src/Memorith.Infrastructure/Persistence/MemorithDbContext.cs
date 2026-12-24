@@ -65,6 +65,9 @@ public class MemorithDbContext(DbContextOptions<MemorithDbContext> options, ITen
 
     public DbSet<Cdp.CdpSyncState> CdpSyncStates => Set<Cdp.CdpSyncState>();
 
+    /// <summary>Guests' segment memberships over time, for the Insights API (T4d.9).</summary>
+    public DbSet<Insights.TraitMembershipPeriod> TraitMemberships => Set<Insights.TraitMembershipPeriod>();
+
     /// <summary>GDPR erasure requests; with the erased guest row, the tombstone (T5.1).</summary>
     public DbSet<ErasureRequest> ErasureRequests => Set<ErasureRequest>();
 
