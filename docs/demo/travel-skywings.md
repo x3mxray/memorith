@@ -155,7 +155,7 @@ Acts 3 and 5 show CDP: the `memory*` traits on the visitor, the Page builder var
 
 Act 6 needs two MCP servers:
 - **Memorith MCP** finds the segments. It reads only aggregates: counts of visitors per trait value (T4d.9).
-- **Sitecore Marketer MCP** creates the personalization (`create_perso_version`, `get_perso_cond_tmpls`, `create_component_ds`, `set_component_datasource`).
+- **Sitecore Marketer MCP** creates the personalization variant (`get_perso_ver_by_page`, `get_perso_cond_tmpls`, `create_perso_version`). It creates no content.
 
 **Sitecore MarketingIQ MCP** (`https://marketingiq.sitecorecloud.io/mcp`) is optional. It can't configure personalization or switch a component's datasource. It can:
 - write to the brand context (Markdown files, for example in an Audiences folder);
@@ -165,7 +165,7 @@ Act 6 needs two MCP servers:
 
 1. **Lead-in** (presenter): "So far, memory has worked for one visitor. Now let's take the marketer's view. They don't read anyone's profile; they ask an agent what memory has learned about visitors as a whole."
 2. **Prompt** (kept in `samples/verticals/travel/agent/act6-prompt.md`, T4d.9):
-   > From Memorith's memory aggregates for the last 7 days, find the largest new visitor segment that our home page doesn't personalize for yet, and create a home-page hero variant for it in the Skywings brand voice.
+   > From Memorith's memory aggregates for the last 7 days, find the largest new visitor segment that our home page doesn't personalize for yet, and create a home-page personalization variant for it on the Memorith memory condition. Don't create or change any content.
 3. **Claude reads memory** (Memorith MCP `list_memory_segments(since: 7d)`) and shows a table, for example:
 
    | Trait | Value | Now | A week ago |
@@ -182,15 +182,11 @@ Act 6 needs two MCP servers:
 5. *(Optional)* **Audience in the brand context**: see the insert below.
 6. *(Optional)* **Copy in the brand voice**: see the insert below.
 7. **The personalization variant** (Marketer MCP):
-   1. The hero copy:
-      - without the insert, Claude writes it from the Skywings brand kit (`get_brandkit_by_id`, read-only);
-      - with the insert, it takes the copy from step 6.
-   2. `search_assets` finds a picture of a group of friends.
-   3. `create_component_ds` creates a new Hero Banner, *Friends Getaway Banner*.
-   4. `get_perso_cond_tmpls` finds the *Memorith memory trait* condition template.
-   5. `create_perso_version` creates the variant: home page, audience *Memory: friends*, condition `travelParty = friends`.
-   6. `set_component_datasource` points the variant's hero at the new banner.
-8. **Page builder:** the presenter refreshes it, and *Memory: friends* now sits next to family and couple. The presenter previews the variant, then publishes it **themselves**: "The agent prepared it; the decision stays with the marketer."
+   1. `get_perso_cond_tmpls` finds the condition template *Treveler Type* (`treveler_type`).
+   2. `create_perso_version` creates the variant: home page, audience *Memory friends*, *expected value* `Friends`.
+
+   The agent creates no content: the friends banner is prepared beforehand (see Preparation). Marketer MCP can't assign a banner to a new variant the way Page builder does (rehearsal 2026-12-27; details in [`act6-prompt.md`](../../samples/verticals/travel/agent/act6-prompt.md)).
+8. **Page builder:** the presenter refreshes it, and *Memory friends* now sits next to family and couple. The presenter selects the variant's Hero Banner, changes its content item to the prepared friends banner, previews, and publishes **themselves**: "The agent prepared it; the decision stays with the marketer."
 9. **Live check:** in a second tab, SE Inspect → **New visitor**. In the site chat: "There are four of us, all friends, looking for a fun week away in October." The presenter reloads the home page, and the new hero shows. Presenter: "From visitors' conversations to a new personalization, with no manual analysis and no access to personal data."
 
 **Fallback:** the recorded act-6 video (T4d.10).
@@ -210,22 +206,24 @@ The insert needs the MarketingIQ connector. Add this to the prompt: *"Add the se
 
    The presenter points at the *Sources* line: "The copy builds on the audience the agent added a minute ago: memory, then brand knowledge, then content."
 
+   The copy stays in the chat: the agent creates no content, and the prepared friends banner keeps its text.
+
 #### Preparation
 - Claude Desktop connectors:
   - Memorith MCP, pointing at the demo host through ngrok, with a key scoped `insights:read` (setup: [`samples/verticals/travel/agent/README.md`](../../samples/verticals/travel/agent/README.md));
   - Sitecore Marketer MCP;
   - MarketingIQ MCP, for the insert only.
-- Our custom JS condition ([`memory-trait-event.js`](../../samples/verticals/travel/sitecore/conditions/memory-trait-event.js)) must be available as a condition template with an *expected value* parameter. **This is unverified, and it is the act's main risk.**
+- Our custom JS condition ([`memory-trait-event.js`](../../samples/verticals/travel/sitecore/conditions/memory-trait-event.js)) is the condition template *Treveler Type* (`treveler_type`) with an *expected value* parameter (Family, Couple, Friends, Solo; checked 2026-12-27).
+- The friends banner exists in `Data/Hero Banners`: a Hero Banner item with the image `/sitecore/media library/Images/friends-beach`, made once and kept between rehearsals.
 - Data: the `friends` segment has to grow during the week. Synthetic guests don't count, so this needs real sessions, a lower `Insights:MinGroupSize` for the `travel` tenant (`Insights:Tenants:{tenantId}:MinGroupSize`, at least 2; the demo host sets 5 in `appsettings.demo-host.json`), or both. Counts start when the Insights recorder first runs on the demo host; `backfill-insights --tenant travel` dates existing memory from each guest's last change. `demo-reset.ps1` erases guests, and their segment history goes with them. Chat runs spend LLM tokens, so agree on the budget first.
 - For the insert: a Skywings brand context exists, and the organization has AI services enabled and the Gen AI addendum signed.
 - Reset after each rehearsal, by hand (`demo-reset.ps1` prints a reminder):
-  - the *Memory: friends* variant;
-  - the *Friends Getaway Banner* datasource;
+  - the *Memory friends* variant (keep the friends banner);
   - the brand-context file, if the insert ran.
 
 #### To verify with real access
 - **Marketer MCP (blocker B11):**
-  - ~~whether `get_perso_cond_tmpls` lists the custom condition, and whether it takes the parameter~~: checked 2026-12-27 through Marketer MCP in Claude Code. It lists *Treveler Type* (`treveler_type`) with *expected value* = `Family`, `Couple`, `Friends` or `Solo`, and `get_perso_ver_by_page` shows the home page's family and couple variants on it. Creating the *Memory: friends* variant is still unrehearsed;
+  - ~~whether `get_perso_cond_tmpls` lists the custom condition, and whether it takes the parameter~~: checked 2026-12-27 through Marketer MCP in Claude Code. It lists *Treveler Type* (`treveler_type`) with *expected value* = `Family`, `Couple`, `Friends` or `Solo`, and `get_perso_ver_by_page` shows the home page's family and couple variants on it. Rehearsed 2026-12-27: `create_perso_version` creates the *Memory friends* variant; assigning its hero needs Page builder;
   - the rate limit of 50 requests per 10 s; the script stays well under it.
 - **MarketingIQ MCP (the insert only):**
   - whether it can write to the Audiences folder;
