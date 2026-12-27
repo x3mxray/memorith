@@ -24,7 +24,7 @@ Memorith is a self-hosted, permissively licensed memory service for SitecoreAI s
   - Memory traits (`memory_*`) are written to Sitecore CDP guest data extensions, where marketers use them in segments, Personalize audiences and Page builder variants.
   - The head reads recommendations server-side.
   - A Sitecore Personalize Connection is supported once it is verified that it can carry the guest.
-- **Stack:** .NET 10, .NET Aspire, PostgreSQL + pgvector (also the default cache and message transport), HybridCache with optional Valkey, Wolverine, Microsoft.Extensions.AI (OpenAI gpt-5-mini / gpt-5-nano today, swappable).
+- **Stack:** .NET 10, .NET Aspire, PostgreSQL + pgvector (also the default cache and message transport), HybridCache with optional Valkey, Wolverine, Microsoft.Extensions.AI (OpenAI gpt-6.1-terra / gpt-6-luna today, swappable).
 - **Admin panel:**
   - A Blazor app for staff, with a guest explorer (facts, history, provenance, CDP traits) and its live **Memory Inspector**.
   - A recommendation playground and an extraction playground (dry runs on real guests, plus test personas), and an ops overview.

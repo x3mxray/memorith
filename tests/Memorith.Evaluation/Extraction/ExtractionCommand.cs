@@ -31,7 +31,7 @@ internal static class ExtractionCommand
 
     public static async Task<int> RunAsync(IConfiguration configuration, string[] args, CancellationToken cancellationToken)
     {
-        var model = Option(args, "--model") ?? configuration["Ai:Roles:Extraction:Model"] ?? "gpt-5-nano";
+        var model = Option(args, "--model") ?? configuration["Ai:Roles:Extraction:Model"] ?? "gpt-6-luna";
         var consolidationModel = Option(args, "--consolidation-model") ?? model;
         var packName = Option(args, "--pack") ?? VerticalOptions.DefaultPack;
         var holdout = args.Any(a => string.Equals(a, "--holdout", StringComparison.OrdinalIgnoreCase));

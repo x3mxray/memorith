@@ -3,7 +3,7 @@
 Invented shopper texts for the extraction evaluation (T2.6), for the `retail` pack. No real client data. The travel pack has its own sets: [../extraction-travel/](../extraction-travel/README.md) and the hold-out [../extraction-travel-holdout/](../extraction-travel-holdout/README.md). Run it with:
 
 ```bash
-dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano [--prompt extraction.v1] [--cases "frag-*"] [--concurrency 4] [--verbose]
+dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-6-luna [--prompt extraction.v1] [--cases "frag-*"] [--concurrency 4] [--verbose]
 ```
 
 Each `*.json` file holds `{"cases": [...]}`. One case is one extraction batch of one shopper.

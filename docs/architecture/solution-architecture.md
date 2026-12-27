@@ -620,18 +620,18 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
     "local":  { "Type": "Ollama", "Endpoint": "http://localhost:11434" }
   },
   "Roles": {
-    "Extraction":    { "Provider": "openai", "Model": "gpt-5-mini", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 },
-    "Consolidation": { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 400 },
-    "Rerank":        { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 500, "EnabledSlots": [] },
+    "Extraction":    { "Provider": "openai", "Model": "gpt-6.1-terra", "ReasoningEffort": "none", "MaxOutputTokens": 600 },
+    "Consolidation": { "Provider": "openai", "Model": "gpt-6-luna", "ReasoningEffort": "none", "MaxOutputTokens": 400 },
+    "Rerank":        { "Provider": "openai", "Model": "gpt-6-luna", "ReasoningEffort": "none", "MaxOutputTokens": 500, "EnabledSlots": [] },
     "Embedding":     { "Provider": "openai", "Model": "text-embedding-3-small", "Dimensions": 512 },
-    "Playground":    { "Provider": "openai", "Model": "gpt-5-nano", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 },
-    "Assistant":     { "Provider": "openai", "Model": "gpt-5-mini", "ReasoningEffort": "minimal", "MaxOutputTokens": 400 },
-    "Ask":           { "Provider": "openai", "Model": "gpt-5-mini", "ReasoningEffort": "minimal", "MaxOutputTokens": 600 }
+    "Playground":    { "Provider": "openai", "Model": "gpt-6-luna", "ReasoningEffort": "none", "MaxOutputTokens": 600 },
+    "Assistant":     { "Provider": "openai", "Model": "gpt-6.1-terra", "ReasoningEffort": "none", "MaxOutputTokens": 400 },
+    "Ask":           { "Provider": "openai", "Model": "gpt-6.1-terra", "ReasoningEffort": "none", "MaxOutputTokens": 600 }
   },
   "Extraction": { "Mode": "Eager" },
   "Budget": { "DailyTokenLimitPerTenant": 5000000 },
-  // Optional; indicative defaults for gpt-5-nano, gpt-5-mini and text-embedding-3-small are built in.
-  "Pricing": { "gpt-5-nano": { "InputPerMillion": 0.05, "CachedInputPerMillion": 0.005, "OutputPerMillion": 0.40 } },
+  // Optional; indicative defaults for gpt-6-luna, gpt-6.1-terra, the retired gpt-5-nano and gpt-5-mini, and text-embedding-3-small are built in.
+  "Pricing": { "gpt-6-luna": { "InputPerMillion": 0.10, "CachedInputPerMillion": 0.01, "OutputPerMillion": 0.50 } },
   // Optional; these are the defaults.
   "Resilience": { "AttemptTimeout": "00:01:00", "MaxRetryAttempts": 3, "BaseDelay": "00:00:01" }
 }
@@ -642,8 +642,8 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
 - Metrics on the `Memorith.Ai` meter: `memorith.ai.tokens` (tags `role`, `model`, `tenant`, `token_type` = input / cached_input / output) and `memorith.ai.cost_usd` (estimated from `Ai:Pricing`).
 - The budget counter is behind `IAiBudgetStore`; the default is in-memory per process, so with several instances each enforces the limit separately until a shared store replaces it.
 
-- Model names are configuration. gpt-5-nano is the starting point; gpt-5-mini is used only if nano fails the golden extraction test set. It did for `Extraction` (T2.6: recall 0.59–0.68 against the 0.75 bar), so `Extraction` defaults to gpt-5-mini; the other chat roles stay on gpt-5-nano ([evaluation](../evaluation/extraction-2026-11-06.md), ADR-0004 notes).
-- **Minimal reasoning effort is required** for the gpt-5 family. Reasoning tokens are billed as output. Microsoft.Extensions.AI has no `minimal` level (its `None` maps to `"none"`, which gpt-5 rejects), so `minimal` is sent through the OpenAI raw request options; other levels use `ChatOptions.Reasoning`.
+- Model names are configuration. gpt-5-nano is the starting point; gpt-5-mini is used only if nano fails the golden extraction test set. It did for `Extraction` (T2.6: recall 0.59–0.68 against the 0.75 bar), so `Extraction` defaulted to gpt-5-mini and the other chat roles to gpt-5-nano ([evaluation](../evaluation/extraction-2026-11-06.md), ADR-0004 notes). OpenAI shut both down on 2026-12-11; since 2026-12-27 the defaults are their listed replacements: gpt-6.1-terra for `Extraction`, `Assistant` and `Ask`, gpt-6-luna for `Consolidation`, `Rerank` and `Playground` (prices and effect in [llm-cost-analysis.md](../llm-cost-analysis.md) §2). Neither has been through the golden set yet.
+- **The lowest reasoning effort the model accepts is required**: `minimal` for the gpt-5 family, `none` for gpt-6-luna and gpt-6.1-terra (which reject `minimal`). Reasoning tokens are billed as output. Microsoft.Extensions.AI has no `minimal` level (its `None` maps to `"none"`, which gpt-5 rejects), so `minimal` is sent through the OpenAI raw request options; other levels use `ChatOptions.Reasoning`.
 - The stable system prompt and schema come first in every request, so providers can bill them at the cheaper cached-input rate.
 - Every call is wrapped in retry (429, 5xx, timeouts) and per-attempt timeout policies (Polly, in the `IChatClient` pipeline rather than at the HTTP layer, so they apply to any provider; the OpenAI SDK's own retries are off) and records tokens and cost through OpenTelemetry. Streaming calls are not retried.
 - If the budget is exceeded or the provider is down, extraction pauses (signals queue up), recommendations continue without LLM rerank, and the assistant answers with a fixed fallback text (the visitor's message is still stored).
@@ -652,7 +652,7 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
   - the guest's active, unexpired facts as context, newest first, at most `Assistant:MaxFacts` (default 50), numbered `F1`, `F2`, … with companions named, all defused like extraction's input;
   - the visitor's text only inside `<shopper_text>`, after email redaction (the same text that is stored);
   - strict structured output `{ reply, facts_used }`, where `facts_used` are fact numbers, mapped back to fact ids (unknown numbers are dropped);
-  - minimal reasoning effort and a hard `MaxOutputTokens` cap (400);
+  - the lowest reasoning effort and a hard `MaxOutputTokens` cap (400);
   - the same daily budget as the other roles. On `BudgetExceededException`, an unusable answer, or any provider failure after retries, the reply is the fixed `Assistant:FallbackReply` (outcome `fallback`); the visitor's message is already stored by then.
 
   It is never called on the recommendations read path: `RecommendationReader` has no model access, and a test enforces it.
@@ -661,7 +661,7 @@ All LLM access goes through `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddin
   - then the catalog as its own message inside `<catalog>`, rendered by `AskCatalogBuilder`: the tenant's active items (not inactive, not removed; stock doesn't matter), in byte order of kind, name and id, numbered `C1`, `C2`, …, each with the fields of its kind (`Ask:Kinds:{kind}:Fields`; by default the kind's embedding fields, filterable attributes and `price`), HTML removed, values cut at `Ask:MaxValueLength` (400). A kind with `Ask:Kinds:{kind}:Parent` (travel: hotel options, `destinationId`) shows the item it belongs to. The system message and the catalog form a prefix that stays byte-identical while the catalog doesn't change, so prompt caching applies;
   - then the site language (a validated tag), today's date and the question, only inside `<shopper_text>` after email redaction;
   - strict structured output `{ answer, covered, sources }`: `[Cn]` markers in the answer are renumbered to `[1]`, `[2]`, … in order of first mention, markers of unknown items are dropped, and up to `Ask:MaxExtraCitations` (3) further `sources` are appended (the closest items when `covered` is false);
-  - minimal reasoning effort and a hard `MaxOutputTokens` cap (600), and the daily budget. On `BudgetExceededException`, an unusable answer or a provider failure the answer is `Ask:FallbackAnswer` (outcome `fallback`).
+  - the lowest reasoning effort and a hard `MaxOutputTokens` cap (600), and the daily budget. On `BudgetExceededException`, an unusable answer or a provider failure the answer is `Ask:FallbackAnswer` (outcome `fallback`).
 
   The catalog must fit: at most `Ask:MaxItems` (200) items and `Ask:MaxCatalogChars` (60,000) characters. A larger catalog is cut with a warning (risk #27). It is not called on the read path either, and the same architecture test covers it.
 - **Prompt versions per pack** (T3c.2): `extraction.v3` is a generic template, and the pack's fragment (`verticals/{pack}.v{n}.md`) is inserted into the system message. The prefix is constant per pack, so prompt caching still works. `fact_audit.actor` records both, for example `gpt-5-mini/extraction.v3+travel.v1`.

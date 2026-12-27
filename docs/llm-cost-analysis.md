@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Draft for review**. The lazy recommendation strategy from §6 is adopted in [ADR-0011](adr/0011-lazy-session-recommendations.md) |
-| Date | 2026-11-05; measured extraction numbers added 2026-11-06 (T2.6, §3 and §4); vertical sensitivity and assistant replies added 2026-11-25 (§4) |
+| Date | 2026-11-05; measured extraction numbers added 2026-11-06 (T2.6, §3 and §4); vertical sensitivity and assistant replies added 2026-11-25 (§4); model retirement and replacements added 2026-12-27 (§2) |
 | Prices | Indicative list prices per 1M tokens, collected Nov 2026 from public pricing aggregators. **Check them against the providers' official pricing pages before committing to a budget.** |
 
 This document estimates what Memorith will cost in LLM fees and in recommendation storage. It compares candidate models and explains why the recommendation strategy in [solution-architecture.md](architecture/solution-architecture.md) changed from eager snapshots to lazy, session-scoped lists.
@@ -32,8 +32,10 @@ Behaviour signals (views, add-to-cart or shortlist, conversions) **never** reach
 ### Chat models (extraction, consolidation, rerank)
 | Provider / model | Input | Cached input | Output | Notes |
 |---|---|---|---|---|
-| OpenAI **gpt-5-nano** | $0.05 | $0.005 | $0.40 | Cheapest OpenAI option. Must be tested on extraction quality |
-| OpenAI **gpt-5-mini** | $0.25 | $0.025 | $2.00 | Safer quality for extraction |
+| OpenAI **gpt-5-nano** | $0.05 | $0.005 | $0.40 | **Shut down 2026-12-11.** Cheapest OpenAI option. Must be tested on extraction quality |
+| OpenAI **gpt-5-mini** | $0.25 | $0.025 | $2.00 | **Shut down 2026-12-11.** Safer quality for extraction |
+| OpenAI **gpt-6-luna** | $0.10 | $0.01 | $0.50 | OpenAI's listed replacement for gpt-5-nano. Default for Consolidation, Rerank and Playground since 2026-12-27 |
+| OpenAI **gpt-6.1-terra** | $1.00 | $0.05 | $5.00 | OpenAI's listed replacement for gpt-5-mini. Default for Extraction, Assistant and Ask since 2026-12-27 |
 | Google Gemini 2.5 Flash-Lite | $0.10 | — | $0.40 | Older generation; check its retirement date |
 | Google Gemini 3.1 Flash-Lite | $0.25 | — | $1.50 | |
 | Anthropic Claude Haiku 5.5 | $0.10 | — | $0.50 | Reported by third-party sources for prompts ≤ 100K tokens; verify |
@@ -42,6 +44,9 @@ Behaviour signals (views, add-to-cart or shortlist, conversions) **never** reach
 
 - **Batch APIs** (OpenAI, Anthropic) take about 50 % off, but deliver results within up to 24 hours. That suits backfill and reviews, not fresh chat memory.
 - **Reasoning tokens:** the gpt-5 family are reasoning models, and their hidden reasoning tokens are billed as **output**. Extraction must run with minimal reasoning effort, or output cost can grow 3–10×. This is the most important configuration detail for cost.
+- **The gpt-5-nano and gpt-5-mini shutdown (2026-12-11).** OpenAI retired both models; calls return `404 model_not_found`. The default roles moved on 2026-12-27 to OpenAI's listed replacements: gpt-6.1-terra for Extraction, Assistant and Ask, and gpt-6-luna for Consolidation, Rerank and Playground. These models don't accept `minimal`; their lowest reasoning effort is `none`, which the roles now use (a ping on each used 0 reasoning tokens). Prices are from OpenAI's pricing page (standard tier, short context), checked 2026-12-27.
+  - **Effect on this document's figures.** The gpt-5-mini figures below are kept as they were measured. Moving the same traffic to gpt-6.1-terra costs 4× on input and 2.5× on output, so roughly **3–4×** the gpt-5-mini lines (extraction, assistant replies, Ask answers). For example, a full 3,000 / 300 extraction batch costs about $0.0045 uncached on gpt-6.1-terra, against $0.00135 on gpt-5-mini. This hasn't been re-measured.
+  - **Cheaper option, not yet evaluated.** gpt-6-luna costs less than gpt-5-mini did. Running Extraction on it needs the golden-set evaluation first, as gpt-5-nano's failed recall bar showed (§4).
 
 ### Embedding models
 | Model | Price | Notes |

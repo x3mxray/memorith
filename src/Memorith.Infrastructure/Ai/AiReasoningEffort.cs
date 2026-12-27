@@ -17,6 +17,10 @@ namespace Memorith.Infrastructure.Ai;
 /// supported provider type uses because all of them go through the OpenAI chat-completions client. The
 /// other levels use the portable <see cref="ChatOptions.Reasoning"/>.
 /// </para>
+/// <para>
+/// Their replacements (gpt-6-luna, gpt-6.1-terra, since 2026-12-11) accept none, low, medium, high, xhigh
+/// and max but not minimal, so the default roles use <c>none</c>.
+/// </para>
 /// </summary>
 internal static class AiReasoningEffort
 {

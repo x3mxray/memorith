@@ -114,6 +114,10 @@ public static class AiPricingDefaults
     {
         ["gpt-5-nano"] = new() { InputPerMillion = 0.05m, CachedInputPerMillion = 0.005m, OutputPerMillion = 0.40m },
         ["gpt-5-mini"] = new() { InputPerMillion = 0.25m, CachedInputPerMillion = 0.025m, OutputPerMillion = 2.00m },
+        // OpenAI shut down gpt-5-nano and gpt-5-mini on 2026-12-11; these are its listed replacements
+        // (standard tier, short context, checked 2026-12-27).
+        ["gpt-6-luna"] = new() { InputPerMillion = 0.10m, CachedInputPerMillion = 0.01m, OutputPerMillion = 0.50m },
+        ["gpt-6.1-terra"] = new() { InputPerMillion = 1.00m, CachedInputPerMillion = 0.05m, OutputPerMillion = 5.00m },
         ["text-embedding-3-small"] = new() { InputPerMillion = 0.02m, CachedInputPerMillion = 0.02m, OutputPerMillion = 0m },
     };
 }

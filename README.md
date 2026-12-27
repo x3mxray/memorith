@@ -49,7 +49,7 @@ dotnet run --project src/Memorith.Workers -- compute-reco-data [--tenant <name>]
 
 # LLM evaluation (real model calls, costs cents; never in CI)
 dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction
-dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-nano [--prompt extraction.v1] [--cases "frag-*"] --verbose
+dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-6-luna [--prompt extraction.v1] [--cases "frag-*"] --verbose
 
 # Recommendation engine benchmarks (manual, never in CI)
 dotnet run -c Release --project tests/Memorith.Recommendations.Benchmarks -- --filter "*"

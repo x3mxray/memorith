@@ -2,7 +2,7 @@
 // It is the only project allowed to call real models, and only when run manually.
 //
 //   dotnet run --project tests/Memorith.Evaluation -- ping --role Extraction
-//   dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-5-mini --pack travel
+//   dotnet run --project tests/Memorith.Evaluation -- extraction --model gpt-6.1-terra --pack travel
 //
 // Configuration: appsettings.json, then user-secrets (the API key), then environment variables
 // (e.g. Ai__Providers__openai__ApiKey).
