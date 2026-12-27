@@ -1,7 +1,7 @@
 (function () {
   const eventType = "MEMORITH_TRAITS";
   const key = "memoryTravelParty";
-  const expected = "[[expected value | enum(family, couple) | family | { required: true }]]";
+  const expected = "[[expected value | enum(Family, Couple, Friends, Solo) | Family | { required: true }]]";
 
   const sessions = Array.isArray(profile?.sessions) ? profile.sessions : [];
   let latestEvent = null;
@@ -41,6 +41,8 @@
     return false;
   }
 
-  const words = value.toLowerCase().split(/[^a-z0-9]+/);
-  return words.indexOf(expected.toLowerCase()) >= 0;
+  const normalizedValue = value.trim().toLowerCase();
+  const normalizedExpected = expected.trim().toLowerCase();
+
+  return normalizedValue === normalizedExpected;
 })();

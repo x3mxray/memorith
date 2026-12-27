@@ -225,7 +225,7 @@ The insert needs the MarketingIQ connector. Add this to the prompt: *"Add the se
 
 #### To verify with real access
 - **Marketer MCP (blocker B11):**
-  - whether `get_perso_cond_tmpls` lists the custom condition, and whether it takes the parameter;
+  - ~~whether `get_perso_cond_tmpls` lists the custom condition, and whether it takes the parameter~~: checked 2026-12-27 through Marketer MCP in Claude Code. It lists *Treveler Type* (`treveler_type`) with *expected value* = `Family`, `Couple`, `Friends` or `Solo`, and `get_perso_ver_by_page` shows the home page's family and couple variants on it. Creating the *Memory: friends* variant is still unrehearsed;
   - the rate limit of 50 requests per 10 s; the script stays well under it.
 - **MarketingIQ MCP (the insert only):**
   - whether it can write to the Audiences folder;

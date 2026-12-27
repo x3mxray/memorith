@@ -50,7 +50,7 @@ In Page builder, open the Skywings home page and switch to **Personalize**. Dele
 ### 2. Check the custom condition
 In the condition library, open the condition made in spike S1 and compare its script with [`conditions/memory-trait-event.js`](conditions/memory-trait-event.js). If it is missing, create it from that file.
 - Paste the script **without comments**: the editor rejects `//` lines as a syntax error.
-- Keep the parameter line as it is: `[[expected value | enum(family, couple) | family | { required: true }]]`.
+- Keep the parameter line as it is: `[[expected value | enum(Family, Couple, Friends, Solo) | Family | { required: true }]]`. The values are the travel pack's four `memoryTravelParty` values; the script compares the whole value, ignoring case and surrounding spaces. In the demo organization the condition is *Treveler Type* (`treveler_type`), and it is the only Memorith condition (checked 2026-12-27). Act 6's agent picks `Friends` for the variant it creates.
 
 ### 3. Create the two variants
 On the home page, in **Personalize**:
